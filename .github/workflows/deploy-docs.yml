@@ -47,6 +47,13 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
+      - name: Set up Node.js
+        # The hosted image ships Node 24; the build is pinned to 22 to match
+        # what the self-hosted pool runs. Harmless once that pool is back.
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Check installed Node.js
         run: |
           node --version
