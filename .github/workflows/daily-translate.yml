@@ -129,7 +129,13 @@ jobs:
 
       - name: Install qwen CLI
         if: steps.pending.outputs.exists != 'true'
-        run: npm i -g @qwen-code/qwen-code@0.21.1
+        run: |
+          # Install into a run-local prefix: the self-hosted qwen-docs pool has
+          # hosts whose global node_modules is not writable by the runner user,
+          # so a plain `npm i -g` dies with EACCES before any translation work.
+          prefix="$RUNNER_TEMP/qwen-cli"
+          npm i -g --prefix "$prefix" @qwen-code/qwen-code@0.21.1
+          echo "$prefix/bin" >> "$GITHUB_PATH"
 
       - name: Sync EN mirror and detect backlog
         id: detect
