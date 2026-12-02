@@ -25,7 +25,12 @@ concurrency:
 jobs:
   build-and-deploy:
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux, ARM64, qwen-docs]
+    # Temporary: the self-hosted qwen-docs pool cannot complete this job —
+    # three consecutive attempts (hz13-1, hz12-1, hz13-2) failed with no
+    # failing step and no uploaded log, and hz12-1 reports ENOSPC. Deploy
+    # from a GitHub-hosted runner until the pool is cleaned up, then revert
+    # to [self-hosted, linux, ARM64, qwen-docs].
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
