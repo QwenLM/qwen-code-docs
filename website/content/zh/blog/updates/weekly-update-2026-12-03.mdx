@@ -1,0 +1,161 @@
+---
+title: "Qwen Code 周报：Qwen 订阅账号可生图、听写，PR 可持续跟进，任务工作树共用项目记忆"
+date: "2026-12-03"
+description: "本期覆盖 v0.28.7 至 v0.29.3。Qwen 订阅账号支持生图和语音输入，工作树里的项目记忆可在原工作区继续使用。Web Shell 支持迁移会话、搜索归档，并改进了手机端操作和用量统计。"
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN015rhZgIqfa2D2jBZY_!!6000000002101-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 周报：Qwen 订阅账号可生图、听写，PR 可持续跟进，任务工作树共用项目记忆"
+  date="2026-12-03"
+  author="Qwen Team"
+/>
+
+Qwen Code 本期覆盖 v0.28.7 至 v0.29.3，共五个正式版本。
+
+用 Qwen 订阅账号登录后，可以在 Qwen Code 里生图，也可以用语音输入提示词，说完就会转成文字。
+
+**PR 可以持续跟进。** Qwen Code 可以定期查看同一个 PR 的检查结果和审查意见，在当前工作目录里改代码前会先问你。
+
+**任务工作树和原工作区共用项目记忆。** 在独立工作树里记下的测试命令、项目约定，回到原工作区开新会话时也能用上。
+
+**Web Shell 里的会话更好管了。** 会话可以移到其他工作区，手机上可以长按管理会话，也能查看用量和耗时、搜索归档对话。
+
+## ✨ 新增特性
+
+### Qwen 订阅账号支持生图和语音输入
+
+用 Qwen 订阅账号登录 Qwen Code 后，选好图像模型，就能在对话里生成图片。比如给快速入门文档配一张示意图，可以告诉它图里要画哪些步骤、标出哪些按钮。
+
+遇到要交代好几步的任务，可以选好语音模型，打开语音输入。比如把刚遇到的 Bug 讲一遍，说清楚点了哪里、页面出现了什么。Qwen Code 会把你说的话转成文字，你可以接着让它按这些步骤排查。
+
+你能用它做什么：
+
+- 给正在写的文档生成一张配图
+- 直接口述一段修改意见，让 Qwen Code 整理成待办
+- 写代码时换一个聊天模型，下次生图继续用原先选好的图像模型
+
+详见 PR [#18947](https://github.com/QwenLM/qwen-code/pull/18947)
+
+### 让 Qwen Code 持续跟进同一个 PR
+
+PR 提交后，如果想让 Qwen Code 在当前工作目录里持续跟进，可以用 `/autofix-pr <PR 编号> --in-place --watch`。它会定期查看有没有新的检查失败或审查意见，每轮改代码前先问你。你可以同意修复、暂时跳过，或停止跟进。
+
+在 Web Shell 的「PR 监视」页也可以选好 PR 和检查间隔，启动或恢复跟进。
+
+你能用它做什么：
+
+- 让 Qwen Code 定期看新提交有没有检查失败，有问题时请你确认
+- 审查意见陆续到来时，先看看它准备改什么，再决定这一轮要不要修
+- 回到同一个工作目录后恢复跟进，沿用之前设好的检查间隔
+
+详见 PR [#18521](https://github.com/QwenLM/qwen-code/pull/18521)、[#18607](https://github.com/QwenLM/qwen-code/pull/18607)
+
+![Web Shell 中设置 PR 跟进方式与检查间隔](https://img.alicdn.com/imgextra/i3/O1CN013waXOXF5MHJ2b88i_!!6000000000308-2-tps-1280-820.png)
+
+### 工作树里记下的项目经验，回到原工作区还能用
+
+在项目目录用 `--worktree` 启动任务时，Qwen Code 会在独立工作树里继续用原工作区的项目记忆。在任务里新记下的测试命令和项目约定，回到原工作区开新会话时也能接着用。
+
+如果旧工作树里已经攒了一些记忆，可以在原工作区用 `/memory migrate-worktree <旧路径>` 导入。Qwen Code 会先列出建议合并的内容和冲突，等你确认后再写入。
+
+你能用它做什么：
+
+- 开一个独立工作树修问题，让新会话沿用项目已有的代码约定
+- 在工作树里记下刚验证过的测试命令，回到原工作区后直接用
+- 把旧工作树里积累的排查经验合并到原工作区，先看看有哪些内容会加进去
+
+详见 PR [#18230](https://github.com/QwenLM/qwen-code/pull/18230)
+
+<video
+  className="mt-5 w-full rounded-lg"
+  src="https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4"
+  aria-label="任务工作树和原工作区共用项目记忆的演示"
+  controls
+  playsInline
+  preload="metadata"
+/>
+
+### Web Shell：会话能移到其他工作区，手机上也更好管理
+
+**会话可以移到其他工作区。** 会话空闲时，在菜单里选「移动到工作区」并选好目标。聊天记录会一起迁移，接下来的操作会在目标工作区进行。详见 PR [#18835](https://github.com/QwenLM/qwen-code/pull/18835)
+
+**手机上管理会话、输入消息都更方便了。** 长按侧栏会话可以改名、换分组和颜色。上期输入历史能跨设备共享，这期手机编辑栏也能用上下键翻历史。在行首输入 `/` 可以点选命令和 Skill。想多看几行聊天记录时，可以收起输入框，草稿会保留。详见 PR [#18617](https://github.com/QwenLM/qwen-code/pull/18617)、[#18643](https://github.com/QwenLM/qwen-code/pull/18643)、[#18615](https://github.com/QwenLM/qwen-code/pull/18615)、[#18767](https://github.com/QwenLM/qwen-code/pull/18767)
+
+**用量多少、哪个步骤慢，可以在同一个面板看。** 「用量与耗时」顶部显示令牌用量、缓存命中率和耗时等数据。展开「耗时」，模型请求和工具调用会按耗时排序，一眼就能看到时间花在哪。详见 PR [#18757](https://github.com/QwenLM/qwen-code/pull/18757)
+
+**归档对话可以搜、筛、排序。** 在设置里的归档列表中，输入标题、分支名或关联的 PR 编号就能查找旧对话，也可以按工作区和会话类型筛选，再按时间排序。详见 PR [#18338](https://github.com/QwenLM/qwen-code/pull/18338)
+
+![Web Shell 的用量与耗时面板](https://img.alicdn.com/imgextra/i2/O1CN01u22gAVK3ZrB2R3o0_!!6000000001079-2-tps-1200-960.png)
+
+## 📊 更多新功能
+
+**思考强度和上下文长度可以按模型保存。** 在终端给一个模型设好思考强度和上下文窗口大小，换回这个模型或重启 Qwen Code 时会自动恢复。Web Shell 也可以在「设置 → 模型」里为每个模型设置默认值，查看当前设置来自哪里，或恢复到上一级的默认值。详见 PR [#18316](https://github.com/QwenLM/qwen-code/pull/18316)、[#18529](https://github.com/QwenLM/qwen-code/pull/18529)
+
+**工作树清理后，可以恢复当时的文件。** 如果旧会话的工作树已清理，但快照还在，可以在会话总览里点「恢复快照」，接着处理当时还没提交的改动。每个工作区可以设置保留数量，也能用 `worktree.root` 改工作树的存放目录。详见 PR [#18009](https://github.com/QwenLM/qwen-code/pull/18009)、[#18580](https://github.com/QwenLM/qwen-code/pull/18580)
+
+**在聊天里查看和管理定时任务。** 打开 Web Shell 会话顶部的日历图标，就能看到关联任务和下次运行时间。长期任务可以暂停、立即运行或删除，只在当前会话运行的临时任务可以直接停止。详见 PR [#18112](https://github.com/QwenLM/qwen-code/pull/18112)
+
+**AI 生成的交互卡片可以接着修改。** 想给计算器多加一个选项，可以让 AI 在原卡片的基础上更新。旧卡片会留一条摘要和跳到新版的入口。AI 也能按需要给卡片加上复制和下载按钮，比如把对比结果导出成 CSV。详见 PR [#18669](https://github.com/QwenLM/qwen-code/pull/18669)、[#18510](https://github.com/QwenLM/qwen-code/pull/18510)
+
+**CLI 和 Web Shell 可以切换到阿拉伯语。** Web Shell 和导出的 HTML 对话记录支持从右到左排版，代码块仍然从左到右显示。详见 PR [#17437](https://github.com/QwenLM/qwen-code/pull/17437)
+
+## 👏 体验优化
+
+**上下方向键可以只用来编辑文字。** 如果翻历史的快捷键影响写草稿，可以在 Web Shell 的「设置 → 界面」关闭方向键调出历史，仍可用 `Ctrl+R` 搜索以前输过的内容。详见 PR [#18399](https://github.com/QwenLM/qwen-code/pull/18399)
+
+**侧栏可以只留常用入口。** 在 Web Shell 的「设置 → 界面」可分别隐藏 PR 监视、目标和产物入口。三个入口默认显示，隐藏入口后相关任务照常运行。详见 PR [#18707](https://github.com/QwenLM/qwen-code/pull/18707)
+
+**AI 正在回复时，可以直接点状态栏里的停止按钮。** 用键盘按一次 `Esc`，也会看到再按一次即可停止的提示。把鼠标移到 Token 数上，可以查看这个数字是怎么估算的。详见 PR [#18703](https://github.com/QwenLM/qwen-code/pull/18703)
+
+**启动和打开旧对话时，少做一些重复工作。** Qwen Code 启动时只加载一次扩展。Web Shell 打开代码较多的旧对话时，会等代码块快滚到眼前再做语法高亮。详见 PR [#18806](https://github.com/QwenLM/qwen-code/pull/18806)、[#18483](https://github.com/QwenLM/qwen-code/pull/18483)
+
+**Web Shell 补齐了更多中文界面。** 产物详情、侧边面板和输入区里的一些英文提示，现在会跟随简体或繁体中文界面显示。详见 PR [#18709](https://github.com/QwenLM/qwen-code/pull/18709)
+
+**表格里省略的内容，鼠标移上去就能看全。** 在 Web Shell 中，把鼠标移到被截断的表头或单元格上，弹出的内容可以滚动，也可以选中复制。详见 PR [#18729](https://github.com/QwenLM/qwen-code/pull/18729)
+
+**接自定义服务商时，可以从列表选模型。** 在终端用 `/auth` 配置或重连服务商时，如果 OpenAI 或 Anthropic 兼容接口提供模型列表，就能直接搜索和勾选。取不到列表或使用 Gemini 时，可以手动填入模型 ID。详见 PR [#17692](https://github.com/QwenLM/qwen-code/pull/17692)
+
+**待审批的协作任务可以从输入框直接打开。** Web Shell 输入框上方会标出需要你确认的托管协作任务，点一下就能跳到对应卡片处理。详见 PR [#18786](https://github.com/QwenLM/qwen-code/pull/18786)
+
+## 🔧 重要修复
+
+| 修复 | 对你的影响 | PR |
+|------|-----------|-----|
+| **Gemini 和 Vertex AI 的长回复被提前中断** | 长时间推理时，回复更容易完整返回。模型也能读取工具返回的图片 | [#18522](https://github.com/QwenLM/qwen-code/pull/18522) |
+| **同一服务商下切换模型时用错上下文上限** | 比如子任务选了另一个模型，Qwen Code 会按该模型的上限判断能保留多少对话内容 | [#18304](https://github.com/QwenLM/qwen-code/pull/18304) |
+| **手机弹窗被键盘挡住** | 编辑和确认弹窗会完整显示在键盘上方。iOS 将 Web Shell 添加到主屏幕时也会显示应用图标 | [#18706](https://github.com/QwenLM/qwen-code/pull/18706) |
+| **带附件发送时误发了追问建议** | 点「发送」只会发出附件和草稿里的文字。想把建议一起发出时，先选中它 | [#18437](https://github.com/QwenLM/qwen-code/pull/18437) |
+| **草稿里的引用标签丢失或显示异常** | 刷新页面、切换会话，或翻完命令历史再回到草稿时，文件引用等标签会保留下来 | [#18398](https://github.com/QwenLM/qwen-code/pull/18398)、[#18672](https://github.com/QwenLM/qwen-code/pull/18672) |
+| **服务商拒绝重复工具调用时缺少恢复提示** | 如果模型服务商因对话里重复调用同一工具而拒绝请求，报错会说明原因，并提示用 `/compress` 压缩对话或用 `/clear` 清空对话后再试 | [#18317](https://github.com/QwenLM/qwen-code/pull/18317) |
+| **检查和清理工作树快照时卡住** | Qwen Code 在后台检查或清理快照时，其他会话仍能继续响应 | [#18494](https://github.com/QwenLM/qwen-code/pull/18494) |
+| **文本附件太长时消息发不出去** | 如果整份附件放不进模型的上下文，Qwen Code 会先传入文件引用，模型再按需读取原文 | [#18848](https://github.com/QwenLM/qwen-code/pull/18848) |
+| **生成中的代码块会卡住终端输出** | 终端会把还没写完的代码块作为整体处理，避免在显示回复时卡住 | [#18996](https://github.com/QwenLM/qwen-code/pull/18996) |
+
+## 👥 贡献者
+
+| 贡献者 | 贡献内容 | 参考 PR 链接 |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | 补充删除最后一条提问后更新时间、简洁菜单的 Plan 显示规则、编辑后的消息发送和产物库访问测试，并让后台进程清理测试更稳定 | [#17765](https://github.com/QwenLM/qwen-code/pull/17765)、[#17767](https://github.com/QwenLM/qwen-code/pull/17767)、[#17768](https://github.com/QwenLM/qwen-code/pull/17768)、[#17844](https://github.com/QwenLM/qwen-code/pull/17844)、[#18908](https://github.com/QwenLM/qwen-code/pull/18908) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | 说明 Windows Terminal 中回复生成时闪烁的原因，让聊天历史滚动测试更稳定 | [#16669](https://github.com/QwenLM/qwen-code/pull/16669)、[#16693](https://github.com/QwenLM/qwen-code/pull/16693) |
+| 🆕 **[@askmorse](https://github.com/askmorse)** | 🎉 首次贡献：文档收录 Morse 为 OpenAI 兼容服务商 | [#18790](https://github.com/QwenLM/qwen-code/pull/18790) |
+| **[@BigDaddy1337](https://github.com/BigDaddy1337)** | 让 Web Shell 里的 exec 脚本保留原有换行并显示语法高亮 | [#18616](https://github.com/QwenLM/qwen-code/pull/18616) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | 补充启用工作区 Skill 时，名称仅大小写不同的测试 | [#18838](https://github.com/QwenLM/qwen-code/pull/18838) |
+| 🆕 **[@dancvv](https://github.com/dancvv)** | 🎉 首次贡献：验证单个托管任务扫描失败时，日志能准确记录失败 | [#18862](https://github.com/QwenLM/qwen-code/pull/18862) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | 补充终端生成回复时，段落里出现代码块标记的测试 | [#13329](https://github.com/QwenLM/qwen-code/pull/13329) |
+| 🆕 **[@jadelike-wine](https://github.com/jadelike-wine)** | 🎉 首次贡献：开发者指南安装步骤与 CI 对齐 | [#18525](https://github.com/QwenLM/qwen-code/pull/18525) |
+| 🆕 **[@LelandJin](https://github.com/LelandJin)** | 🎉 首次贡献：网页终端 TUI 闪烁的故障排查条目 | [#8867](https://github.com/QwenLM/qwen-code/pull/8867) |
+| 🆕 **[@LyleLiu666](https://github.com/LyleLiu666)** | 🎉 首次贡献：让视频关键帧提取的超时测试更稳定 | [#18573](https://github.com/QwenLM/qwen-code/pull/18573) |
+| 🆕 **[@Specstreamai](https://github.com/Specstreamai)** | 🎉 首次贡献：文档收录 SpecStream 网页搜索 MCP 服务 | [#17333](https://github.com/QwenLM/qwen-code/pull/17333) |
+| **[@spped2000](https://github.com/spped2000)** | 补充泰语和中泰混排时，如何计算追问建议长度的测试 | [#16968](https://github.com/QwenLM/qwen-code/pull/16968) |
+
+<Callout type="info">
+  **升级方式**：运行 `npm i @qwen-code/qwen-code@latest -g` 即可升级到最新版本。
+</Callout>
+
+如有问题或建议，欢迎在 [GitHub Issues](https://github.com/QwenLM/qwen-code/issues) 反馈！

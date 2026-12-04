@@ -1,0 +1,161 @@
+---
+title: "Resumo semanal do Qwen Code: gere imagens e dite prompts, acompanhe PRs e compartilhe a memória do projeto entre worktrees"
+date: "2026-12-03"
+description: "Esta edição cobre da v0.28.7 à v0.29.3. Assinantes do Qwen podem gerar imagens e ditar prompts. A memória do projeto é compartilhada entre a worktree e o workspace original. O Web Shell agora move sessões, busca conversas arquivadas e melhora os controles no celular e as estatísticas de uso."
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN015rhZgIqfa2D2jBZY_!!6000000002101-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Resumo semanal do Qwen Code: gere imagens e dite prompts, acompanhe PRs e compartilhe a memória do projeto entre worktrees"
+  date="2026-12-03"
+  author="Qwen Team"
+/>
+
+Esta edição cobre cinco versões oficiais do Qwen Code, da v0.28.7 à v0.29.3.
+
+Entre no Qwen Code com sua conta de assinante do Qwen para gerar imagens e ditar prompts. O Qwen Code transforma sua fala em texto.
+
+**Acompanhe o mesmo PR ao longo do tempo.** O Qwen Code pode consultar os resultados das verificações e os comentários de revisão em intervalos regulares. Antes de mexer no código do diretório de trabalho atual, ele pede sua aprovação.
+
+**Worktrees de tarefas compartilham a memória do projeto com o workspace original.** Anote comandos de teste e convenções do projeto em uma worktree separada e use essas informações ao abrir uma nova sessão no workspace original.
+
+**Ficou mais fácil gerenciar sessões no Web Shell.** Mova sessões para outro workspace ou toque e segure para gerenciá-las no celular. Você também pode consultar o uso e os tempos de execução e buscar conversas arquivadas.
+
+## ✨ Novidades
+
+### Gere imagens e dite prompts com uma assinatura do Qwen
+
+Entre no Qwen Code com sua conta de assinante e escolha um modelo de imagem para gerar imagens no chat. Precisa de um diagrama para um guia de início rápido? Diga quais passos devem aparecer e quais botões precisam de rótulos.
+
+Se a tarefa tiver várias etapas, escolha um modelo de voz e ative a entrada por voz. Encontrou um bug? Conte onde clicou e o que apareceu na página. O Qwen Code transcreve sua fala, e você pode pedir que ele siga esses passos para investigar.
+
+Na prática:
+
+- Gere uma ilustração para a documentação que você está escrevendo
+- Dite sugestões de alteração e peça ao Qwen Code para organizá-las em uma lista de tarefas
+- Troque de modelo de chat enquanto programa e continue usando o modelo de imagem já escolhido na próxima vez
+
+Veja o PR [#18947](https://github.com/QwenLM/qwen-code/pull/18947).
+
+### Continue acompanhando o mesmo PR com o Qwen Code
+
+Depois de abrir um PR, use `/autofix-pr <número do PR> --in-place --watch` para acompanhá-lo no diretório de trabalho atual. O Qwen Code confere regularmente se algum check falhou ou se chegaram novos comentários de revisão. Antes de cada rodada de alterações, ele pede sua aprovação. Você pode aprovar a correção, pular a rodada ou encerrar o acompanhamento.
+
+No Web Shell, você também pode escolher o PR e o intervalo entre verificações na página de monitoramento de PRs e iniciar ou retomar o acompanhamento.
+
+Na prática:
+
+- Peça ao Qwen Code para checar os novos commits regularmente e pedir sua confirmação se algum check falhar
+- Veja o que o Qwen Code propõe mudar quando chegarem comentários de revisão e decida se quer aplicar as correções nessa rodada
+- Retome o acompanhamento ao voltar ao mesmo diretório de trabalho e mantenha o intervalo configurado antes
+
+Veja os PRs [#18521](https://github.com/QwenLM/qwen-code/pull/18521) e [#18607](https://github.com/QwenLM/qwen-code/pull/18607).
+
+![Configuração do acompanhamento de PRs e do intervalo entre verificações no Web Shell](https://img.alicdn.com/imgextra/i3/O1CN013waXOXF5MHJ2b88i_!!6000000000308-2-tps-1280-820.png)
+
+### Use no workspace original o que você registrou na worktree
+
+Inicie uma tarefa com `--worktree` no diretório do projeto. O Qwen Code usa a memória do projeto do workspace original também na worktree separada. Comandos de teste e convenções que você registrar durante a tarefa ficam disponíveis quando você abrir uma nova sessão no workspace original.
+
+Se uma worktree antiga já tem informações salvas, importe-as com `/memory migrate-worktree <caminho antigo>` no workspace original. O Qwen Code mostra o que propõe mesclar e aponta os conflitos. Ele só grava as alterações depois que você confirma.
+
+Na prática:
+
+- Corrija um problema em uma worktree separada e use as convenções de código do projeto na nova sessão
+- Anote na worktree um comando de teste que você acabou de validar e use-o ao voltar ao workspace original
+- Veja o que será adicionado antes de mesclar as anotações de diagnóstico de uma worktree antiga ao workspace original
+
+Veja o PR [#18230](https://github.com/QwenLM/qwen-code/pull/18230).
+
+<video
+  className="mt-5 w-full rounded-lg"
+  src="https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4"
+  aria-label="Demonstração do uso da mesma memória do projeto na worktree da tarefa e no workspace original"
+  controls
+  playsInline
+  preload="metadata"
+/>
+
+### Web Shell: mova sessões entre workspaces e gerencie-as pelo celular
+
+**Mova sessões para outro workspace.** Com a sessão ociosa, escolha “Mover para workspace” no menu e selecione o destino. O histórico da conversa vai junto, e as próximas operações acontecem no workspace de destino. Veja o PR [#18835](https://github.com/QwenLM/qwen-code/pull/18835).
+
+**Gerencie sessões e escreva mensagens pelo celular.** Toque e segure uma sessão na barra lateral para renomeá-la ou mudar seu grupo ou sua cor. Na última edição, o histórico de entrada passou a sincronizar entre dispositivos. Agora, você também pode usar as setas para cima e para baixo no editor do celular para navegar pelo histórico. Digite `/` no começo da linha para escolher um comando ou uma Skill. Recolha a caixa de entrada para ver mais da conversa. O rascunho fica salvo. Veja os PRs [#18617](https://github.com/QwenLM/qwen-code/pull/18617), [#18643](https://github.com/QwenLM/qwen-code/pull/18643), [#18615](https://github.com/QwenLM/qwen-code/pull/18615) e [#18767](https://github.com/QwenLM/qwen-code/pull/18767).
+
+**Veja o uso e quais etapas demoraram mais no mesmo painel.** O topo do painel de uso e tempos mostra o consumo de tokens, a taxa de acertos do cache e o tempo decorrido. Expanda a seção de tempos para ver as solicitações ao modelo e as chamadas de ferramentas em ordem de duração. Veja o PR [#18757](https://github.com/QwenLM/qwen-code/pull/18757).
+
+**Busque, filtre e ordene conversas arquivadas.** Na lista de conversas arquivadas nas configurações, busque por título, nome da branch ou número do PR associado. Você também pode filtrar por workspace ou tipo de sessão e ordenar por data. Veja o PR [#18338](https://github.com/QwenLM/qwen-code/pull/18338).
+
+![Painel de uso e tempos de execução no Web Shell](https://img.alicdn.com/imgextra/i2/O1CN01u22gAVK3ZrB2R3o0_!!6000000001079-2-tps-1200-960.png)
+
+## 📊 Mais funcionalidades
+
+**Salve o esforço de raciocínio e o tamanho do contexto por modelo.** Configure o esforço de raciocínio e o tamanho da janela de contexto de um modelo no terminal. O Qwen Code restaura os valores quando você volta ao modelo ou reinicia o programa. No Web Shell, vá a Configurações → Modelos para definir os padrões de cada modelo, ver de onde vêm os valores atuais ou voltar aos padrões do nível acima. Veja os PRs [#18316](https://github.com/QwenLM/qwen-code/pull/18316) e [#18529](https://github.com/QwenLM/qwen-code/pull/18529).
+
+**Restaure arquivos depois da limpeza de uma worktree.** Se a worktree de uma sessão antiga já foi removida, mas o snapshot ainda existe, clique em “Restaurar snapshot” na visão geral da sessão para continuar de onde parou com as alterações ainda sem commit. Defina quantos snapshots manter por workspace ou use `worktree.root` para mudar onde as worktrees ficam. Veja os PRs [#18009](https://github.com/QwenLM/qwen-code/pull/18009) e [#18580](https://github.com/QwenLM/qwen-code/pull/18580).
+
+**Consulte e gerencie tarefas agendadas no chat.** Clique no ícone de calendário no topo de uma sessão do Web Shell para ver as tarefas associadas e quando vão rodar de novo. Você pode pausar, executar agora ou excluir tarefas de longa duração. Para tarefas temporárias que só rodam na sessão atual, basta interrompê-las. Veja o PR [#18112](https://github.com/QwenLM/qwen-code/pull/18112).
+
+**Continue editando os cards interativos gerados pela IA.** Quer acrescentar uma opção a uma calculadora? Peça à IA para atualizar o card existente. O card antigo mantém um resumo e um link para a nova versão. A IA também pode incluir botões de copiar e baixar, por exemplo para exportar resultados de uma comparação em CSV. Veja os PRs [#18669](https://github.com/QwenLM/qwen-code/pull/18669) e [#18510](https://github.com/QwenLM/qwen-code/pull/18510).
+
+**Mude o idioma da CLI e do Web Shell para árabe.** O Web Shell e os históricos de conversa exportados em HTML aceitam o layout da direita para a esquerda. Os blocos de código continuam da esquerda para a direita. Veja o PR [#17437](https://github.com/QwenLM/qwen-code/pull/17437).
+
+## 👏 Melhorias de experiência
+
+**Use as setas para cima e para baixo só para editar.** Se navegar pelo histórico atrapalha ao escrever um rascunho, desative o atalho das setas em Configurações → Interface no Web Shell. Para buscar entradas antigas, continue usando `Ctrl+R`. Veja o PR [#18399](https://github.com/QwenLM/qwen-code/pull/18399).
+
+**Deixe na barra lateral os atalhos que você usa.** Em Configurações → Interface no Web Shell, você pode ocultar separadamente os atalhos de monitoramento de PRs, Goals e Artifacts. Os três aparecem por padrão. As tarefas relacionadas continuam rodando mesmo com os atalhos ocultos. Veja o PR [#18707](https://github.com/QwenLM/qwen-code/pull/18707).
+
+**Interrompa uma resposta pela barra de status.** Clique no botão de parar enquanto a IA responde. Se você pressionar `Esc` uma vez, o Qwen Code mostra um aviso para pressionar a tecla de novo e interromper. Passe o mouse sobre a contagem de tokens para ver como o Qwen Code calcula a estimativa. Veja o PR [#18703](https://github.com/QwenLM/qwen-code/pull/18703).
+
+**Menos trabalho repetido ao iniciar e abrir conversas antigas.** O Qwen Code carrega as extensões uma vez na inicialização. Quando você abre uma conversa antiga com muito código no Web Shell, o destaque de sintaxe só entra quando o bloco está prestes a aparecer na tela. Veja os PRs [#18806](https://github.com/QwenLM/qwen-code/pull/18806) e [#18483](https://github.com/QwenLM/qwen-code/pull/18483).
+
+**Mais partes do Web Shell agora estão em chinês.** Alguns avisos que apareciam em inglês nos detalhes de artefatos, nos painéis laterais e na área de entrada agora acompanham a opção de chinês simplificado ou tradicional da interface. Veja o PR [#18709](https://github.com/QwenLM/qwen-code/pull/18709).
+
+**Passe o mouse para ler o texto cortado de uma tabela.** No Web Shell, passe o mouse sobre um cabeçalho ou uma célula truncada. Você pode rolar o texto completo no popup ou selecioná-lo e copiá-lo. Veja o PR [#18729](https://github.com/QwenLM/qwen-code/pull/18729).
+
+**Escolha um modelo da lista ao conectar um provedor personalizado.** Ao configurar ou reconectar um provedor com `/auth` no terminal, busque e selecione modelos se a API compatível com OpenAI ou Anthropic oferecer uma lista. Se o Qwen Code não conseguir carregar a lista ou se você usar Gemini, digite o ID do modelo. Veja o PR [#17692](https://github.com/QwenLM/qwen-code/pull/17692).
+
+**Abra tarefas de colaboração que aguardam aprovação direto da caixa de entrada.** O Web Shell sinaliza acima da caixa de entrada as tarefas de colaboração gerenciadas que precisam da sua confirmação. Clique no aviso para abrir o card e tratar a solicitação. Veja o PR [#18786](https://github.com/QwenLM/qwen-code/pull/18786).
+
+## 🔧 Correções importantes
+
+| Correção | O que muda para você | PR |
+|------|-----------|-----|
+| **Respostas longas do Gemini e do Vertex AI terminavam antes da hora** | É mais provável que a resposta venha completa após um raciocínio longo. Os modelos também conseguem ler imagens que as ferramentas retornam | [#18522](https://github.com/QwenLM/qwen-code/pull/18522) |
+| **Ao trocar de modelo no mesmo provedor, o Qwen Code usava o limite de contexto errado** | Se uma subtarefa escolher outro modelo, o Qwen Code usa o limite desse modelo para decidir quanto da conversa pode manter | [#18304](https://github.com/QwenLM/qwen-code/pull/18304) |
+| **O teclado cobria as caixas de diálogo no celular** | As janelas de edição e confirmação aparecem inteiras acima do teclado. O Web Shell também mostra um ícone de app quando você o adiciona à tela de Início do iOS | [#18706](https://github.com/QwenLM/qwen-code/pull/18706) |
+| **Enviar um anexo também enviava uma sugestão de continuação sem querer** | O botão “Enviar” manda os anexos e o texto do rascunho. Se quiser incluir a sugestão, selecione-a primeiro | [#18437](https://github.com/QwenLM/qwen-code/pull/18437) |
+| **As marcações de referência sumiam ou apareciam incorretamente no rascunho** | Referências a arquivos e outras marcações continuam no rascunho ao recarregar a página, trocar de sessão ou voltar do histórico de comandos | [#18398](https://github.com/QwenLM/qwen-code/pull/18398) e [#18672](https://github.com/QwenLM/qwen-code/pull/18672) |
+| **Faltava uma dica para retomar a conversa quando o provedor rejeitava chamadas repetidas de ferramentas** | Se o provedor rejeitar a solicitação porque a conversa chamou a mesma ferramenta várias vezes, o Qwen Code explica o motivo. Ele sugere compactar a conversa com `/compress` ou limpá-la com `/clear` antes de tentar novamente | [#18317](https://github.com/QwenLM/qwen-code/pull/18317) |
+| **Verificar ou limpar snapshots de worktrees travava outras sessões** | As outras sessões continuam respondendo enquanto o Qwen Code verifica ou limpa os snapshots em segundo plano | [#18494](https://github.com/QwenLM/qwen-code/pull/18494) |
+| **Mensagens com anexos de texto muito longos falhavam no envio** | Se o anexo inteiro não couber no contexto do modelo, o Qwen Code envia primeiro uma referência ao arquivo. O modelo lê o original quando precisar | [#18848](https://github.com/QwenLM/qwen-code/pull/18848) |
+| **Blocos de código ainda em geração travavam a saída no terminal** | O terminal trata o bloco inacabado como uma unidade para continuar exibindo a resposta | [#18996](https://github.com/QwenLM/qwen-code/pull/18996) |
+
+## 👥 Contribuidores
+
+| Contribuidor | Contribuição | PRs |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | Adicionou testes para a atualização da data após excluir o último prompt, as regras de exibição de Plan no menu compacto, o envio de mensagens editadas e o acesso à biblioteca de artefatos. Melhorou a estabilidade do teste de limpeza de processos em segundo plano | [#17765](https://github.com/QwenLM/qwen-code/pull/17765), [#17767](https://github.com/QwenLM/qwen-code/pull/17767), [#17768](https://github.com/QwenLM/qwen-code/pull/17768), [#17844](https://github.com/QwenLM/qwen-code/pull/17844) e [#18908](https://github.com/QwenLM/qwen-code/pull/18908) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | Documentou por que as respostas piscam durante a geração no Windows Terminal e melhorou a estabilidade dos testes de rolagem do histórico de conversas | [#16669](https://github.com/QwenLM/qwen-code/pull/16669) e [#16693](https://github.com/QwenLM/qwen-code/pull/16693) |
+| 🆕 **[@askmorse](https://github.com/askmorse)** | 🎉 Primeira contribuição: documentou o Morse como provedor compatível com OpenAI | [#18790](https://github.com/QwenLM/qwen-code/pull/18790) |
+| **[@BigDaddy1337](https://github.com/BigDaddy1337)** | Preservou as quebras de linha dos scripts exec no Web Shell e adicionou destaque de sintaxe | [#18616](https://github.com/QwenLM/qwen-code/pull/18616) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | Adicionou um teste para a ativação de Skills do workspace cujos nomes só diferem por maiúsculas e minúsculas | [#18838](https://github.com/QwenLM/qwen-code/pull/18838) |
+| 🆕 **[@dancvv](https://github.com/dancvv)** | 🎉 Primeira contribuição: testou se o log registra a falha ao verificar uma tarefa gerenciada individual | [#18862](https://github.com/QwenLM/qwen-code/pull/18862) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | Adicionou um teste para marcadores de blocos de código no meio de um parágrafo enquanto o terminal gera a resposta | [#13329](https://github.com/QwenLM/qwen-code/pull/13329) |
+| 🆕 **[@jadelike-wine](https://github.com/jadelike-wine)** | 🎉 Primeira contribuição: alinhou as etapas de instalação do guia para desenvolvedores ao CI | [#18525](https://github.com/QwenLM/qwen-code/pull/18525) |
+| 🆕 **[@LelandJin](https://github.com/LelandJin)** | 🎉 Primeira contribuição: adicionou uma orientação para diagnosticar a cintilação da TUI no terminal web | [#8867](https://github.com/QwenLM/qwen-code/pull/8867) |
+| 🆕 **[@LyleLiu666](https://github.com/LyleLiu666)** | 🎉 Primeira contribuição: melhorou a estabilidade do teste de tempo limite na extração de quadros-chave de vídeo | [#18573](https://github.com/QwenLM/qwen-code/pull/18573) |
+| 🆕 **[@Specstreamai](https://github.com/Specstreamai)** | 🎉 Primeira contribuição: documentou o serviço MCP de busca na web do SpecStream | [#17333](https://github.com/QwenLM/qwen-code/pull/17333) |
+| **[@spped2000](https://github.com/spped2000)** | Adicionou testes para calcular o comprimento de sugestões de continuação em tailandês e em textos que misturam chinês e tailandês | [#16968](https://github.com/QwenLM/qwen-code/pull/16968) |
+
+<Callout type="info">
+  **Como atualizar**: execute `npm i @qwen-code/qwen-code@latest -g` para instalar a versão mais recente.
+</Callout>
+
+Tem alguma dúvida ou sugestão? Fale com a gente no [GitHub Issues](https://github.com/QwenLM/qwen-code/issues)!
