@@ -1,0 +1,161 @@
+---
+title: "Qwen Code 週報：Qwen サブスクリプションで画像生成と音声入力、PR の継続監視、Worktree 間でプロジェクトメモリを共有"
+date: "2026-12-03"
+description: "今回は v0.28.7 から v0.29.3 までを紹介します。Qwen サブスクリプションで画像生成と音声入力が使えます。Worktree に記録したプロジェクトメモリは元のワークスペースでも利用できます。Web Shell ではセッションの移動やアーカイブの検索が可能になり、スマホでの操作と使用量の表示も改善しました。"
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN015rhZgIqfa2D2jBZY_!!6000000002101-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 週報：Qwen サブスクリプションで画像生成と音声入力、PR の継続監視、Worktree 間でプロジェクトメモリを共有"
+  date="2026-12-03"
+  author="Qwen Team"
+/>
+
+今回は v0.28.7 から v0.29.3 まで、5 つの正式版を取り上げます。
+
+Qwen サブスクリプションのアカウントでログインすると、Qwen Code で画像を生成できます。プロンプトを声で伝えれば、話した内容がテキストになります。
+
+**同じ PR を継続して追えます。** Qwen Code がチェック結果とレビューコメントを定期的に確認します。今の作業ディレクトリでコードを変更する前に、あなたに確認します。
+
+**タスク用の Worktree と元のワークスペースでプロジェクトメモリを共有できます。** 別の Worktree に記録したテストコマンドやプロジェクトのルールは、元のワークスペースで新しいセッションを開いたときにも使えます。
+
+**Web Shell のセッションを管理しやすくなりました。** セッションを別のワークスペースに移したり、スマホで長押しして管理したりできます。使用量と処理時間の確認や、アーカイブ済みの会話の検索もできます。
+
+## ✨ 新機能
+
+### Qwen サブスクリプションで画像生成と音声入力
+
+Qwen サブスクリプションのアカウントで Qwen Code にログインし、画像モデルを選ぶと、チャットで画像を生成できます。クイックスタートガイドの図が欲しいときは、載せたい手順や目印を付けたいボタンを伝えてみてください。
+
+手順が多いタスクなら、音声モデルを選んで音声入力をオンにします。たとえば、遭遇したばかりのバグについて、どこをクリックして何が表示されたかを話します。Qwen Code が文字に起こすので、その手順で調べるよう続けて頼めます。
+
+こんなことに使えます：
+
+- 執筆中のドキュメントに載せる画像を生成する
+- 修正してほしい点を口頭で伝え、Qwen Code に作業リストにまとめてもらう
+- コーディング中にチャットモデルを切り替えても、次の画像生成には同じ画像モデルを使う
+
+詳しくは PR [#18947](https://github.com/QwenLM/qwen-code/pull/18947)
+
+### Qwen Code で同じ PR を継続して追う
+
+PR を出した後、今の作業ディレクトリで追い続けるには、`/autofix-pr <PR 番号> --in-place --watch` を使います。Qwen Code が新しく失敗したチェックやレビューコメントを定期的に確認し、コードに手を入れる前に毎回あなたに確認します。修正を承認する、その回だけ見送る、監視を終了する、のいずれかを選べます。
+
+Web Shell の「PR ウォッチ」ページでも、PR と確認間隔を選んで監視を開始・再開できます。
+
+こんなことに使えます：
+
+- 新しいコミットで失敗したチェックがないか定期的に調べ、問題があれば確認を求めてもらう
+- レビューコメントが順に届いたら、変更案を見てその回の修正を進めるか決める
+- 同じ作業ディレクトリに戻ったら、前に設定した間隔で監視を再開する
+
+詳しくは PR [#18521](https://github.com/QwenLM/qwen-code/pull/18521)、[#18607](https://github.com/QwenLM/qwen-code/pull/18607)
+
+![Web Shell で PR の監視方法と確認間隔を設定](https://img.alicdn.com/imgextra/i3/O1CN013waXOXF5MHJ2b88i_!!6000000000308-2-tps-1280-820.png)
+
+### Worktree に記録した知識を元のワークスペースでも使う
+
+プロジェクトディレクトリで `--worktree` を付けてタスクを始めると、別の Worktree でも元のワークスペースのプロジェクトメモリを使えます。タスク中に記録したテストコマンドやプロジェクトのルールは、元のワークスペースで新しいセッションを開いたときにも引き継げます。
+
+古い Worktree にメモリが残っていれば、元のワークスペースで `/memory migrate-worktree <古いパス>` を実行して取り込めます。Qwen Code がマージ候補と競合を一覧にし、確認を待ってから書き込みます。
+
+こんなことに使えます：
+
+- 別の Worktree で問題を修正し、新しいセッションでも既存のコーディング規約を使う
+- Worktree で動作確認したテストコマンドを記録し、元のワークスペースに戻ってすぐ使う
+- 古い Worktree に蓄積した調査の知見を元のワークスペースにマージする前に、追加内容を確認する
+
+詳しくは PR [#18230](https://github.com/QwenLM/qwen-code/pull/18230)
+
+<video
+  className="mt-5 w-full rounded-lg"
+  src="https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4"
+  aria-label="タスク用の Worktree と元のワークスペースでプロジェクトメモリを共有するデモ"
+  controls
+  playsInline
+  preload="metadata"
+/>
+
+### Web Shell：セッションを別のワークスペースへ移動、スマホでも管理しやすく
+
+**セッションを別のワークスペースに移せます。** セッションがアイドル状態のときにメニューから「ワークスペースに移動」を選び、移動先を指定します。チャット履歴も一緒に移り、その後の操作は移動先で実行します。詳しくは PR [#18835](https://github.com/QwenLM/qwen-code/pull/18835)
+
+**スマホでセッション管理やメッセージ入力がしやすくなりました。** サイドバーのセッションを長押しすると、名前やグループ、色を変更できます。前回から入力履歴を端末間で共有できるようになり、今回はスマホの入力欄でも上下キーで履歴をたどれます。行頭に `/` を入力すると、コマンドや Skill をタップして選べます。チャットをもう少し広く表示したいときは入力欄を折りたためます。下書きはそのまま残ります。詳しくは PR [#18617](https://github.com/QwenLM/qwen-code/pull/18617)、[#18643](https://github.com/QwenLM/qwen-code/pull/18643)、[#18615](https://github.com/QwenLM/qwen-code/pull/18615)、[#18767](https://github.com/QwenLM/qwen-code/pull/18767)
+
+**使用量と時間のかかった処理を一つのパネルで確認できます。** 「使用量と処理時間」の上部に Token 使用量、キャッシュヒット率、処理時間などが表示されます。「処理時間」を展開すると、モデルへのリクエストとツール呼び出しが所要時間順に並び、どこに時間がかかったかすぐに分かります。詳しくは PR [#18757](https://github.com/QwenLM/qwen-code/pull/18757)
+
+**アーカイブ済みの会話を検索、絞り込み、並べ替えできます。** 設定のアーカイブ一覧で、タイトルやブランチ名、関連する PR 番号から過去の会話を探せます。ワークスペースやセッションの種類で絞り込み、日時順に並べ替えることもできます。詳しくは PR [#18338](https://github.com/QwenLM/qwen-code/pull/18338)
+
+![Web Shell の使用量と処理時間パネル](https://img.alicdn.com/imgextra/i2/O1CN01u22gAVK3ZrB2R3o0_!!6000000001079-2-tps-1200-960.png)
+
+## 📊 その他の新機能
+
+**推論の強度とコンテキスト長をモデルごとに保存できます。** ターミナルで設定すると、そのモデルに戻ったときや Qwen Code を再起動したときに設定が復元されます。Web Shell の「設定 → モデル」でも、モデルごとの既定値を設定し、現在の値の適用元を確認したり、上位の既定値に戻したりできます。詳しくは PR [#18316](https://github.com/QwenLM/qwen-code/pull/18316)、[#18529](https://github.com/QwenLM/qwen-code/pull/18529)
+
+**Worktree を削除した後でもファイルを復元できます。** 古いセッションの Worktree がなくても、スナップショットが残っていればセッション概要の「スナップショットを復元」から未コミットの変更を引き継げます。ワークスペースごとに保持数を指定でき、`worktree.root` で Worktree の保存先も変更できます。詳しくは PR [#18009](https://github.com/QwenLM/qwen-code/pull/18009)、[#18580](https://github.com/QwenLM/qwen-code/pull/18580)
+
+**チャット内でスケジュール済みタスクを確認・管理できます。** Web Shell のセッション上部にあるカレンダーアイコンを開くと、関連するタスクと次回の実行時刻が分かります。継続タスクは一時停止、即時実行、削除が可能です。現在のセッションだけで動く一時タスクはその場で停止できます。詳しくは PR [#18112](https://github.com/QwenLM/qwen-code/pull/18112)
+
+**AI が作ったインタラクティブカードを更新できます。** 電卓に選択肢を増やしたければ、元のカードを更新するよう AI に頼めます。旧カードには概要と新版へのリンクが残ります。必要に応じてコピーやダウンロードのボタンを付けて、比較結果を CSV に書き出すこともできます。詳しくは PR [#18669](https://github.com/QwenLM/qwen-code/pull/18669)、[#18510](https://github.com/QwenLM/qwen-code/pull/18510)
+
+**CLI と Web Shell をアラビア語に切り替えられます。** Web Shell と HTML で書き出した会話は右から左に表示できます。コードブロックは引き続き左から右に表示します。詳しくは PR [#17437](https://github.com/QwenLM/qwen-code/pull/17437)
+
+## 👏 使い勝手の改善
+
+**上下キーをテキスト編集専用にできます。** 履歴の呼び出しが下書きの邪魔になるなら、Web Shell の「設定 → インターフェース」で上下キーによる履歴操作をオフにできます。以前の入力は引き続き `Ctrl+R` で検索できます。詳しくは PR [#18399](https://github.com/QwenLM/qwen-code/pull/18399)
+
+**サイドバーに普段使う項目だけを残せます。** Web Shell の「設定 → インターフェース」で PR ウォッチ、Goals、Artifacts の項目を個別に非表示にできます。3 つとも初期状態では表示され、非表示にしても関連タスクは動き続けます。詳しくは PR [#18707](https://github.com/QwenLM/qwen-code/pull/18707)
+
+**AI の応答中に、ステータスバーから直接停止できます。** `Esc` を一度押すと、もう一度押せば停止できるという案内も表示されます。Token 数にカーソルを合わせると、その見積もり方を確認できます。詳しくは PR [#18703](https://github.com/QwenLM/qwen-code/pull/18703)
+
+**起動時と過去の会話を開くときの処理を減らしました。** Qwen Code は起動時に拡張機能を一度だけ読み込みます。Web Shell でコードの多い会話を開くと、コードブロックが画面に近づいてから構文をハイライトします。詳しくは PR [#18806](https://github.com/QwenLM/qwen-code/pull/18806)、[#18483](https://github.com/QwenLM/qwen-code/pull/18483)
+
+**Web Shell の中国語表示が増えました。** Artifacts の詳細、サイドパネル、入力欄に残っていた英語の案内の一部が、設定に応じて簡体字または繁体字で表示されます。詳しくは PR [#18709](https://github.com/QwenLM/qwen-code/pull/18709)
+
+**表で省略された内容をカーソルで確認できます。** Web Shell で途中までしか表示されない見出しやセルにカーソルを合わせると、全文がポップアップに表示されます。スクロールやテキストの選択、コピーもできます。詳しくは PR [#18729](https://github.com/QwenLM/qwen-code/pull/18729)
+
+**カスタムプロバイダーのモデルを一覧から選べます。** ターミナルの `/auth` で設定や再接続を行う際、OpenAI または Anthropic 互換の API がモデル一覧を返す場合は、検索して選べます。一覧を取得できない場合や Gemini を使う場合は、モデル ID を手入力できます。詳しくは PR [#17692](https://github.com/QwenLM/qwen-code/pull/17692)
+
+**承認待ちの連携タスクを入力欄から開けます。** Web Shell では、確認が必要な管理対象の連携タスクを入力欄の上に表示します。クリックすると該当するカードに移動して対応できます。詳しくは PR [#18786](https://github.com/QwenLM/qwen-code/pull/18786)
+
+## 🔧 主な修正
+
+| 修正 | どう変わるか | PR |
+|------|-----------|-----|
+| **Gemini と Vertex AI の長い応答が途中で途切れる** | 推論が長引いても、最後まで応答を受け取りやすくなります。モデルはツールが返す画像も読めます | [#18522](https://github.com/QwenLM/qwen-code/pull/18522) |
+| **同じプロバイダー内でモデルを変えるとコンテキスト上限が合わない** | サブタスクで別のモデルを選んだ場合など、そのモデルの上限に合わせて保持できる会話量を判断します | [#18304](https://github.com/QwenLM/qwen-code/pull/18304) |
+| **スマホのキーボードがダイアログを隠す** | 編集や確認のダイアログがキーボードより上にすべて表示されます。iOS で Web Shell をホーム画面に追加したときには、アプリのアイコンも表示されます | [#18706](https://github.com/QwenLM/qwen-code/pull/18706) |
+| **添付ファイルと一緒にフォローアップの提案まで送信する** | 「送信」を押すと、添付ファイルと下書きのテキストだけを送ります。提案を含める場合は先に選びます | [#18437](https://github.com/QwenLM/qwen-code/pull/18437) |
+| **下書きの参照タグが消えたり表示が崩れたりする** | ページ更新、セッションの切り替え、入力履歴から下書きに戻ったときにも、ファイル参照などのタグが残ります | [#18398](https://github.com/QwenLM/qwen-code/pull/18398)、[#18672](https://github.com/QwenLM/qwen-code/pull/18672) |
+| **同じツールの繰り返し呼び出しをプロバイダーが拒否しても、対処方法が分からない** | エラーに理由を表示します。`/compress` で会話を圧縮するか、`/clear` で会話を消去して再試行できます | [#18317](https://github.com/QwenLM/qwen-code/pull/18317) |
+| **Worktree のスナップショット確認や削除で処理が止まる** | Qwen Code がバックグラウンドでスナップショットを確認・整理している間も、ほかのセッションは応答を続けます | [#18494](https://github.com/QwenLM/qwen-code/pull/18494) |
+| **長いテキストを添付すると送信できない** | 添付ファイル全体がコンテキストに収まらない場合は、Qwen Code がファイル参照を渡し、モデルが必要に応じて原文を読みます | [#18848](https://github.com/QwenLM/qwen-code/pull/18848) |
+| **生成途中のコードブロックでターミナル出力が止まる** | 未完のコードブロックをひとまとまりとして扱い、応答の表示が止まるのを防ぎます | [#18996](https://github.com/QwenLM/qwen-code/pull/18996) |
+
+## 👥 コントリビューター
+
+| コントリビューター | 貢献内容 | 参考 PR リンク |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | 最後の質問を削除したときの更新時刻、簡易メニューの Plan 表示ルール、編集したメッセージの送信、Artifacts ライブラリへのアクセスをテスト。バックグラウンドプロセスのクリーンアップテストも安定化 | [#17765](https://github.com/QwenLM/qwen-code/pull/17765)、[#17767](https://github.com/QwenLM/qwen-code/pull/17767)、[#17768](https://github.com/QwenLM/qwen-code/pull/17768)、[#17844](https://github.com/QwenLM/qwen-code/pull/17844)、[#18908](https://github.com/QwenLM/qwen-code/pull/18908) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | Windows Terminal で応答生成中に画面がちらつく理由を説明し、チャット履歴のスクロールテストを安定化 | [#16669](https://github.com/QwenLM/qwen-code/pull/16669)、[#16693](https://github.com/QwenLM/qwen-code/pull/16693) |
+| 🆕 **[@askmorse](https://github.com/askmorse)** | 🎉 初コントリビュート：OpenAI 互換プロバイダーの Morse をドキュメントに追加 | [#18790](https://github.com/QwenLM/qwen-code/pull/18790) |
+| **[@BigDaddy1337](https://github.com/BigDaddy1337)** | Web Shell の exec スクリプトで改行を維持し、構文ハイライトを表示 | [#18616](https://github.com/QwenLM/qwen-code/pull/18616) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | 大文字・小文字だけが異なる名前のワークスペース Skill を有効にする場合のテストを追加 | [#18838](https://github.com/QwenLM/qwen-code/pull/18838) |
+| 🆕 **[@dancvv](https://github.com/dancvv)** | 🎉 初コントリビュート：管理対象タスク 1 件のスキャンに失敗したとき、ログに正しく記録することを検証 | [#18862](https://github.com/QwenLM/qwen-code/pull/18862) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | ターミナルでの応答生成中に、段落にコードブロックの記号が現れるケースをテスト | [#13329](https://github.com/QwenLM/qwen-code/pull/13329) |
+| 🆕 **[@jadelike-wine](https://github.com/jadelike-wine)** | 🎉 初コントリビュート：開発者ガイドのインストール手順を CI に合わせて更新 | [#18525](https://github.com/QwenLM/qwen-code/pull/18525) |
+| 🆕 **[@LelandJin](https://github.com/LelandJin)** | 🎉 初コントリビュート：Web ターミナルで TUI がちらつく場合のトラブルシューティングを追加 | [#8867](https://github.com/QwenLM/qwen-code/pull/8867) |
+| 🆕 **[@LyleLiu666](https://github.com/LyleLiu666)** | 🎉 初コントリビュート：動画からキーフレームを抽出する際のタイムアウトテストを安定化 | [#18573](https://github.com/QwenLM/qwen-code/pull/18573) |
+| 🆕 **[@Specstreamai](https://github.com/Specstreamai)** | 🎉 初コントリビュート：SpecStream の Web 検索 MCP サービスをドキュメントに追加 | [#17333](https://github.com/QwenLM/qwen-code/pull/17333) |
+| **[@spped2000](https://github.com/spped2000)** | タイ語、および中国語とタイ語が混在する場合のフォローアップ提案の長さ計算をテスト | [#16968](https://github.com/QwenLM/qwen-code/pull/16968) |
+
+<Callout type="info">
+  **アップグレード方法**：`npm i @qwen-code/qwen-code@latest -g` を実行すると最新版に更新できます。
+</Callout>
+
+質問や提案があれば、[GitHub Issues](https://github.com/QwenLM/qwen-code/issues) へお寄せください。
