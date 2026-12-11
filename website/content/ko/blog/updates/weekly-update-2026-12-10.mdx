@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "이번 호는 v0.29.4부터 v0.29.8까지 다룹니다. 예약 작업 한 번으로 같은 최종 답변을 최대 16개 채널에 보냅니다. Web Shell의 PR 배지는 검사 실행·실패 여부, 병합 충돌, 남은 리뷰 토론 수, 병합 가능 여부를 보여 줍니다. 확장은 워크스페이스마다 다른 버전을 씁니다. Tool Mode에 JavaScript REPL이 추가됐습니다."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ Web Shell에서 매번 같은 세션으로 실행되는 예약 작업의 수신 
 
 자세한 내용은 PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
 
+![여러 수신 채널을 고른 예약 작업이 한 번의 실행으로 모든 채널에 전송](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### PR 배지에서 검사, 충돌, 리뷰 진행을 바로 확인
 
 **검사 실패, 충돌, 리뷰 알림을 배지에서 확인합니다.** GitHub PR에 연결된 배지가 실패한 검사 수, 병합 충돌 여부, 리뷰 결론을 바로 보여 줍니다. 새 댓글과 PR에 올라온 새 커밋 알림도 표시됩니다. 마우스를 올리면 실패한 검사 이름이 나옵니다. 자세한 내용은 PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
@@ -54,6 +57,8 @@ Web Shell에서 매번 같은 세션으로 실행되는 예약 작업의 수신 
 - 커밋을 막 푸시했다면 사이드바만 훑어 검사 실패와 새 충돌을 확인합니다. 지금 처리할지 계속 작성할지 결정합니다
 - 병합 직전에는 미해결 토론이 0인지, GitHub가 병합을 허용하는지 확인하고 병합을 누릅니다
 - 여러 PR을 동시에 챙길 때는 새 댓글과 새 커밋 알림을 보고 먼저 답할 PR을 고릅니다
+
+![PR 배지에 검사 상태, 병합 충돌, 리뷰 진행 상황 표시](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### 워크스페이스마다 다른 확장 버전 쓰기
 
@@ -69,6 +74,8 @@ Web Shell에서 매번 같은 세션으로 실행되는 예약 작업의 수신 
 
 자세한 내용은 PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 
+![같은 확장을 워크스페이스마다 다른 버전으로 사용](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell: 입력과 전송 경험 개선
 
 **@로 지난 세션을 참조합니다.** Web Shell 입력창에 @를 입력하면 지난 세션을 참조합니다. 휴대폰 입력창에는 @ 단축 버튼이 생겼습니다. 한 번 누르면 참조 메뉴가 열리고, 파일이나 세션을 고릅니다. 자세한 내용은 PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939), [#19028](https://github.com/QwenLM/qwen-code/pull/19028)
@@ -80,6 +87,8 @@ Web Shell에서 매번 같은 세션으로 실행되는 예약 작업의 수신 
 **이미지를 붙여넣으면 업로드가 바로 시작됩니다.** 붙여넣은 이미지는 미리보기와 업로드 진행률을 즉시 보여 줍니다. 모든 이미지의 업로드가 끝나면 보내기를 누를 수 있습니다. 큰 이미지는 타이핑하는 동안 이미 업로드가 진행됩니다. 보내기를 누르면 곧바로 전송됩니다. 자세한 내용은 PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
 
 **휴대폰에서 입력창을 접은 채로도 음성 입력이 됩니다.** 접힌 입력창에 음성 받아쓰기와 실시간 음성 제어가 추가됩니다. 키보드를 펼치지 않고 프롬프트를 말로 입력하세요. 자세한 내용은 PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Web Shell 입력과 전송 개선: @ 참조, 후속 질문 제안 목록, 이미지 즉시 업로드](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 더 많은 새 기능
 

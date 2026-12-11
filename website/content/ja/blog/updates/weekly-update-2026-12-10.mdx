@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "今回は v0.29.4 から v0.29.8 までを取り上げます。スケジュールタスクは 1 回の実行で同じ返信を最大 16 の Channel へ送れます。Web Shell の PR バッジは、チェックの実行中・失敗、マージ競合の有無、未解決のレビュー議論の数、マージ可否を表示します。拡張機能はワークスペースごとに異なるバージョンを使えます。Tool Mode に JavaScript REPL が加わりました。"
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ Web Shell で、毎回同じセッションで実行されるスケジュール�
 
 詳しくは PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
 
+![複数の受信先 Channel を選んだスケジュールタスクが、1 回の実行ですべての Channel へ送信](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### PR バッジでチェック・競合・レビューの進捗を直接確認
 
 **チェック・競合・レビューの通知に対応します。** GitHub PR に紐付いたバッジには、失敗したチェックの数、マージ競合の有無、レビュー結果、新しいコメントと PR への新しいコミットの通知が直接表示されます。カーソルを合わせると、失敗したチェックの名前を確認できます。詳しくは PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
@@ -54,6 +57,8 @@ Web Shell で、毎回同じセッションで実行されるスケジュール�
 - 新しいコミットをプッシュした直後、サイドバーを一目見て、チェックの失敗や新しい競合の有無を確認し、今対応するか書き続けるかを決めます
 - マージ前に、未解決の議論がゼロになり、GitHub がマージ可能と表示していることを確認してからマージを押します
 - 複数の PR を同時に追うとき、新しいコメントと新しいコミットの通知を見て、どれから返信するかを決めます
+
+![PR バッジにチェックの状態、マージ競合、レビューの進捗を表示](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### 同じ拡張機能を、ワークスペースごとに別バージョンで使う
 
@@ -69,6 +74,8 @@ Web Shell で、毎回同じセッションで実行されるスケジュール�
 
 詳しくは PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 
+![同じ拡張機能をワークスペースごとに異なるバージョンで使用](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell：入力と送信の体験を改善
 
 **@ で過去のセッションを参照できます。** Web Shell の入力欄で @ を入力すると、過去のセッションを参照できます。スマホの入力欄には @ ショートカットが加わり、タップで参照メニューを開いてファイルやセッションを選べます。詳しくは PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939)、[#19028](https://github.com/QwenLM/qwen-code/pull/19028)
@@ -80,6 +87,8 @@ Web Shell で、毎回同じセッションで実行されるスケジュール�
 **貼り付けた画像はすぐにアップロードが始まります。** 貼り付けた画像にはすぐプレビューとアップロード進捗が表示されます。すべての画像のアップロードが完了してから送信を押せます。大きな画像はあなたがまだ入力している間からアップロードが始まり、「送信」を押すとすぐ送信できます。詳しくは PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
 
 **スマホで入力欄を折りたたんだままでも音声入力できます。** 折りたたんだ入力欄に音声ディクテーションとリアルタイム音声コントロールが加わり、キーボードを先に開かなくてもプロンプトを口述できます。詳しくは PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Web Shell の入力と送信の改善：@ 参照、フォローアップ提案リスト、画像の即時アップロード](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 その他の新機能
 

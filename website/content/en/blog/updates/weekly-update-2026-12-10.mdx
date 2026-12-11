@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "This week covers v0.29.4 through v0.29.8. One scheduled-task run delivers the same reply to up to 16 channels. Web Shell PR badges show whether checks are running or failing, whether there are conflicts, how many review discussions are unresolved, and whether the PR can merge. Extensions can run different versions per workspace. Tool Mode adds a JavaScript REPL."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ What you can do:
 
 See PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
 
+![A scheduled task with multiple receiving channels delivers one run to all of them](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### Read Checks, Conflicts, and Review Progress on the PR Badge
 
 **Act on check, conflict, and review alerts.** The badge on a session bound to a GitHub PR shows the number of failed checks, whether there are merge conflicts, the review verdict, and alerts for new comments and new commits. Hover to see the names of the failed checks. See PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
@@ -54,6 +57,8 @@ What you can do:
 - After pushing new commits, glance at the sidebar to see whether checks failed or new conflicts appeared, then decide whether to handle them now or keep writing
 - Before merging, confirm unresolved discussions are at zero and GitHub says the PR can merge, then click merge
 - When you're tracking several PRs, use the new-comment and new-commit alerts to decide which one to reply to first
+
+![The PR badge shows check status, merge conflicts, and review progress](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### Run Different Extension Versions in Different Workspaces
 
@@ -69,6 +74,8 @@ What you can do:
 
 See PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 
+![The same extension running different versions in different workspaces](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell: Easier Typing and Sending
 
 **Reference past sessions with @.** Type @ in Web Shell to reference an earlier session. On mobile, the input box gains an @ shortcut: tap it to open the reference menu and pick a file or a session. See PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939), [#19028](https://github.com/QwenLM/qwen-code/pull/19028)
@@ -80,6 +87,8 @@ See PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 **Pasted images start uploading right away.** A pasted image shows its preview and upload progress immediately. Send becomes available once every image has finished uploading. Large images upload while you keep typing, so they're ready by the time you click “Send”. See PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
 
 **Dictate with the input box collapsed on mobile.** The collapsed input box gains voice dictation and live voice controls, so you can speak a prompt without opening the keyboard first. See PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Web Shell typing and sending improvements: @ references, the follow-up suggestion list, and instant image uploads](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 More New Features
 

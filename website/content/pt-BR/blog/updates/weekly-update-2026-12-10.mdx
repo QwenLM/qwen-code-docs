@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "Esta edição cobre da v0.29.4 à v0.29.8. Uma tarefa agendada que roda sempre na mesma sessão pode enviar a mesma resposta final para até 16 canais em uma única execução. O badge de PR no Web Shell mostra se os checks estão rodando ou falharam, se há conflito de merge, quantas discussões de revisão faltam resolver e se o PR pode ser mesclado. Cada workspace pode usar uma versão diferente da mesma extensão, e o Tool Mode ganha um REPL de JavaScript."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ Na prática:
 
 Veja o PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855).
 
+![Uma tarefa agendada com vários canais de destino envia uma execução para todos os canais](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### Veja checks, conflitos e o andamento da revisão direto no badge do PR
 
 **Trate checks, conflitos e avisos de revisão.** O badge vinculado a um PR do GitHub mostra o número de checks falhos, se há conflito de merge, a conclusão da revisão e os avisos de novos comentários e de novos commits no PR. Passe o mouse para ver o nome dos checks que falharam. Veja o PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887).
@@ -54,6 +57,8 @@ Na prática:
 - Acabou de subir um commit? Uma olhada na barra lateral mostra se algum check falhou ou se surgiu um conflito novo, e você decide entre tratar agora ou continuar escrevendo
 - Antes de mesclar, confirme que as discussões não resolvidas chegaram a zero e que o GitHub mostra o PR como pronto para merge; então clique em mesclar
 - Acompanhando vários PRs ao mesmo tempo, use os avisos de novos comentários e de novos commits para decidir qual responder primeiro
+
+![O badge do PR mostra o status dos checks, conflitos de merge e o andamento da revisão](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### Use versões diferentes da mesma extensão em cada workspace
 
@@ -69,6 +74,8 @@ Na prática:
 
 Veja o PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526).
 
+![A mesma extensão rodando em versões diferentes em cada workspace](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell: ganhe atalhos na digitação e mais fluidez no envio
 
 **Referencie sessões antigas com @.** Digite @ no Web Shell para referenciar uma sessão do histórico. No celular, a caixa de entrada ganha um atalho de @: um toque abre o menu de referências para escolher um arquivo ou uma sessão. Veja os PRs [#18939](https://github.com/QwenLM/qwen-code/pull/18939) e [#19028](https://github.com/QwenLM/qwen-code/pull/19028).
@@ -80,6 +87,8 @@ Veja o PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526).
 **Cole imagens e o upload começa na hora.** A imagem colada mostra prévia e progresso de upload imediatamente, e o envio fica disponível quando todas as imagens terminam de subir. Imagens grandes começam a subir enquanto você ainda digita, e o clique em “Enviar” aproveita o upload já adiantado. Veja o PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077).
 
 **Dite por voz com a caixa de entrada recolhida no celular.** A caixa de entrada recolhida ganha ditado por voz e controle de voz em tempo real: você dita o prompt sem abrir o teclado. Veja o PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650).
+
+![Melhorias de digitação e envio no Web Shell: referências com @, lista de sugestões de acompanhamento e upload imediato de imagens](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 Mais funcionalidades
 

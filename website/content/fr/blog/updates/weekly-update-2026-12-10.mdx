@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "Cette semaine, cinq versions stables, de la v0.29.4 à la v0.29.8. Une tâche planifiée envoie la même réponse finale à 16 Channels au maximum ; le badge de PR du Web Shell indique si les contrôles tournent ou échouent, s’il y a un conflit, combien de fils de revue restent à résoudre et si la fusion est possible ; chaque workspace choisit sa version d’une extension ; Tool Mode ajoute un REPL JavaScript."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ Ce que vous pouvez en faire :
 
 Voir la PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
 
+![Une tâche planifiée avec plusieurs Channels de réception envoie une exécution à tous les Channels](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### Le badge de PR affiche les contrôles, les conflits et l’avancement de la revue
 
 **Traitez les alertes de contrôles, de conflits et de revue.** Le badge d’une PR GitHub liée affiche le nombre de contrôles en échec, la présence d’un conflit de fusion, la conclusion de la revue, ainsi que les alertes de nouveaux commentaires et de nouveaux commits sur la PR. Survolez-le pour lire le nom des contrôles en échec. Voir la PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
@@ -54,6 +57,8 @@ Ce que vous pouvez en faire :
 - Vous venez de pousser un commit : un coup d’œil à la barre latérale vous dit si un contrôle a échoué ou si un nouveau conflit est apparu, et vous décidez de traiter maintenant ou de continuer à écrire
 - Avant de fusionner, vérifiez que le compteur de fils non résolus est à zéro et que GitHub autorise la fusion, puis cliquez
 - Vous suivez plusieurs PR : les alertes de nouveaux commentaires et de nouveaux commits vous disent à laquelle répondre en premier
+
+![Le badge de PR affiche l’état des contrôles, les conflits de fusion et l’avancement de la revue](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### Une même extension, une version différente par workspace
 
@@ -69,6 +74,8 @@ Ce que vous pouvez en faire :
 
 Voir la PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 
+![Une même extension utilise des versions différentes selon le workspace](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell : une saisie et un envoi plus fluides
 
 **@ référence vos sessions passées.** Tapez @ dans le Web Shell pour citer une session de l’historique. Sur mobile, le champ de saisie gagne un raccourci @ : un tap ouvre le menu de référence, où vous choisissez un fichier ou une session. Voir les PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939), [#19028](https://github.com/QwenLM/qwen-code/pull/19028)
@@ -80,6 +87,8 @@ Voir la PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 **Une image collée part immédiatement en téléversement.** L’image collée affiche tout de suite son aperçu et sa progression de téléversement. Le bouton d’envoi s’active une fois toutes les images téléversées. Les grosses images partent pendant que vous tapez : au moment de cliquer sur « Envoyer », tout est déjà prêt. Voir la PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
 
 **Dictez sur mobile même avec le champ de saisie réduit.** Le champ de saisie réduit gagne la dictée vocale et le contrôle vocal en temps réel : vous dictez votre prompt sans déplier le clavier. Voir la PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Saisie et envoi améliorés dans le Web Shell : références @, liste de suggestions de suivi et téléversement immédiat des images](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 Autres nouvelles fonctionnalités
 

@@ -4,6 +4,7 @@ date: "2026-12-10"
 description: "本期覆盖 v0.29.4 至 v0.29.8。定时任务一次运行最多可把同一份回复发到 16 个频道；Web Shell 的 PR 徽章显示检查在跑还是失败、有没有冲突、还有多少评审讨论没解决、能不能合并；扩展可按工作区使用不同版本；Tool Mode 新增 JavaScript REPL。"
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
 ---
 
 import { BlogPostHeader } from '@/components/blog-post-header'
@@ -41,6 +42,8 @@ Qwen Code 本期覆盖 v0.29.4 至 v0.29.8，共五个正式版本。
 
 详见 PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
 
+![定时任务选择多个接收频道，一次运行发送到所有频道](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
 ### PR 徽章上直接看到检查、冲突和评审进展
 
 **处理检查、冲突和评审提醒。** 绑定 GitHub PR 的徽章直接显示失败的检查数、有没有合并冲突、审查结论，以及新评论和 PR 上新提交的提醒，悬停可看失败的检查名。详见 PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
@@ -54,6 +57,8 @@ Qwen Code 本期覆盖 v0.29.4 至 v0.29.8，共五个正式版本。
 - 刚推了新提交，扫一眼侧栏就知道检查有没有失败、有没有冒出新冲突，决定现在处理还是继续写
 - 准备合并前，确认未解决讨论已清零、GitHub 显示可以合并，再点合并
 - 同时跟进多个 PR 时，按新评论和新提交提醒决定先回复哪一个
+
+![PR 徽章显示检查状态、合并冲突与评审进展](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
 
 ### 同一个扩展，不同工作区用不同版本
 
@@ -69,6 +74,8 @@ Qwen Code 本期覆盖 v0.29.4 至 v0.29.8，共五个正式版本。
 
 详见 PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
 
+![同一个扩展在不同工作区使用不同版本](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
 ### Web Shell：输入与发送体验优化升级
 
 **@ 可以引用过去的会话。** 在 Web Shell 输入 @ 可以引用历史会话；手机端输入框新增 @ 快捷键，点一下打开引用菜单，选文件或会话。详见 PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939)、[#19028](https://github.com/QwenLM/qwen-code/pull/19028)
@@ -80,6 +87,8 @@ Qwen Code 本期覆盖 v0.29.4 至 v0.29.8，共五个正式版本。
 **图片粘贴后立即开始上传。** 粘贴的图片马上显示预览和上传进度，全部图片传完后才能点发送。大图在你还在打字时就开始传，点「发送」那一刻不用干等。详见 PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
 
 **手机收起输入框也能语音输入。** 收起的输入框加上语音听写和实时语音控制，不用先展开键盘就能口述提示词。详见 PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Web Shell 输入与发送体验优化：@ 引用、追问建议列表与图片即时上传](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
 
 ## 📊 更多新功能
 
