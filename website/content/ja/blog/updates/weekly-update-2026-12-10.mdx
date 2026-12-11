@@ -1,0 +1,160 @@
+---
+title: "Qwen Code 週報：スケジュールタスクを複数の Channel へ一括配信、PR 状態が一目でわかる、拡張機能はワークスペースごとに別バージョン"
+date: "2026-12-10"
+description: "今回は v0.29.4 から v0.29.8 までを取り上げます。スケジュールタスクは 1 回の実行で同じ返信を最大 16 の Channel へ送れます。Web Shell の PR バッジは、チェックの実行中・失敗、マージ競合の有無、未解決のレビュー議論の数、マージ可否を表示します。拡張機能はワークスペースごとに異なるバージョンを使えます。Tool Mode に JavaScript REPL が加わりました。"
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 週報：スケジュールタスクを複数の Channel へ一括配信、PR 状態が一目でわかる、拡張機能はワークスペースごとに別バージョン"
+  date="2026-12-10"
+  author="Qwen Team"
+/>
+
+Qwen Code の今回は v0.29.4 から v0.29.8 まで、5 つの正式版を取り上げます。
+
+**1 つのレポートを、複数の Channel へ一度に届けます。** 毎回同じセッションで実行されるスケジュールタスクは、受信先の Channel を最大 16 まで選べます。1 回の実行で同じ最終返信をすべての Channel へ送り、送信結果は Channel ごとに個別に記録されます。
+
+**PR の状態が一目でわかります。** Web Shell で PR に紐付いたセッションのバッジに、チェックの実行中・失敗、マージ競合の有無、レビュー結果、新しいコメントが表示されます。マージ前には、未解決のレビュー議論の数とマージ可否もバッジから確認でき、GitHub を 1 つずつ開く手間が省けます。
+
+**同じ拡張機能を、ワークスペースごとに別バージョンで使えます。** 1 つのプロジェクトで拡張機能の新版を先に試し、他のプロジェクトは旧版のまま使い続けられます。それぞれ独立して動きます。
+
+## ✨ 新機能
+
+### 1 つのスケジュールタスクで、同じレポートを最大 16 の Channel へ配信
+
+Web Shell で、毎回同じセッションで実行されるスケジュールタスクの受信先 Channel を選びます。1 回の実行で、同じ最終返信を最大 16 の Channel へ送れます。
+
+タスクの実行後は、Channel ごとに送信結果を確認できます。ある Channel への送信が失敗しても、他の Channel は通常どおり受信します。
+
+タスクのプロンプトを編集しても、選択済みの Channel は保持されます。受信先 Channel を空にすると、送信はオフになります。
+
+こんなことに使えます：
+
+- 日報を 2 つのチームへ同時に届けたいとき、タスクを 1 つ設定すれば、両方に同じ内容が届きます
+- あるグループへの Webhook 送信が失敗したら、Channel ごとの結果記録で、届かなかったグループを特定できます。他のグループは通常どおり受信します
+- 同じレポートのために複数あったスケジュールタスクを 1 つにまとめ、Agent の実行回数を減らせます
+
+詳しくは PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
+
+### PR バッジでチェック・競合・レビューの進捗を直接確認
+
+**チェック・競合・レビューの通知に対応します。** GitHub PR に紐付いたバッジには、失敗したチェックの数、マージ競合の有無、レビュー結果、新しいコメントと PR への新しいコミットの通知が直接表示されます。カーソルを合わせると、失敗したチェックの名前を確認できます。詳しくは PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
+
+**チェックの実行中は、バッジに「CI running」と表示されます。** PR がすでにレビューを通過していても、チェックがまだ実行中だとわかります。チェックを待ち続けるか、失敗に対応するかを判断できます。詳しくは PR [#19503](https://github.com/QwenLM/qwen-code/pull/19503)
+
+**マージ前に、未解決の議論とマージ可否を確認できます。** バッジに、未解決のレビュー議論の数、GitHub がマージを許可しているか、Draft PR のマークが加わりました。マージ可能な状態になると、サイドバーのバッジは緑のチェックマーク 1 つにまとまります。詳しくは PR [#19564](https://github.com/QwenLM/qwen-code/pull/19564)
+
+こんなことに使えます：
+
+- 新しいコミットをプッシュした直後、サイドバーを一目見て、チェックの失敗や新しい競合の有無を確認し、今対応するか書き続けるかを決めます
+- マージ前に、未解決の議論がゼロになり、GitHub がマージ可能と表示していることを確認してからマージを押します
+- 複数の PR を同時に追うとき、新しいコメントと新しいコミットの通知を見て、どれから返信するかを決めます
+
+### 同じ拡張機能を、ワークスペースごとに別バージョンで使う
+
+同じ拡張機能を、ワークスペースごとに異なるバージョンで使えるようになりました。1 つのプロジェクトでアップグレードしても、他のプロジェクトが使っているバージョンはそのまま保たれます。プロジェクトごとに必要に応じて選べます。
+
+バージョンを変えたいときは、該当するワークスペースで目的のバージョンをインストールするだけです。旧バージョンのファイルはローカルに残るので、問題が起きたらそのままインストールし直せます。
+
+こんなことに使えます：
+
+- 1 つのプロジェクトで拡張機能の新版を先に試し、他のプロジェクトは旧版を使い続ける。それぞれ独立して動きます
+- 新版で問題が起きたら、そのワークスペースで旧版をインストールし直すだけです。ファイルは残っているので、ダウンロードせずに戻せます
+- 複数のプロジェクトのアップグレードが終わったら、`extensions prune` で、どのプロジェクトからも使われなくなった旧バージョンを整理できます
+
+詳しくは PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
+
+### Web Shell：入力と送信の体験を改善
+
+**@ で過去のセッションを参照できます。** Web Shell の入力欄で @ を入力すると、過去のセッションを参照できます。スマホの入力欄には @ ショートカットが加わり、タップで参照メニューを開いてファイルやセッションを選べます。詳しくは PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939)、[#19028](https://github.com/QwenLM/qwen-code/pull/19028)
+
+**フォローアップ提案がクリックできるリストになります。** 返信の終了後、提案が簡潔なリストとして最新の返信の下に表示されます。1 つタップするとその 1 つだけが送信され、入力欄の下書きと添付ファイルはそのまま残ります。デフォルトでは入力欄に続きのヒントが 1 つだけ表示されます。設定で `ui.followupSuggestionCount` を 2 または 3 にするとこのリストが表示され、最大 3 件までです。詳しくは PR [#19422](https://github.com/QwenLM/qwen-code/pull/19422)、[#18856](https://github.com/QwenLM/qwen-code/pull/18856)
+
+**入力欄で !コマンドを入力すると直接実行できます。** ターミナル機能を有効にした、条件を満たすマネージド Web Shell セッションでは、`!pwd` や `!git status` と入力すると、そのセッションの実行環境でコマンドを 1 つ実行できます。結果はチャット欄に表示され、モデルの返信は発生しない動作です。この機能はデフォルトではオフです。サービスの起動時に `qwen serve --enable-session-shell` を付けて有効にします。詳しくは PR [#19560](https://github.com/QwenLM/qwen-code/pull/19560)
+
+**貼り付けた画像はすぐにアップロードが始まります。** 貼り付けた画像にはすぐプレビューとアップロード進捗が表示されます。すべての画像のアップロードが完了してから送信を押せます。大きな画像はあなたがまだ入力している間からアップロードが始まり、「送信」を押すとすぐ送信できます。詳しくは PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
+
+**スマホで入力欄を折りたたんだままでも音声入力できます。** 折りたたんだ入力欄に音声ディクテーションとリアルタイム音声コントロールが加わり、キーボードを先に開かなくてもプロンプトを口述できます。詳しくは PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+## 📊 その他の新機能
+
+**Agent がデータを処理するとき、同じファイルを何度も読み直さずに済みます。** Tool Mode に `repl` オプションが加わり、同じセッション内の複数のツール呼び出しが 1 つの JavaScript 環境を共有します。JSON を一度変数に読み込めば、あとの絞り込みやカウントはそれを直接使えます。変数は会話の圧縮後も保持されます。過去のセッションを復元した場合は、変数は保持されない仕様です。変数を消してやり直したいときは `.reset` を 1 件送ります。会話記録はそのまま残ります。詳しくは PR [#18997](https://github.com/QwenLM/qwen-code/pull/18997)、[#19399](https://github.com/QwenLM/qwen-code/pull/19399)
+
+**VS Code の履歴ドロップダウンで会話内容を検索できます。** 過去のセッションのドロップダウンは、タイトルだけでなく、現在のワークスペースの会話内容も検索できます。タイトルの下に一致した箇所が表示されます。詳しくは PR [#19360](https://github.com/QwenLM/qwen-code/pull/19360)
+
+**2 つの Web Shell がサブタスクを互いに派遣でき、相手の画面を開かずに管理できます。** サーバーが `qwen daemon link grant` で認可を発行し、ノートパソコンがリンクに参加すると、Agent はサブタスクをサーバーのワークスペースへ派遣して実行できます。会話内のサブタスクタグをクリックすると相手のチャット記録を確認でき、承認の一括処理や質問への回答はすべて自分の側で完結します。詳しくは PR [#19017](https://github.com/QwenLM/qwen-code/pull/19017)、[#19361](https://github.com/QwenLM/qwen-code/pull/19361)、[#19407](https://github.com/QwenLM/qwen-code/pull/19407)
+
+**セキュリティチェックが失敗すると、操作がブロックされます。** コマンドと HTTP Hook が `onFailure: block` に対応しました。PreToolUse、UserPromptSubmit、PermissionRequest の Hook が失敗すると、対応する操作がそのままブロックされます。必ず通過させたいセキュリティチェックに向いています。詳しくは PR [#18975](https://github.com/QwenLM/qwen-code/pull/18975)
+
+**旧版 CLI の過去のセッションを復元できます。** Qwen Code 1.0 は、旧版 CLI が作成した過去のセッションを一覧表示して復元できるようになりました。移行後も古い会話をそのまま使えます。詳しくは PR [#18775](https://github.com/QwenLM/qwen-code/pull/18775)
+
+**デスクトップ版で会話ファイルのディレクトリをカスタマイズできます。** Conversations folder 設定が加わり、セッションの作業ファイルの保存先を選べます。変更すると、アプリが自動で再起動して反映されます。詳しくは PR [#19468](https://github.com/QwenLM/qwen-code/pull/19468)
+
+**拡張機能のサブエージェントに、承認モードとターン上限を設定できます。** 拡張機能のサブエージェントは、frontmatter で `approvalMode` による承認モードの宣言と、`maxTurns` によるターン上限の設定ができます。上限はターンごとのモデルラウンド数で計算され、誤った値はビルド時に検出されます。詳しくは PR [#19176](https://github.com/QwenLM/qwen-code/pull/19176)、[#19280](https://github.com/QwenLM/qwen-code/pull/19280)
+
+## 👏 使い勝手の改善
+
+**セッション一覧、大きな会話記録、使用量パネルがすべて速くなりました。** セッション一覧を開く処理、大きな会話記録の読み込みと閲覧、使用量パネルの読み込みが速くなりました。詳しくは PR [#19011](https://github.com/QwenLM/qwen-code/pull/19011)、[#19163](https://github.com/QwenLM/qwen-code/pull/19163)、[#19321](https://github.com/QwenLM/qwen-code/pull/19321)
+
+**Web Shell のセッション内検索は一致したテキストへ直接ジャンプします。** 長い返信も、上下にスクロールして探す代わりに一致箇所へ直接移動できます。折りたたまれたメッセージも展開して位置を特定します。詳しくは PR [#19088](https://github.com/QwenLM/qwen-code/pull/19088)
+
+**HTML 会話記録の書き出し中も画面は応答し続けます。** 書き出し中も画面は通常どおり応答し、出力内容とセキュリティチェックはこれまでどおりです。詳しくは PR [#19416](https://github.com/QwenLM/qwen-code/pull/19416)
+
+**ターミナルのレイアウトが使いやすくなりました。** 入力欄は下部に固定され、会話ボックスは中央に表示されます。完了したアクティビティの概要は目立ちにくくなり、スクロールとテキスト選択がより滑らかになりました。詳しくは PR [#17541](https://github.com/QwenLM/qwen-code/pull/17541)
+
+**npm メインパッケージのダウンロードが小さくなりました。** 一部のビルトインツールのバイナリはプラットフォーム別にインストールされ、今のパソコンで使う分だけがダウンロードされます。詳しくは PR [#19268](https://github.com/QwenLM/qwen-code/pull/19268)
+
+**ステータスラインの配色は選びながらプレビューできます。** `/statusline` のセレクターは選択中の効果をリアルタイムでプレビューし、入力エリアとフッターは表示されたままです。ステータスラインの項目に 4 つのテーマカラーが加わりました。詳しくは PR [#16122](https://github.com/QwenLM/qwen-code/pull/16122)
+
+**展開したツール呼び出しの概要は、もう一度クリックで折りたためます。** すでに履歴に入った概要も対象で、画面のスペースを空けられます。詳しくは PR [#11837](https://github.com/QwenLM/qwen-code/pull/11837)
+
+**Auto モードでは、信頼済みの MCP サーバーもリスク分類を通ります。** `trust: true` を設定した MCP サーバーも、Auto モードではリスク判定の対象になり、他のサーバーと同じチェックを受けます。詳しくは PR [#19379](https://github.com/QwenLM/qwen-code/pull/19379)
+
+**MiniMax プリセットに MiniMax-M4 が加わりました。** 詳しくは PR [#19152](https://github.com/QwenLM/qwen-code/pull/19152)
+
+## 🔧 主な修正
+
+| 修正 | どう変わるか | PR |
+|------|-----------|-----|
+| **中国語名のプロジェクトが同じプロジェクトメモリを共有することがあった** | 各プロジェクト（中国語のディレクトリ名を含む）がそれぞれのプロジェクトメモリを使い、互いに分離されます | [#18754](https://github.com/QwenLM/qwen-code/pull/18754) |
+| **復元したセッションがモデルの入力上限を超える** | 古いセッションの復元後は、モデルの入力上限超過による拒否がなくなり、会話を正常に続けられます | [#19512](https://github.com/QwenLM/qwen-code/pull/19512) |
+| **Shell 呼び出しが 64 回に達したあと 409 が返り続ける** | 外部ワークスペースの長いセッションは、Shell 呼び出しが 64 回に達したあともコマンドを正常に実行し続けられ、409 エラーは解消されます | [#19513](https://github.com/QwenLM/qwen-code/pull/19513) |
+| **セッション切り替え時にプロンプトが対象セッションへ届いていなかった** | 新しいセッションへ送った最初のメッセージが、そのセッションへ正しく届きます | [#19631](https://github.com/QwenLM/qwen-code/pull/19631) |
+| **1 つのセッションの承認モード変更が、同じワークスペースの他のセッションを上書きしていた** | 複数のセッションがワークスペースを共有するとき、1 つのセッションの承認モードを変更しても、他のセッションの設定はそのまま保たれます | [#19451](https://github.com/QwenLM/qwen-code/pull/19451) |
+| **複合 heredoc コマンドで Web Shell が固まる** | こうしたコマンドの権限チェック中も、Web Shell は応答し続けます | [#18869](https://github.com/QwenLM/qwen-code/pull/18869) |
+| **qwen serve の長時間実行後にサブプロセスが積み上がり続ける** | gh、git の補助サブプロセスとアイドル状態の ACP サブプロセスが速やかに回収され、プロセス数は安定します | [#19456](https://github.com/QwenLM/qwen-code/pull/19456) |
+| **チェックの再試行後も PR が失敗と表示され続ける** | PR の状態は最新の有効なチェック結果に基づきます。キャンセル済み・期限切れの実行は除外され、過去の結果が順不同で届いても結論は安定します | [#19517](https://github.com/QwenLM/qwen-code/pull/19517)、[#19545](https://github.com/QwenLM/qwen-code/pull/19545) |
+| **Git チェックアウトのないワークスペースで PR 状態が更新されない** | こうしたワークスペースでも PR 状態は通常どおり更新され、バッジは最新の状態を保ちます | [#18914](https://github.com/QwenLM/qwen-code/pull/18914) |
+| **切断後に確認カードが固まって続行できない** | 切断後も確認カードは保留状態から抜け、操作を続けられます | [#19491](https://github.com/QwenLM/qwen-code/pull/19491) |
+| **切り詰められたツール結果が完全な出力として扱われる** | ネストされた結果の超過による切り詰め、MCP の大きなレスポンスのプレビュー変換、画像の破棄のいずれでも `truncated: true` がマークされ、スクリプトは欠落部分を識別できます | [#19045](https://github.com/QwenLM/qwen-code/pull/19045)、[#19046](https://github.com/QwenLM/qwen-code/pull/19046)、[#19047](https://github.com/QwenLM/qwen-code/pull/19047) |
+| **新規作成の GitHub／GitLab Channel はグループアクセスがデフォルトでオフ** | 影響するのは新規作成の Channel だけです。グループ通知を受信する前に、オープン・ホワイトリスト・ペアリングのいずれかを明示的に選ぶため、作成時の設定が 1 手順増えます。既存の Channel は現在の設定を維持します | [#19374](https://github.com/QwenLM/qwen-code/pull/19374) |
+| **Linux デスクトップパッケージがインストールできない・自動更新できない** | RPM パッケージは dnf、rpm で直接インストールできます。deb パッケージは自動更新に対応します | [#19301](https://github.com/QwenLM/qwen-code/pull/19301)、[#19561](https://github.com/QwenLM/qwen-code/pull/19561) |
+
+## 👥 コントリビューター
+
+| コントリビューター | 貢献内容 | 参考 PR リンク |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | Managed Agent の退役バインディングに必要な証拠を明確化、モバイル入力欄のドキュメントリンクのスクリーンショットを作成、HTML エクスポートのサイズ検証を再現可能に、検証ガイドで Agent プロンプトの出所を区別、インライン画像の順序と実際の Channel Skill のバッチ処理テストを追加 | [#19120](https://github.com/QwenLM/qwen-code/pull/19120)、[#19122](https://github.com/QwenLM/qwen-code/pull/19122)、[#19125](https://github.com/QwenLM/qwen-code/pull/19125)、[#19207](https://github.com/QwenLM/qwen-code/pull/19207)、[#19433](https://github.com/QwenLM/qwen-code/pull/19433)、[#19434](https://github.com/QwenLM/qwen-code/pull/19434) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | QQ ボットの定期リトライ終了時にテキストカウントが保持されることを検証するテストを追加 | [#19210](https://github.com/QwenLM/qwen-code/pull/19210) |
+| **[@dancvv](https://github.com/dancvv)** | メモリ抽出が周期に応じてスキップされたときに記録されるタスク状態を検証 | [#19041](https://github.com/QwenLM/qwen-code/pull/19041) |
+| 🆕 **[@gabsferreira](https://github.com/gabsferreira)** | 🎉 初コントリビュート：SearchApi の Web 検索 MCP サービスをドキュメントに追加 | [#19183](https://github.com/QwenLM/qwen-code/pull/19183) |
+| 🆕 **[@HashimSyedUBC](https://github.com/HashimSyedUBC)** | 🎉 初コントリビュート：Straitly を OpenAI 互換プロバイダーとしてドキュメントに追加 | [#18193](https://github.com/QwenLM/qwen-code/pull/18193) |
+| 🆕 **[@iterationjia](https://github.com/iterationjia)** | 🎉 初コントリビュート：Broker の観察ウィンドウとフォアグラウンド Shell のタイムアウト余裕を固定してテストを安定化 | [#19081](https://github.com/QwenLM/qwen-code/pull/19081) |
+| **[@jabrailkhalil](https://github.com/jabrailkhalil)** | Feishu の受信ファイルテストを統合し、スコープ別ロールバックの挙動を固定 | [#15518](https://github.com/QwenLM/qwen-code/pull/15518) |
+| **[@LyleLiu666](https://github.com/LyleLiu666)** | マネージド Agent のテストで、ヘルスプローブがトランスポート記録に誤って取り込まれるのを防止 | [#19238](https://github.com/QwenLM/qwen-code/pull/19238) |
+| **[@pulkitchowdry](https://github.com/pulkitchowdry)** | Web 検索ドキュメントに SerpApi の extract ツールを追加 | [#18647](https://github.com/QwenLM/qwen-code/pull/18647) |
+| 🆕 **[@SaladDay](https://github.com/SaladDay)** | 🎉 初コントリビュート：MiniMax プリセットに MiniMax-M4 を追加 | [#19152](https://github.com/QwenLM/qwen-code/pull/19152) |
+| 🆕 **[@whosedream](https://github.com/whosedream)** | 🎉 初コントリビュート：native-host テストヘルパーで未キャッチの stdin EPIPE が発生するのを防止 | [#19500](https://github.com/QwenLM/qwen-code/pull/19500) |
+| 🆕 **[@yogev-nimble](https://github.com/yogev-nimble)** | 🎉 初コントリビュート：web-fetch が Markdown を直接返すタイミングを説明し、MCP サーバー経由の取得を実演 | [#19209](https://github.com/QwenLM/qwen-code/pull/19209) |
+| 🆕 **[@zhangbububu](https://github.com/zhangbububu)** | 🎉 初コントリビュート：ビルドで未使用の core git-commit モジュールを生成しないように修正 | [#18084](https://github.com/QwenLM/qwen-code/pull/18084) |
+
+<Callout type="info">
+  **アップグレード方法**：`npm i @qwen-code/qwen-code@latest -g` を実行すると最新版に更新できます。
+</Callout>
+
+質問や提案があれば、[GitHub Issues](https://github.com/QwenLM/qwen-code/issues) へお寄せください。
