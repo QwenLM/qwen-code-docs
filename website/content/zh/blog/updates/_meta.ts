@@ -1,5 +1,6 @@
 export default {
   index: { display: 'hidden' },
+  'weekly-update-2026-12-10': '12-10 产品周报',
   'weekly-update-2026-12-03': '12-03 产品周报',
   'weekly-update-2026-11-26': '11-26 产品周报',
   'weekly-update-2026-11-19': '11-19 产品周报',

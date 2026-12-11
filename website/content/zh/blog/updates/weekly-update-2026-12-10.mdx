@@ -1,0 +1,160 @@
+---
+title: "Qwen Code 周报：定时任务一次发到多个频道，PR 状态一眼看清，扩展按工作区用不同版本"
+date: "2026-12-10"
+description: "本期覆盖 v0.29.4 至 v0.29.8。定时任务一次运行最多可把同一份回复发到 16 个频道；Web Shell 的 PR 徽章显示检查在跑还是失败、有没有冲突、还有多少评审讨论没解决、能不能合并；扩展可按工作区使用不同版本；Tool Mode 新增 JavaScript REPL。"
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 周报：定时任务一次发到多个频道，PR 状态一眼看清，扩展按工作区用不同版本"
+  date="2026-12-10"
+  author="Qwen Team"
+/>
+
+Qwen Code 本期覆盖 v0.29.4 至 v0.29.8，共五个正式版本。
+
+**一份报告，一次发到多个频道。** 每次都在同一个会话里运行的定时任务最多可以选 16 个接收频道，一次运行把同一份最终回复发给所有频道，每个频道的发送结果单独记录。
+
+**PR 状态一眼看清。** Web Shell 里绑定 PR 的会话徽章会显示检查在跑还是失败、有没有合并冲突、审查结论和新评论；合并前还能看到还有多少评审讨论没解决、能不能合并，不用逐个打开 GitHub。
+
+**同一个扩展，不同工作区可以用不同版本。** 想在一个项目里先试新版扩展，其他项目照常留在旧版，互不影响。
+
+## ✨ 新增特性
+
+### 一个定时任务，同一份报告最多发到 16 个频道
+
+在 Web Shell 里，为每次都在同一个会话里运行的定时任务选好接收频道。一次运行最多能把同一份最终回复发到 16 个频道。
+
+任务跑完后，可以分别查看各频道的发送结果。某个频道发送失败时，其他频道照常接收。
+
+编辑任务提示词时，已选频道会保留；清空接收频道即关闭发送。
+
+你能用它做什么：
+
+- 日报要同时发给两个团队，配一个任务，两边收到的是同一份内容
+- 某个群的 Webhook 发送失败时，按频道各自的结果记录找出没收到的是哪个群，其他群照常接收
+- 把原先为同一份报告维护的多条定时任务合成一条，让 Agent 少跑几次
+
+详见 PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
+
+### PR 徽章上直接看到检查、冲突和评审进展
+
+**处理检查、冲突和评审提醒。** 绑定 GitHub PR 的徽章直接显示失败的检查数、有没有合并冲突、审查结论，以及新评论和 PR 上新提交的提醒，悬停可看失败的检查名。详见 PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
+
+**检查还在跑时，徽章显示「CI 运行中」。** 即使 PR 已经通过审查，也能看到检查还在跑，让你分清是继续等检查还是去处理失败。详见 PR [#19503](https://github.com/QwenLM/qwen-code/pull/19503)
+
+**合并前看未解决讨论和可合并状态。** 徽章新增未解决的评审讨论数、GitHub 是否允许合并，以及草稿 PR 标记；可以合并时，侧栏徽章收成一个绿色对勾。详见 PR [#19564](https://github.com/QwenLM/qwen-code/pull/19564)
+
+你能用它做什么：
+
+- 刚推了新提交，扫一眼侧栏就知道检查有没有失败、有没有冒出新冲突，决定现在处理还是继续写
+- 准备合并前，确认未解决讨论已清零、GitHub 显示可以合并，再点合并
+- 同时跟进多个 PR 时，按新评论和新提交提醒决定先回复哪一个
+
+### 同一个扩展，不同工作区用不同版本
+
+同一个扩展现在可以在不同工作区使用不同版本，在一个项目里升级不会影响其他项目正在用的版本，各项目按需选择即可。
+
+想换版本时，在对应工作区安装目标版本即可；旧版本的文件仍保留在本地，遇到问题可以直接装回去。
+
+你能用它做什么：
+
+- 想在一个项目里先试扩展新版，其他项目继续用旧版，互不影响
+- 新版出问题时，在那个工作区装回旧版本即可，文件还在，不用重新下载
+- 多个项目升级完成后，用 `extensions prune` 清理不再被任何项目使用的旧版本
+
+详见 PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
+
+### Web Shell：输入与发送体验优化升级
+
+**@ 可以引用过去的会话。** 在 Web Shell 输入 @ 可以引用历史会话；手机端输入框新增 @ 快捷键，点一下打开引用菜单，选文件或会话。详见 PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939)、[#19028](https://github.com/QwenLM/qwen-code/pull/19028)
+
+**追问建议变成可点击的列表。** 回复结束后，建议以简洁列表出现在最新回复下方，点一条只发送那一条，输入框里的草稿和附件原样保留。默认只在输入框里显示一条续写提示；在设置里把 `ui.followupSuggestionCount` 设为 2 或 3，才会出现这个列表，最多 3 条。详见 PR [#19422](https://github.com/QwenLM/qwen-code/pull/19422)、[#18856](https://github.com/QwenLM/qwen-code/pull/18856)
+
+**输入框里输 !命令 直接执行。** 在开启了终端能力、符合条件的托管 Web Shell 会话里，输入 `!pwd`、`!git status` 就能在这个会话的运行环境里执行一条命令，结果显示在聊天框里，不触发模型回复。该能力默认关闭：启动服务时用 `qwen serve --enable-session-shell` 开启。详见 PR [#19560](https://github.com/QwenLM/qwen-code/pull/19560)
+
+**图片粘贴后立即开始上传。** 粘贴的图片马上显示预览和上传进度，全部图片传完后才能点发送。大图在你还在打字时就开始传，点「发送」那一刻不用干等。详见 PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
+
+**手机收起输入框也能语音输入。** 收起的输入框加上语音听写和实时语音控制，不用先展开键盘就能口述提示词。详见 PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+## 📊 更多新功能
+
+**Agent 处理数据，不用一遍遍重读同一个文件。** Tool Mode 新增 `repl` 选项，同一会话的多次工具调用共用一个 JavaScript 环境：JSON 读进变量一次，后续筛选、计数直接用它。变量在对话压缩后保留，恢复历史会话则不保留；想清空重来发一条 `.reset`，对话记录不受影响。详见 PR [#18997](https://github.com/QwenLM/qwen-code/pull/18997)、[#19399](https://github.com/QwenLM/qwen-code/pull/19399)
+
+**VS Code 历史下拉可以搜对话内容。** 历史会话下拉不再只匹配标题，可以搜索当前工作区的对话内容，标题下显示匹配片段。详见 PR [#19360](https://github.com/QwenLM/qwen-code/pull/19360)
+
+**两个 Web Shell 可以互派子任务，不用开对方界面就能管。** 服务器用 `qwen daemon link grant` 签发授权、笔记本加入链接后，Agent 就能把子任务派到服务器的工作区里跑。点对话里的子任务标签能看那边的聊天记录，批审批、答问题都在自己这边完成。详见 PR [#19017](https://github.com/QwenLM/qwen-code/pull/19017)、[#19361](https://github.com/QwenLM/qwen-code/pull/19361)、[#19407](https://github.com/QwenLM/qwen-code/pull/19407)
+
+**安全检查失败，操作就被拦下。** 命令和 HTTP Hook 支持 `onFailure: block`：PreToolUse、UserPromptSubmit、PermissionRequest 上的 Hook 失败时，对应操作会被直接拦下，适合必须通过的安全检查。详见 PR [#18975](https://github.com/QwenLM/qwen-code/pull/18975)
+
+**旧版 CLI 的历史会话可以恢复。** Qwen Code 1.0 现在能列出并恢复旧版 CLI 创建的历史会话，迁移后旧对话不用丢。详见 PR [#18775](https://github.com/QwenLM/qwen-code/pull/18775)
+
+**桌面版可以自定义对话文件目录。** 新增 Conversations folder 设置，选择会话工作文件的存放位置；修改后应用会自动重启生效。详见 PR [#19468](https://github.com/QwenLM/qwen-code/pull/19468)
+
+**扩展里的子代理，可以给它定审批模式和回合上限。** 扩展里的子代理可以在 frontmatter 用 `approvalMode` 声明审批模式，用 `maxTurns` 设定回合上限；上限按每回合的模型轮数计算，写错的值在构建时就会被查出。详见 PR [#19176](https://github.com/QwenLM/qwen-code/pull/19176)、[#19280](https://github.com/QwenLM/qwen-code/pull/19280)
+
+## 👏 体验优化
+
+**会话列表、大会话记录和用量面板都更快了。** 打开会话列表、加载和翻阅大会话记录、加载用量面板都提速了。详见 PR [#19011](https://github.com/QwenLM/qwen-code/pull/19011)、[#19163](https://github.com/QwenLM/qwen-code/pull/19163)、[#19321](https://github.com/QwenLM/qwen-code/pull/19321)
+
+**Web Shell 会话内搜索直接跳到匹配文字。** 长回复不用上下翻找，折叠的消息也会展开定位。详见 PR [#19088](https://github.com/QwenLM/qwen-code/pull/19088)
+
+**导出 HTML 对话记录不再卡住界面。** 原先导出时界面可能卡住几秒，现在导出期间界面照常响应，输出内容和安全检查不变。详见 PR [#19416](https://github.com/QwenLM/qwen-code/pull/19416)
+
+**终端布局更顺手。** 输入框固定在底部，对话框居中显示，已完成的活动摘要不再那么抢眼，滚动和文本选择更平滑。详见 PR [#17541](https://github.com/QwenLM/qwen-code/pull/17541)
+
+**npm 主包下载变小。** 部分内置工具的二进制改成按平台安装，只下载当前电脑用得上的那份。详见 PR [#19268](https://github.com/QwenLM/qwen-code/pull/19268)
+
+**状态栏配色可以边选边看。** `/statusline` 选择器实时预览选中效果，输入区和页脚保持可见；状态栏条目新增四种主题色。详见 PR [#16122](https://github.com/QwenLM/qwen-code/pull/16122)
+
+**展开的工具调用摘要可以再点一下收起。** 包括已经进入历史记录的摘要，不用一直占着屏幕。详见 PR [#11837](https://github.com/QwenLM/qwen-code/pull/11837)
+
+**Auto 模式下信任的 MCP 服务器也过风险分类。** 配置了 `trust: true` 的 MCP 服务器在 Auto 模式下不再跳过风险判断，和其他服务器走同一套检查。详见 PR [#19379](https://github.com/QwenLM/qwen-code/pull/19379)
+
+**MiniMax 预设新增 MiniMax-M4。** 详见 PR [#19152](https://github.com/QwenLM/qwen-code/pull/19152)
+
+## 🔧 重要修复
+
+| 修复 | 对你的影响 | PR |
+|------|-----------|-----|
+| **中文命名的项目可能共用同一份项目记忆** | 不同项目（包括中文目录名）各用各的项目记忆，不再互相串 | [#18754](https://github.com/QwenLM/qwen-code/pull/18754) |
+| **恢复的会话超出模型输入上限** | 旧会话恢复后能正常继续，不再因超出模型输入上限被拒 | [#19512](https://github.com/QwenLM/qwen-code/pull/19512) |
+| **Shell 调用跑满 64 次后一直报 409** | 外部工作区里的长会话能继续正常执行命令，不再一直报 409 | [#19513](https://github.com/QwenLM/qwen-code/pull/19513) |
+| **切换会话时提示词没有送达目标会话** | 发给新会话的第一条消息会正确到达该会话 | [#19631](https://github.com/QwenLM/qwen-code/pull/19631) |
+| **一个会话改审批模式，覆盖了同工作区的其他会话** | 多个会话共用工作区时，改一个会话的审批模式不再覆盖其他会话的设置 | [#19451](https://github.com/QwenLM/qwen-code/pull/19451) |
+| **复合 heredoc 命令卡死 Web Shell** | 这类命令做权限检查时不再卡死 Web Shell | [#18869](https://github.com/QwenLM/qwen-code/pull/18869) |
+| **qwen serve 长时间运行后子进程越积越多** | gh、git 辅助子进程和空闲的 ACP 子进程会被及时回收，不再越积越多 | [#19456](https://github.com/QwenLM/qwen-code/pull/19456) |
+| **检查重试后 PR 仍被标成失败** | PR 状态以最新一次有效检查结果为准，已取消和过期的运行不再干扰，历史结果乱序返回也不会翻转结论 | [#19517](https://github.com/QwenLM/qwen-code/pull/19517)、[#19545](https://github.com/QwenLM/qwen-code/pull/19545) |
+| **没有 Git 检出的工作区里 PR 状态不刷新** | 这类工作区的 PR 状态照常刷新，徽章不再悄悄停在旧状态 | [#18914](https://github.com/QwenLM/qwen-code/pull/18914) |
+| **断线后确认卡片冻住无法继续** | 断线后确认卡片不再卡在待处理状态，可以继续操作 | [#19491](https://github.com/QwenLM/qwen-code/pull/19491) |
+| **被截断的工具结果被当成完整输出** | 嵌套结果超长截断、MCP 大响应转预览、图片被丢弃时都会标记 `truncated: true`，脚本能识别缺失部分 | [#19045](https://github.com/QwenLM/qwen-code/pull/19045)、[#19046](https://github.com/QwenLM/qwen-code/pull/19046)、[#19047](https://github.com/QwenLM/qwen-code/pull/19047) |
+| **新建 GitHub／GitLab 频道的群组访问默认关闭** | 只影响新建频道：接收群组通知前要显式选择开放、白名单或配对，新建时多一步设置；已有频道不受影响 | [#19374](https://github.com/QwenLM/qwen-code/pull/19374) |
+| **Linux 桌面包装不上或不能自动更新** | RPM 包可用 dnf、rpm 直接安装；deb 包支持自动更新 | [#19301](https://github.com/QwenLM/qwen-code/pull/19301)、[#19561](https://github.com/QwenLM/qwen-code/pull/19561) |
+
+## 👥 贡献者
+
+| 贡献者 | 贡献内容 | 参考 PR 链接 |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | 澄清 Managed Agent 退役绑定所需的证据、为移动端输入框设计文档链接截图、让 HTML 导出尺寸验证可复现、在验证指南中区分 Agent 提示词来源，并补充内联图片顺序和真实频道 Skill 批处理测试 | [#19120](https://github.com/QwenLM/qwen-code/pull/19120)、[#19122](https://github.com/QwenLM/qwen-code/pull/19122)、[#19125](https://github.com/QwenLM/qwen-code/pull/19125)、[#19207](https://github.com/QwenLM/qwen-code/pull/19207)、[#19433](https://github.com/QwenLM/qwen-code/pull/19433)、[#19434](https://github.com/QwenLM/qwen-code/pull/19434) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | 补充 QQ 机器人定时重试退出时保留文本计数的测试 | [#19210](https://github.com/QwenLM/qwen-code/pull/19210) |
+| **[@dancvv](https://github.com/dancvv)** | 验证记忆提取按节奏跳过时记录的任务状态 | [#19041](https://github.com/QwenLM/qwen-code/pull/19041) |
+| 🆕 **[@gabsferreira](https://github.com/gabsferreira)** | 🎉 首次贡献：文档收录 SearchApi 网页搜索 MCP 服务 | [#19183](https://github.com/QwenLM/qwen-code/pull/19183) |
+| 🆕 **[@HashimSyedUBC](https://github.com/HashimSyedUBC)** | 🎉 首次贡献：文档收录 Straitly 为 OpenAI 兼容服务商 | [#18193](https://github.com/QwenLM/qwen-code/pull/18193) |
+| 🆕 **[@iterationjia](https://github.com/iterationjia)** | 🎉 首次贡献：固定 Broker 观察窗口和前台 Shell 超时余量的测试 | [#19081](https://github.com/QwenLM/qwen-code/pull/19081) |
+| **[@jabrailkhalil](https://github.com/jabrailkhalil)** | 整合飞书入站文件测试，固定按范围回滚的行为 | [#15518](https://github.com/QwenLM/qwen-code/pull/15518) |
+| **[@LyleLiu666](https://github.com/LyleLiu666)** | 让托管 Agent 测试不把健康探针误捕进传输记录 | [#19238](https://github.com/QwenLM/qwen-code/pull/19238) |
+| **[@pulkitchowdry](https://github.com/pulkitchowdry)** | 网页搜索文档补充 SerpApi 的 extract 工具 | [#18647](https://github.com/QwenLM/qwen-code/pull/18647) |
+| 🆕 **[@SaladDay](https://github.com/SaladDay)** | 🎉 首次贡献：MiniMax 预设新增 MiniMax-M4 | [#19152](https://github.com/QwenLM/qwen-code/pull/19152) |
+| 🆕 **[@whosedream](https://github.com/whosedream)** | 🎉 首次贡献：防止 native-host 测试助手出现未捕获的 stdin EPIPE | [#19500](https://github.com/QwenLM/qwen-code/pull/19500) |
+| 🆕 **[@yogev-nimble](https://github.com/yogev-nimble)** | 🎉 首次贡献：说明 web-fetch 何时直接返回 Markdown，并展示经 MCP 服务器抓取 | [#19209](https://github.com/QwenLM/qwen-code/pull/19209) |
+| 🆕 **[@zhangbububu](https://github.com/zhangbububu)** | 🎉 首次贡献：构建不再生成未使用的 core git-commit 模块 | [#18084](https://github.com/QwenLM/qwen-code/pull/18084) |
+
+<Callout type="info">
+  **升级方式**：运行 `npm i @qwen-code/qwen-code@latest -g` 即可升级到最新版本。
+</Callout>
+
+如有问题或建议，欢迎在 [GitHub Issues](https://github.com/QwenLM/qwen-code/issues) 反馈！
