@@ -21,7 +21,7 @@ test("only a failed main publication can restore content and baseline together",
     const added = "website/content/new.md";
     const baseline = "website/last-sync.json";
     fs.mkdirSync(path.join(root, "website/content"), { recursive: true });
-    git("init", "-q");
+    git("init", "-q", "-b", "main");
     git("config", "user.email", "test@example.com");
     git("config", "user.name", "Test");
     write(old, "old\n");
@@ -53,9 +53,10 @@ esac
 `,
     );
     fs.chmodSync(path.join(root, "gh"), 0o755);
-    const replay = (event: string) =>
+    const replay = (event: string, overrides: Record<string, string> = {}) =>
       execFileSync("bash", [restore], {
         cwd: root,
+        stdio: "pipe",
         env: {
           PATH: `${root}${path.delimiter}${process.env.PATH}`,
           EVENT: event,
@@ -65,11 +66,17 @@ esac
           GITHUB_OUTPUT: path.join(root, "output"),
           GITHUB_STEP_SUMMARY: path.join(root, "summary"),
           RUNNER_TEMP: root,
+          ...overrides,
         },
       });
     replay("pull_request");
     assert.equal(git("diff", "--cached"), "");
-    replay("schedule");
+    replay("workflow_dispatch", { FRESH_START: "true" });
+    assert.equal(git("diff", "--cached"), "");
+    replay("workflow_dispatch", {
+      FRESH_START: "true",
+      ORPHAN: "automation/daily-translation-42",
+    });
     assert.equal(git("show", `:${baseline}`), '{"verified":1}');
     assert.equal(git("show", `:${added}`), "new");
     assert.equal(fs.existsSync(path.join(root, old)), false);
@@ -81,6 +88,16 @@ esac
       fs.readFileSync(path.join(root, "output"), "utf8"),
       "source=42\n",
     );
+    git("remote", "add", "origin", root);
+    git("switch", "-q", "--detach", base);
+    assert.throws(
+      () => replay("schedule", { GITHUB_RUN_ATTEMPT: "2" }),
+      (error: unknown) =>
+        error instanceof Error &&
+        "stdout" in error &&
+        String(error.stdout).includes("Dispatch a new run on main"),
+    );
+    assert.equal(git("diff", "--cached"), "");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

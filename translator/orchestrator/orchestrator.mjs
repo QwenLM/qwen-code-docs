@@ -395,8 +395,7 @@ function linkImagesOutsideDocs(text, rel) {
   );
 }
 
-// Excluded pages (design docs, plans, ...) are never mirrored, so a link to one
-// 404s on the site: point it at the page upstream instead.
+// Package guides and excluded pages (design docs, plans, ...) have no site route.
 function linkExcludedPages(text, rel) {
   const blob = `${OPTS.repo.replace(/\.git$/, "")}/blob/${OPTS.branch}`;
   return mapOutsideFences(text, (line) =>
@@ -404,7 +403,14 @@ function linkExcludedPages(text, rel) {
       /((?<!!)\[[^\]]*\]\()(\.[^)\s#]*)(#[^)\s]*)?/g,
       (m, open, target, anchor = "") => {
         const docsRel = path.posix.join(path.posix.dirname(rel), target);
-        if (docsRel.startsWith("../") || !isExcluded(docsRel)) return m;
+        if (docsRel.startsWith("../")) {
+          const file = path.posix.join(OPTS.docsPath, docsRel);
+          if (file.startsWith("../") || !/\.mdx?$/.test(file)) return m;
+          return fs.existsSync(path.join(OPTS.tempDir, file))
+            ? `${open}${blob}/${file}${anchor}`
+            : m;
+        }
+        if (!isExcluded(docsRel)) return m;
         return `${open}${blob}/${OPTS.docsPath}/${docsRel}${anchor}`;
       }
     )
@@ -1912,14 +1918,23 @@ function syncRestIndex(index, target) {
       .slice(2)
       .map((c) => c.trim())
       .join("|");
+  const operation = (line) =>
+    line.match(/^\|\s*\[`([A-Z]+ \/[^`]+)`\]\([^)]+\)\s*\|/)?.[1];
   const updated = mapOutsideFences(target, (line) => {
-    const name = line.match(/^\|\s*\[`([A-Z]+ \/[^`]+)`\]\([^)]+\)\s*\|/)?.[1];
+    const name = operation(line);
     if (name && /(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(line)) {
       const row = index.rows.get(name);
       if (!row) return null;
       return cells(line) === cells(row) ? line : row;
     }
-    // Match the localized contract introductions, never arbitrary numbers.
+    return line;
+  });
+  const filled = backfillRestOperations(index.tables, updated);
+  // The introduction counts the contract. A later "operations above" summary
+  // excludes operations still linked only in a supplemental grouped row.
+  let listed = 0;
+  return mapOutsideFences(filled, (line) => {
+    if (index.rows.has(operation(line))) listed++;
     if (
       !/OpenAPI|契约|コントラクト|Vertrag|contrat|контракт|contrato|계약/i.test(
         line,
@@ -1928,10 +1943,9 @@ function syncRestIndex(index, target) {
       return line;
     return line.replace(
       /\d+(?=-Operation-Vertrag| (?:个操作|操作|Operationen|opérations|операций|operações)|개 오퍼레이션)/,
-      String(index.rows.size),
+      String(listed || index.rows.size),
     );
   });
-  return backfillRestOperations(index.tables, updated);
 }
 
 // Only insert rows into a table we can locate by a shared operation.

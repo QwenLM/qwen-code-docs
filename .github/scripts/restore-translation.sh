@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# A rerun checks out the original SHA, even after another batch has merged.
+if (( ${GITHUB_RUN_ATTEMPT:-1} > 1 )); then
+  git fetch --no-tags origin refs/heads/main
+  if ! git diff --quiet HEAD FETCH_HEAD -- website/content website/last-sync.json; then
+    echo "::error::Translation inputs on main changed. Dispatch a new run on main."
+    exit 1
+  fi
+fi
+
+if [[ "${FRESH_START:-}" == true && -z "${ORPHAN:-}" ]]; then
+  echo "Skipping checkpoint recovery by request. A fresh batch may use model quota." >> "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
+
 # Only post-quarantine patches from this workflow on main are resumable.
 # The ordinary translation-output archive also exists after a failed preflight.
 repo="repos/$GITHUB_REPOSITORY"

@@ -337,7 +337,7 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
     fs.writeFileSync(path.join(zh, protocol), "### `POST /session`\n");
     fs.writeFileSync(
       path.join(zh, reference),
-      `# 索引\n\n## OpenAPI\n\n经过整理的 2 个操作契约\n${create.replace("session_create", "obsolete")}\n\n${grouped}\n`,
+      `# 索引\n\n## OpenAPI\n\n经过整理的 2 个操作契约\n${create.replace("session_create", "obsolete")}\n\n上述 1 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n`,
     );
 
     for (let i = 0; i < 2; i++) {
@@ -357,7 +357,7 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
       );
       assert.equal(
         fs.readFileSync(path.join(zh, reference), "utf8"),
-        `# 索引\n\n## OpenAPI\n\n经过整理的 3 个操作契约\n${create}\n${fallback}\n\n${grouped}\n`,
+        `# 索引\n\n## OpenAPI\n\n经过整理的 3 个操作契约\n${create}\n${fallback}\n\n上述 2 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n`,
       );
     }
   } finally {
@@ -770,9 +770,15 @@ test("sync-en links pages excluded from the site to the upstream file", () => {
     fs.mkdirSync(path.join(upstream, "docs", "users", "features"), {
       recursive: true,
     });
+    fs.mkdirSync(path.join(upstream, "packages", "bot"), { recursive: true });
+    fs.writeFileSync(
+      path.join(upstream, "packages", "bot", "README.md"),
+      "# Bot\n",
+    );
     fs.writeFileSync(
       path.join(upstream, "docs", "users", "features", "code-review.md"),
       "See the [design doc](../../design/review.md#trust-model).\n" +
+        "[Bot](../../../packages/bot/README.md#setup)\n" +
         "[batch](./batch.md) ![chart](../../design/chart.png)\n" +
         "```md\n[design doc](../../design/review.md)\n```\n"
     );
@@ -806,14 +812,15 @@ test("sync-en links pages excluded from the site to the upstream file", () => {
     );
 
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    const blob = `${path.join(root, "upstream")}/blob/main/docs`;
+    const blob = `${path.join(root, "upstream")}/blob/main`;
     // Links to mirrored pages, images, and fenced examples keep their target.
     assert.equal(
       fs.readFileSync(
         path.join(contentDir, "en", "users", "features", "code-review.md"),
         "utf8"
       ),
-      `See the [design doc](${blob}/design/review.md#trust-model).\n` +
+      `See the [design doc](${blob}/docs/design/review.md#trust-model).\n` +
+        `[Bot](${blob}/packages/bot/README.md#setup)\n` +
         "[batch](./batch.md) ![chart](../../design/chart.png)\n" +
         "```md\n[design doc](../../design/review.md)\n```\n"
     );

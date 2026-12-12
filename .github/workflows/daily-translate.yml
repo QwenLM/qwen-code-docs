@@ -35,7 +35,12 @@ on:
   schedule:
     # 20:00 UTC == 04:00 Asia/Shanghai (next day). Adjust as you like.
     - cron: "0 20 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      fresh_start:
+        description: "Skip a failed checkpoint and translate from the latest upstream docs (uses model quota)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -154,6 +159,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ORPHAN: ${{ steps.pending.outputs.orphan }}
+          FRESH_START: ${{ inputs.fresh_start }}
         run: |
           bash .github/scripts/restore-translation.sh
           if [[ -n "$ORPHAN" ]] && git diff --cached --quiet; then
@@ -486,6 +492,9 @@ jobs:
               ;;
             "website before publishing"|"PR publication")
               BODY="$BODY"$'\n\n'"The verified batch is checkpointed. Fix the failure and run the workflow on main again. Unchanged content and baseline allow reuse without another translation pass."
+              if [[ "$STAGE" == "website before publishing" ]]; then
+                BODY="$BODY If the batch itself is broken, dispatch on main with fresh_start enabled to translate again using model quota."
+              fi
               ;;
           esac
           # Collapse a run of consecutive failures onto one open issue: a week
