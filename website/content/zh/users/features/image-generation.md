@@ -24,7 +24,7 @@ Qwen Code 内置了 `image_gen` 工具，可以根据文本提示使用配置的
 
 Web Shell 编辑器未实现 `/model --image`；请在 Settings 选择器中进行操作。
 
-一个路由可以同时承担两种角色：设置 `supportsImageGeneration: true` 且不设置 `imageOnly` 时，它既可以作为对话模型选择，也可以作为图像模型。`imageOnly: true` 将路由保留给图像生成，并将其从普通模型选择器中隐藏。完整配置结构请参见[图像生成路由](../configuration/model-providers.md#image-generation-routes)。
+一个路由可以同时承担两种角色：设置 `supportsImageGeneration: true` 且不设置 `imageOnly` 时，它既可以作为对话模型选择，也可以作为图像模型。`imageOnly: true` 将路由保留给图像生成，并将其从普通模型选择器中隐藏。完整配置结构请参见[图像生成路由](../configuration/model-providers.md#图像生成路由)。
 
 ## 生成图像
 
@@ -48,6 +48,6 @@ Web Shell 编辑器未实现 `/model --image`；请在 Settings 选择器中进�
 
 ## 相关
 
-- [Model Providers — 图像生成路由](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — 图像生成路由](../configuration/model-providers.md#图像生成路由)
 - [Settings 参考 — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

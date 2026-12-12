@@ -53,7 +53,7 @@ Une route peut jouer les deux rôles : avec `supportsImageGeneration: true` et s
 `imageOnly`, elle reste sélectionnable comme modèle de conversation et comme
 modèle d'image. `imageOnly: true` réserve la route à la génération d'images et la
 masque des sélecteurs de modèles ordinaires. Consultez
-[Image generation routes](../configuration/model-providers.md#image-generation-routes)
+[Image generation routes](../configuration/model-providers.md#routes-de-génération-dimages)
 pour la forme complète de la configuration.
 
 ## Générer une image
@@ -114,6 +114,6 @@ Chaque image générée est :
 
 ## Voir aussi
 
-- [Model Providers — Image generation routes](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — Image generation routes](../configuration/model-providers.md#routes-de-génération-dimages)
 - [Settings reference — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

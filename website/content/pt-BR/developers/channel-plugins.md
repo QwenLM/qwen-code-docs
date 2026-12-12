@@ -201,8 +201,6 @@ protected override onPromptEnd(chatId: string, sessionId: string, messageId?: st
 
 **Hooks de streaming** — sobrescreva `onResponseChunk(chatId, chunk, sessionId, segment)` para exibição progressiva por chunk (ex.: editar uma mensagem no local). Sobrescreva `onResponseComplete(chatId, fullText, sessionId, segment)` para personalizar a entrega final. No modo de tarefa nomeada gerenciada por daemon, `segment.sourceLabel` é metadados de entrega imutáveis para aquele segmento. Renderize-o uma vez em cada mensagem ou card visível de forma independente, incluindo uma resposta final visível separadamente, mas não o adicione a buffers brutos ou texto do modelo. Limpe o estado de segmento pertencente ao adaptador a partir de `onOutputSegmentEnd()`.
 
-O `ChannelUserInputRequestContext` interativo também carrega `sourceLabel`. Cards, substituições de terminal e fallbacks simples devem retê-lo sem enfraquecer as verificações existentes de requisição, sessão, execução, proprietário e alvo.
-
 **Atribuição de tarefa nomeada** — `sendThreadMessage(chatId, threadId, text, sourceLabel)` recebe o mesmo label opcional em texto simples para limites de entrega pontual e proativa. A implementação padrão trata de mensagens simples. Adaptadores que sobrescrevem a entrega, dividem mensagens, emitem cards ou fornecem envios fallback devem repetir o label em cada limite visível de forma independente, fazer escape apenas do label para o dialeto de marcação alvo, e incluir seu tamanho renderizado nos limites da plataforma. Execute verificações de no-reply, projeção de marcadores de mídia, hash de auditoria, persistência de transcrição e captura de corpo de retry contra a resposta bruta antes da apresentação; se a entrega for persistida para retry seguro contra reinicialização, persista o label capturado separadamente.
 
 O `ChannelUserInputRequestContext` interativo também carrega `sourceLabel`. Cards, substituições de terminal e fallbacks simples devem retê-lo sem enfraquecer as verificações existentes de requisição, sessão, execução, proprietário e alvo.
@@ -236,8 +234,6 @@ Use `supportsProactiveDeliveryTarget()` quando a entrega genérica do daemon ace
 
 Um adaptador que faz streaming de chunks a partir de `onResponseChunk` também deve consultar `isProactivePromptTurn(sessionId)`: ele retorna `true` para turnos de loop e webhook, cujo resultado o `ChannelBase` entrega uma única vez, de forma completa, através de `pushProactive` e para os quais nunca chama `onResponseComplete`. Postar saída progressiva para esses turnos postaria o mesmo texto duas vezes, portanto um sink de descarga de chunks deve suprimi-los.
 
-Um adaptador que faz streaming de chunks a partir de `onResponseChunk` também deve consultar `isProactivePromptTurn(sessionId)`: ele retorna `true` para turnos de loop e webhook, cujo resultado o `ChannelBase` entrega uma única vez, de forma completa, através de `pushProactive` e para os quais nunca chama `onResponseComplete`. Postar saída progressiva para esses turnos postaria o mesmo texto duas vezes, portanto um sink de descarga de chunks deve suprimi-los.
-
 **Mídia** — popule `envelope.attachments` com imagens/arquivos. Consulte [Anexos](#attachments) acima.
 
 ## Implementações de Referência
@@ -245,4 +241,4 @@ Um adaptador que faz streaming de chunks a partir de `onResponseChunk` também d
 - **Exemplo de plugin** (`packages/channels/plugin-example/`) — adaptador mínimo baseado em WebSocket, bom ponto de partida
 - **Telegram** (`packages/channels/telegram/`) — completo: imagens, arquivos, formatação, indicadores de digitação
 - **DingTalk** (`packages/channels/dingtalk/`) — baseado em stream com tratamento de rich text
-- **Microsoft Teams** (`packages/channels/msteams/`) — webhook autenticado por SDK, texto privado/em grupo e respostas em thread; também expõe aceitação de host aguardada e entrega protegida para aplicações que possuem persistência. Consulte o [guia do pacote](../../packages/channels/msteams/README.md) para os contratos standalone e hospedado.
+- **Microsoft Teams** (`packages/channels/msteams/`) — webhook autenticado por SDK, texto privado/em grupo e respostas em thread; também expõe aceitação de host aguardada e entrega protegida para aplicações que possuem persistência. Consulte o [guia do pacote](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md) para os contratos standalone e hospedado.

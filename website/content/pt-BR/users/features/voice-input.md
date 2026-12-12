@@ -97,7 +97,7 @@ Uma vez habilitado, o botão de microfone aparece na barra de ferramentas do com
 daemon multi-workspace, cada workspace confiável resolve seu próprio modelo de voz e
 configurações; workspaces secundários não confiáveis não oferecem entrada por voz.
 
-## Ditar um prompt
+## Ditar um prompt [#dictate-a-prompt]
 
 - **Modo Hold** (padrão): pressione e segure o botão de microfone, fale e então
   solte para parar.

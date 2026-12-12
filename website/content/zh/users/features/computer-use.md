@@ -86,6 +86,6 @@ npx -y @qwen-code/node-repl-mcp@0.27.0 desktop-relay install
 
 `qwen-cua-driver mcp` 直接公开相同的 19 个原生 Computer Use 操作。应用调用使用 `app`；桌面能力的调用使用 `scope:"desktop"`。`key_down/key_up` 仅限桌面。高级原生工具通过宿主可选的 `CUA_DRIVER_EXTRA_TOOLS=1` 仍然可用。
 
-如果 server 不可用，请在需要使用它的会话中打开 `/mcp`。普通交互式会话无需重启即可接受注册。如果 `qwen mcp list` 在同一项目中可以连接但该会话中缺少 server，请查看 [MCP server 审批和会话限制](./mcp.md#server-approval-and-session-restrictions)。如果捕获失败，请检查当前桌面会话和 OS 权限。如果原生下载失败，请检查确切的发布版本/校验和资源，或通过 `QWEN_CUA_SDK_NATIVE_DIR` 提供本地构建的匹配 payload。锁定的桌面无法提供 GUI 接受证据。
+如果 server 不可用，请在需要使用它的会话中打开 `/mcp`。普通交互式会话无需重启即可接受注册。如果 `qwen mcp list` 在同一项目中可以连接但该会话中缺少 server，请查看 [MCP server 审批和会话限制](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/#server-approval-and-session-restrictions)。如果捕获失败，请检查当前桌面会话和 OS 权限。如果原生下载失败，请检查确切的发布版本/校验和资源，或通过 `QWEN_CUA_SDK_NATIVE_DIR` 提供本地构建的匹配 payload。锁定的桌面无法提供 GUI 接受证据。
 
 另请参阅 [MCP servers](./mcp.md)、[Approval Mode](./approval-mode.md) 和 [沙箱](./sandbox.md)。

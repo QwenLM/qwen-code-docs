@@ -23,7 +23,7 @@ siehe [Voice Input](./voice-input.md).
   Für LAN- oder Remote-Zugriff konfiguriere
   [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
 - Ein DashScope-Realtime-API-Key oder eine konfigurierte
-  [`realtimeOnly`-Modell-Route](../configuration/model-providers.md#live-voice-routes),
+  [`realtimeOnly`-Modell-Route](../configuration/model-providers.md#live-voice-routen),
   deren `envKey` den Key bereitstellt.
 - Ein vertrauenswürdiger primärer Workspace.
 
@@ -61,7 +61,7 @@ die **Qwen Live**-Karte (als Experimental gekennzeichnet):
 
 Routenbasierte Konfiguration wird nur in Einstellungen auf Benutzer- oder Systemebene deklariert —
 die `.qwen/settings.json` eines Projekts kann keine Live-Route hinzufügen oder umleiten. Siehe
-[Live Voice routes](../configuration/model-providers.md#live-voice-routes) für
+[Live Voice routes](../configuration/model-providers.md#live-voice-routen) für
 die `modelProviders`-Struktur und die `experimental.liveVoice.*`-Keys.
 
 ## Einen Call starten
@@ -98,7 +98,7 @@ Nur ein Endpunkt hält einen Live-Call. Wenn ein anderer WebShell-Tab bereits
 verbunden ist, bietet das Panel **Take over in this tab** an. Ein nativer Host
 hat immer Vorrang vor einem Browser-Tab, und ein Browser-Tab kann niemals einen nativen Host verdrängen.
 
-## Nativer macOS Host (optional)
+## Nativer macOS Host (optional) [#native-macos-host-optional]
 
 Standardmäßig läuft Live vollständig im Browser. Unter macOS kannst du die native
 **Qwen Live Host**-App aktivieren, die ein systemweites globales Tastenkürzel
@@ -111,7 +111,7 @@ Standardmäßig läuft Live vollständig im Browser. Unter macOS kannst du die n
    Bildschirmaufnahme. Live bleibt nicht verfügbar, bis jede Berechtigung erteilt ist.
 
 Ohne die Umgebungsvariable kann eine bereits installierte Host-App keine
-Verbindung herstellen. Siehe [Qwen Live (experimental)](../qwen-serve.md#qwen-live-experimental)
+Verbindung herstellen. Siehe [Qwen Live (experimental)](../qwen-serve.md#qwen-live-experimentell)
 im Daemon-Leitfaden für die Bereitstellungsdetails.
 
 ## Fehlerbehebung
@@ -130,5 +130,5 @@ im Daemon-Leitfaden für die Bereitstellungsdetails.
 ## Verwandt
 
 - [Voice Input](./voice-input.md) — Sprache-zu-Text-Diktierfunktion.
-- [Model Providers — Live Voice routes](../configuration/model-providers.md#live-voice-routes)
-- [Daemon mode — Qwen Live](../qwen-serve.md#qwen-live-experimental)
+- [Model Providers — Live Voice routes](../configuration/model-providers.md#live-voice-routen)
+- [Daemon mode — Qwen Live](../qwen-serve.md#qwen-live-experimentell)

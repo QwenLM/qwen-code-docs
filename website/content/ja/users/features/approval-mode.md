@@ -164,7 +164,7 @@ Qwen Code はコードベースを分析し、計画を提案します。その�
 
 提案された各変更を確認し、個別に承認または拒否することができます。
 
-### Ask Permissions Mode をデフォルトとして設定する
+### Ask Permissions Mode をデフォルトとして設定する [#configure-ask-permissions-mode-as-default]
 
 ユーザーのデフォルトとして `~/.qwen/settings.json` に、または現在のプロジェクトの `.qwen/settings.json` に追加します。
 

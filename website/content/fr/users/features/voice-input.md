@@ -181,7 +181,7 @@ transcriptions.
   boucle locale, restent bloqués même s'ils sont listés.
 - **« Streaming voice transcription requires native audio capture »
   (terminal)** — les modèles ASR en streaming nécessitent l'enregistreur
-  natif. Installez/reconstruisez ` @qwen-code/audio-capture`, ou changez
+  natif. Installez/reconstruisez `@qwen-code/audio-capture`, ou changez
   `voiceModel` pour `qwen3-asr-flash` pour la transcription par lot.
 - **Déploiements distants** — le WebSocket vocal nécessite une entrée
   `--allow-origin` explicite dans certaines configurations de proxy ; voir

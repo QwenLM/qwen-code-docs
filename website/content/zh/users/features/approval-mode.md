@@ -62,6 +62,8 @@ Plan 模式指示 Qwen Code 通过 **只读** 操作分析代码库来创建计�
 
 当你使用 `/plan exit` 退出 Plan 模式时，你之前的审批模式会自动恢复（例如，如果你在进入 Plan 模式前处于 Auto-Edit 模式，你将返回 Auto-Edit 模式）。
 
+在 Plan 模式下，Shell 和 Monitor 命令沿用所选的执行审批策略。系统仍会阻止被判定为会修改状态的命令。如果无法确定命令是否只读，YOLO 会跳过额外确认，Auto 会按常规流程使用分类器，必要时转交用户确认，Default 和 Auto-Edit 则仍需用户确认一次。显式拒绝规则和需要用户决定的请求仍然有效，最终计划也需要用户批准。
+
 **在 Plan 模式下启动新会话**
 
 要在 Plan 模式下启动新会话，请使用 `/approval-mode` 然后选择 `plan`
@@ -118,11 +120,11 @@ Ask Permissions 模式是使用 Qwen Code 的标准方式。在此模式下，�
 
 **在会话期间开启 Ask Permissions 模式**
 
-你可以在会话期间使用 **Shift+Tab**（或 Windows 上的 **Tab**）循环切换权限模式来进入 Ask Permissions 模式。如果你处于任何其他模式，按下 **Shift+Tab**（或 Windows 上的 **Tab**）最终会循环回到 Ask Permissions 模式，此时终端底部不会显示任何模式指示器。
+会话期间，按 **Shift+Tab**（Windows 上按 **Tab**）可循环切换权限模式。切换到 Ask Permissions 模式后，终端底部会显示 `⏸ Ask permissions`。
 
 **在 Ask Permissions 模式下启动新会话**
 
-trusted folder 中的标准会话默认使用 Auto 模式。内置默认值是在非 trusted folder 中以及使用 `--bare` 或 `--safe-mode` 时使用 Ask Permissions 模式。
+在受信任的文件夹中，标准会话默认使用 Auto 模式。在不受信任的文件夹中，或使用 `--bare` 或 `--safe-mode` 启动时，内置默认值为 Ask Permissions 模式。
 
 要将 [Ask Permissions 模式设置为默认](#configure-ask-permissions-mode-as-default)，请在你的用户账户的 `~/.qwen/settings.json` 或当前项目的 `.qwen/settings.json` 中将 `tools.approvalMode` 设置为 `"default"`。要在单次启动时选择它，请传递 `--approval-mode default`。要切换当前会话，请使用：
 
@@ -162,12 +164,11 @@ Qwen Code 将分析你的代码库并提出计划。然后，它会在以下操�
 
 你可以审查每个提议的更改，并单独批准或拒绝它。
 
-### 将 Ask Permissions 模式配置为默认
+### 将 Ask Permissions 模式配置为默认 [#configure-ask-permissions-mode-as-default]
 
-将此添加到你的用户默认设置的 `~/.qwen/settings.json` 或当前项目的 `.qwen/settings.json` 中。
+将以下配置写入 `~/.qwen/settings.json` 可设置用户默认值，写入 `.qwen/settings.json` 则仅对当前项目生效。
 
-```bash
-// .qwen/settings.json
+```json
 {
   "tools": {
     "approvalMode": "default"
@@ -390,6 +391,6 @@ Plan 模式 → Ask Permissions 模式 → Auto-Edit 模式 → Auto 模式 → 
 ### 模式使用建议
 
 1. **刚接触代码库**：从 **Plan 模式**开始进行安全探索
-2. **日常开发任务**：使用 **Auto-Edit**（默认模式），高效且安全
+2. **日常开发任务**：使用 **Auto-Edit**，高效且安全
 3. **自动化脚本**：在受控环境中使用 **YOLO 模式**实现全自动化
 4. **复杂重构**：首先使用 **Plan 模式**进行详细规划，然后切换到适当的模式进行执行

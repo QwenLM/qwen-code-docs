@@ -86,6 +86,6 @@ npx -y @qwen-code/node-repl-mcp@0.27.0 desktop-relay install
 
 `qwen-cua-driver mcp`는 동일한 19개의 네이티브 Computer Use 작업을 직접 노출합니다. 앱 호출은 `app`을 사용하고, 데스크톱 가능한 호출은 대신 `scope:"desktop"`을 사용합니다. `key_down/key_up`는 데스크톱 전용입니다. 고급 네이티브 도구는 호스트 옵트인 `CUA_DRIVER_EXTRA_TOOLS=1`을 통해 계속 사용 가능합니다.
 
-서버를 사용할 수 없으면 사용하려는 세션에서 `/mcp`를 여세요. 일반 대화형 세션은 재시작 없이 등록을 반영합니다. `qwen mcp list`가 같은 프로젝트에서 연결되지만 해당 세션에서 서버가 없으면 [MCP 서버 승인 및 세션 제한](./mcp.md#server-approval-and-session-restrictions)을 확인하세요. 캡처가 실패하면 현재 데스크톱 세션과 OS 권한을 확인하세요. 네이티브 다운로드가 실패하면 정확한 릴리스 버전/체크섬 자산을 확인하거나 `QWEN_CUA_SDK_NATIVE_DIR`을 통해 로컬에서 빌드한 일치하는 페이로드를 제공하세요. 잠긴 데스크톱은 GUI 수락 증거를 제공할 수 없습니다.
+서버를 사용할 수 없으면 사용하려는 세션에서 `/mcp`를 여세요. 일반 대화형 세션은 재시작 없이 등록을 반영합니다. `qwen mcp list`가 같은 프로젝트에서 연결되지만 해당 세션에서 서버가 없으면 [MCP 서버 승인 및 세션 제한](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/#server-approval-and-session-restrictions)을 확인하세요. 캡처가 실패하면 현재 데스크톱 세션과 OS 권한을 확인하세요. 네이티브 다운로드가 실패하면 정확한 릴리스 버전/체크섬 자산을 확인하거나 `QWEN_CUA_SDK_NATIVE_DIR`을 통해 로컬에서 빌드한 일치하는 페이로드를 제공하세요. 잠긴 데스크톱은 GUI 수락 증거를 제공할 수 없습니다.
 
 [MCP 서버](./mcp.md), [승인 모드](./approval-mode.md) 및 [샌드박싱](./sandbox.md)을 참조하세요.

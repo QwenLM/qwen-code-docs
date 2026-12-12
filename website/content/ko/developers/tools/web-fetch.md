@@ -67,7 +67,7 @@ web_fetch(url="https://github.com/QwenLM/Qwen/blob/main/README.md", prompt="What
 web_fetch(url="https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/", prompt="Extract the key information", format="markdown")
 ```
 
-## 중요 참고 사항
+## 중요 참고 사항 [#important-notes]
 
 - **단일 URL 처리:** `web_fetch`는 한 번에 하나의 URL만 처리합니다. 여러 URL을 분석하려면 도구를 별도로 호출하세요.
 - **URL 형식:** 이 도구는 HTTP URL을 HTTPS로 자동으로 업그레이드하고 더 나은 콘텐츠 접근을 위해 GitHub blob URL을 원시 형식으로 변환합니다.

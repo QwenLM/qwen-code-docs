@@ -77,7 +77,7 @@ Da die daemon-seitige Generierung für jeden mit der Session verbundenen Client 
 
 Vorschläge werden automatisch verworfen, wenn:
 
-- Sie mit der Eingabe beginnen
+- Sie mit der Eingabe beginnen (nur der einzelne Inline-Hinweis verschwindet. Die anklickbaren Vorschläge bleiben bis zum Absenden oder zum Wechsel der Sitzung sichtbar.)
 - Ein neuer Modell-Turn beginnt
 - Der Vorschlag angenommen wird
 

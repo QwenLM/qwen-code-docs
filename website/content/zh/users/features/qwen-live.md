@@ -8,7 +8,7 @@ Qwen Live 不是听写：Realtime 模型掌控对话，并决定何时进行后�
 
 - 启用了 Web Shell 的守护进程（`qwen serve` 不带 `--no-web`），且启用了 ACP HTTP 接口（默认开启；`QWEN_SERVE_ACP_HTTP=0` 或 `hosted-harness` 配置文件会禁用它）。
 - 通过 `https` 或 `localhost` 打开 Web Shell——浏览器标签页充当麦克风和扬声器，而浏览器仅在[安全上下文](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)中授予麦克风访问权限。对于局域网或远程访问，请配置 [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)。
-- DashScope Realtime API 密钥，或已配置的 [`realtimeOnly` 模型路由](../configuration/model-providers.md#live-voice-routes)，其 `envKey` 提供该密钥。
+- DashScope Realtime API 密钥，或已配置的 [`realtimeOnly` 模型路由](../configuration/model-providers.md#live-voice-路由)，其 `envKey` 提供该密钥。
 - 受信任的主工作区。
 
 浏览器端点适用于所有平台。原生 macOS [Qwen Live Host](#native-macos-host-optional) 应用是可选的附加功能。
@@ -24,7 +24,7 @@ Qwen Live 不是听写：Realtime 模型掌控对话，并决定何时进行后�
 5. **语音** — 所选模型的输出语音名称（默认 `Tina`）。Live 开启时会向提供方校验该值。
 6. **保存**。模型和语音的更改在下次调用时生效。
 
-基于路由的配置只能在用户级或系统级设置中声明——项目的 `.qwen/settings.json` 无法添加或重定向 Live 路由。参见 [Live Voice 路由](../configuration/model-providers.md#live-voice-routes) 了解 `modelProviders` 结构和 `experimental.liveVoice.*` 键。
+基于路由的配置只能在用户级或系统级设置中声明——项目的 `.qwen/settings.json` 无法添加或重定向 Live 路由。参见 [Live Voice 路由](../configuration/model-providers.md#live-voice-路由) 了解 `modelProviders` 结构和 `experimental.liveVoice.*` 键。
 
 ## 开始通话
 
@@ -48,7 +48,7 @@ Qwen Live 不是听写：Realtime 模型掌控对话，并决定何时进行后�
 
 只有一个端点可以持有 Live 通话。如果另一个 Web Shell 标签页已连接，面板会提供 **在此标签页中接管**。原生 Host 始终优先于浏览器标签页，浏览器标签页无法取代原生 Host。
 
-## 原生 macOS Host（可选）
+## 原生 macOS Host（可选） [#native-macos-host-optional]
 
 默认情况下，Live 完全在浏览器中运行。在 macOS 上，你可以选择启用原生 **Qwen Live Host** 应用，它会添加系统级全局快捷键（默认 `Command+E`）和 Appshot 屏幕捕获：
 
@@ -56,7 +56,7 @@ Qwen Live 不是听写：Realtime 模型掌控对话，并决定何时进行后�
 2. 在 Live 部分启用 Qwen Live；卡片会下载、验证并安装签名的 Host 应用。
 3. 授予其请求的 macOS 权限：麦克风、辅助功能和屏幕录制。在所有权限就绪之前，Live 保持不可用。
 
-未设置该环境变量时，已安装的 Host 应用无法连接。部署详情请参见守护进程指南中的 [Qwen Live（实验性）](../qwen-serve.md#qwen-live-experimental)。
+未设置该环境变量时，已安装的 Host 应用无法连接。部署详情请参见守护进程指南中的 [Qwen Live（实验性）](../qwen-serve.md#qwen-live实验性)。
 
 ## 故障排除
 
@@ -68,5 +68,5 @@ Qwen Live 不是听写：Realtime 模型掌控对话，并决定何时进行后�
 ## 相关
 
 - [语音输入](./voice-input.md) — 语音转文字听写。
-- [模型提供方 — Live Voice 路由](../configuration/model-providers.md#live-voice-routes)
-- [守护进程模式 — Qwen Live](../qwen-serve.md#qwen-live-experimental)
+- [模型提供方 — Live Voice 路由](../configuration/model-providers.md#live-voice-路由)
+- [守护进程模式 — Qwen Live](../qwen-serve.md#qwen-live实验性)

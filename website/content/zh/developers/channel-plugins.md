@@ -241,4 +241,4 @@ protected override async pushProactive(
 - **Plugin example** (`packages/channels/plugin-example/`) — 最小的基于 WebSocket 的 adapter，良好的起点
 - **Telegram** (`packages/channels/telegram/`) — 功能齐全：图片、文件、格式化、输入指示器
 - **DingTalk** (`packages/channels/dingtalk/`) — 基于流并支持富文本处理
-- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 认证的 webhook，支持私聊/群聊文本和话题回复；还为拥有持久化的应用暴露了等待宿主接受和受保护的交付。独立和托管契约详见[包指南](../../packages/channels/msteams/README.md)。
+- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 认证的 webhook，支持私聊/群聊文本和话题回复；还为拥有持久化的应用暴露了等待宿主接受和受保护的交付。独立和托管契约详见[包指南](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md)。

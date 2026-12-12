@@ -42,7 +42,7 @@ npm run test:e2e -- --test-name-pattern "reads a file"
 npm run test:integration:all
 ```
 
-### Матрица песочниц
+### Матрица песочниц [#sandbox-matrix]
 
 Команда `all` запускает тесты для `no sandboxing`, `docker` и `podman`.
 Каждый отдельный тип можно запустить с помощью следующих команд:

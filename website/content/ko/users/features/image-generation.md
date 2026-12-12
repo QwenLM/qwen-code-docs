@@ -24,7 +24,7 @@ Web Shell에서 가장 쉬운 방법은 **Settings → Models → + Add Model �
 
 Web Shell 컴포저는 `/model --image`를 지원하지 않습니다. 대신 Settings 선택기를 사용하세요.
 
-라우트는 두 가지 역할을 모두 수행할 수 있습니다. `supportsImageGeneration: true`로 설정하고 `imageOnly`를 설정하지 않으면 대화 모델과 이미지 모델 모두로 선택할 수 있습니다. `imageOnly: true`로 설정하면 라우트가 이미지 생성 전용으로 사용되며 일반 모델 선택기에서 숨겨집니다. 전체 구성 형태는 [Image generation routes](../configuration/model-providers.md#image-generation-routes)를 참조하세요.
+라우트는 두 가지 역할을 모두 수행할 수 있습니다. `supportsImageGeneration: true`로 설정하고 `imageOnly`를 설정하지 않으면 대화 모델과 이미지 모델 모두로 선택할 수 있습니다. `imageOnly: true`로 설정하면 라우트가 이미지 생성 전용으로 사용되며 일반 모델 선택기에서 숨겨집니다. 전체 구성 형태는 [Image generation routes](../configuration/model-providers.md#이미지-생성-경로)를 참조하세요.
 
 ## 이미지 생성
 
@@ -48,6 +48,6 @@ Web Shell 컴포저는 `/model --image`를 지원하지 않습니다. 대신 Set
 
 ## 관련 항목
 
-- [Model Providers — Image generation routes](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — Image generation routes](../configuration/model-providers.md#이미지-생성-경로)
 - [Settings reference — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

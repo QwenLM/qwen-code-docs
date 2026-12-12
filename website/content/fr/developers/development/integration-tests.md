@@ -42,7 +42,7 @@ Pour exécuter l'ensemble complet des tests d'intégration, utilisez la commande
 npm run test:integration:all
 ```
 
-### Matrice de sandbox
+### Matrice de sandbox [#sandbox-matrix]
 
 La commande `all` exécute les tests pour `aucun sandbox`, `docker` et `podman`.
 Chaque type individuel peut être exécuté à l'aide des commandes suivantes :

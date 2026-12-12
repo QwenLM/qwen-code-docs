@@ -25,7 +25,7 @@ Qwen Code поставляется со встроенным инструмен�
 Composer Web Shell не поддерживает `/model --image`; используйте селектор в Settings.
 
 Маршрут может использоваться для обеих целей: с `supportsImageGeneration: true` и без `imageOnly` он остается доступным как модель для разговора и как модель для изображений. `imageOnly: true` резервирует маршрут только для генерации изображений и скрывает его из обычных селекторов моделей. См.
-[Image generation routes](../configuration/model-providers.md#image-generation-routes)
+[Image generation routes](../configuration/model-providers.md#маршруты-генерации-изображений)
 для полной конфигурации.
 
 ## Генерация изображения
@@ -50,6 +50,6 @@ Composer Web Shell не поддерживает `/model --image`; исполь�
 
 ## См. также
 
-- [Model Providers — Image generation routes](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — Image generation routes](../configuration/model-providers.md#маршруты-генерации-изображений)
 - [Settings reference — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

@@ -56,7 +56,7 @@ und ohne `imageOnly` bleibt sie sowohl als Gesprächsmodell als auch als
 Bildmodell wählbar. `imageOnly: true` reserviert die Route für die
 Bildgenerierung und blendet sie in gewöhnlichen Modell-Selektoren aus.
 Siehe
-[Bildgenerierungs-Routen](../configuration/model-providers.md#image-generation-routes)
+[Bildgenerierungs-Routen](../configuration/model-providers.md#bildgenerierung-routen)
 für die vollständige Konfigurationsstruktur.
 
 ## Ein Bild generieren
@@ -123,6 +123,6 @@ Jedes generierte Bild wird:
 
 ## Verwandt
 
-- [Model Providers – Bildgenerierungs-Routen](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers – Bildgenerierungs-Routen](../configuration/model-providers.md#bildgenerierung-routen)
 - [Settings-Referenz – imageModel](../configuration/settings.md#imagemodel)
 - [Commands – /model](./commands.md)

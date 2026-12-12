@@ -49,7 +49,7 @@ Uma rota pode exercer ambos os papéis: com `supportsImageGeneration: true` e se
 `imageOnly`, ela continua selecionável como modelo de conversa e como modelo
 de imagem. `imageOnly: true` reserva a rota para geração de imagens e a oculta
 dos seletores de modelo comuns. Consulte
-[Image generation routes](../configuration/model-providers.md#image-generation-routes)
+[Image generation routes](../configuration/model-providers.md#rotas-de-geração-de-imagens)
 para a configuração completa.
 
 ## Gerar uma imagem
@@ -107,6 +107,6 @@ Cada imagem gerada é:
 
 ## Relacionados
 
-- [Model Providers — Image generation routes](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — Image generation routes](../configuration/model-providers.md#rotas-de-geração-de-imagens)
 - [Settings reference — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

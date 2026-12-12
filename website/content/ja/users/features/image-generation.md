@@ -24,7 +24,7 @@ Web Shell での最も簡単な手順は **Settings → Models → + Add Model �
 
 Web Shell の composer では `/model --image` は実装されていないため、Settings のピッカーを使用してください。
 
-1 つのルートが両方の役割を果たせます。`supportsImageGeneration: true` を設定し `imageOnly` を設定しなければ、会話モデルとしても画像モデルとしても選択可能です。`imageOnly: true` はルートを画像生成専用に予約し、通常のモデルセレクターからは非表示にします。完全な設定内容は [Image generation routes](../configuration/model-providers.md#image-generation-routes) を参照してください。
+1 つのルートが両方の役割を果たせます。`supportsImageGeneration: true` を設定し `imageOnly` を設定しなければ、会話モデルとしても画像モデルとしても選択可能です。`imageOnly: true` はルートを画像生成専用に予約し、通常のモデルセレクターからは非表示にします。完全な設定内容は [Image generation routes](../configuration/model-providers.md#画像生成ルート) を参照してください。
 
 ## 画像を生成する
 
@@ -48,6 +48,6 @@ Web Shell の composer では `/model --image` は実装されていないため
 
 ## 関連項目
 
-- [Model Providers — Image generation routes](../configuration/model-providers.md#image-generation-routes)
+- [Model Providers — Image generation routes](../configuration/model-providers.md#画像生成ルート)
 - [Settings reference — imageModel](../configuration/settings.md#imagemodel)
 - [Commands — /model](./commands.md)

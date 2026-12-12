@@ -67,7 +67,7 @@ web_fetch(url="https://github.com/QwenLM/Qwen/blob/main/README.md", prompt="イ�
 web_fetch(url="https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/", prompt="主要な情報を抽出してください", format="markdown")
 ```
 
-## 重要な注意点
+## 重要な注意点 [#important-notes]
 
 - **単一 URL 処理:** `web_fetch` は一度に 1 つの URL を処理します。複数の URL を分析するには、ツールを個別に呼び出してください。
 - **URL 形式:** ツールは HTTP URL を HTTPS に自動アップグレードし、GitHub の blob URL を raw 形式に変換してコンテンツアクセスを向上させます。

@@ -23,7 +23,7 @@ consulte [Voice Input](./voice-input.md).
   Para acesso via LAN ou remoto, configure
   [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
 - Uma chave de API DashScope Realtime, ou um
-  [rota de modelo `realtimeOnly`](../configuration/model-providers.md#live-voice-routes)
+  [rota de modelo `realtimeOnly`](../configuration/model-providers.md#rotas-live-voice)
   configurada, cujo `envKey` forneça a chave.
 - Um workspace primário confiável.
 
@@ -63,7 +63,7 @@ mostra o cartão **Qwen Live** (marcado como Experimental):
 A configuração baseada em rotas é declarada apenas nas configurações de nível
 usuário ou sistema — o `.qwen/settings.json` de um projeto não pode adicionar
 ou redirecionar uma rota Live. Consulte
-[Live Voice routes](../configuration/model-providers.md#live-voice-routes) para
+[Live Voice routes](../configuration/model-providers.md#rotas-live-voice) para
 o formato de `modelProviders` e as chaves `experimental.liveVoice.*`.
 
 ## Iniciar uma chamada
@@ -102,7 +102,7 @@ estiver conectada, o painel oferece **Take over in this tab**. Um Host nativo
 sempre substitui uma aba do navegador, e uma aba do navegador nunca pode
 deslocar um Host nativo.
 
-## Host nativo de macOS (opcional)
+## Host nativo de macOS (opcional) [#native-macos-host-optional]
 
 Por padrão, o Live é executado inteiramente no navegador. No macOS, você pode
 optar pelo app nativo **Qwen Live Host**, que adiciona um atalho global em todo
@@ -136,5 +136,5 @@ no guia do daemon para os detalhes de implantação.
 ## Relacionado
 
 - [Voice Input](./voice-input.md) — ditado fala-para-texto.
-- [Model Providers — Live Voice routes](../configuration/model-providers.md#live-voice-routes)
+- [Model Providers — Live Voice routes](../configuration/model-providers.md#rotas-live-voice)
 - [Daemon mode — Qwen Live](../qwen-serve.md#qwen-live-experimental)

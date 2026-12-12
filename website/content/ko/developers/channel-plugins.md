@@ -241,4 +241,4 @@ protected override async pushProactive(
 - **플러그인 예시** (`packages/channels/plugin-example/`) — 최소 WebSocket 기반 어댑터, 좋은 시작점
 - **Telegram** (`packages/channels/telegram/`) — 완전한 기능: 이미지, 파일, 포맷팅, 입력 표시기
 - **DingTalk** (`packages/channels/dingtalk/`) — 리치 텍스트 처리를 지원하는 스트림 기반
-- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 인증 웹훅, 비공개/그룹 텍스트 및 스레드 답변. 영속성을 소유하는 애플리케이션을 위해 대기 중인 호스트 수락 및 가드된 전달도 노출합니다. 독립 실행형 및 호스팅 계약에 대한 자세한 내용은 [패키지 가이드](../../packages/channels/msteams/README.md)를 참조하세요.
+- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 인증 웹훅, 비공개/그룹 텍스트 및 스레드 답변. 영속성을 소유하는 애플리케이션을 위해 대기 중인 호스트 수락 및 가드된 전달도 노출합니다. 독립 실행형 및 호스팅 계약에 대한 자세한 내용은 [패키지 가이드](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md)를 참조하세요.

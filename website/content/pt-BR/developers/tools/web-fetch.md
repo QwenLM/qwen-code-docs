@@ -67,7 +67,7 @@ Obter conteúdo em markdown (para servidores que suportam Markdown for Agents):
 web_fetch(url="https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/", prompt="Extract the key information", format="markdown")
 ```
 
-## Notas importantes
+## Notas importantes [#important-notes]
 
 - **Processamento de URL única:** `web_fetch` processa uma URL por vez. Para analisar múltiplas URLs, faça chamadas separadas à ferramenta.
 - **Formato da URL:** A ferramenta atualiza automaticamente URLs HTTP para HTTPS e converte URLs de blob do GitHub para o formato raw para melhor acesso ao conteúdo.
