@@ -286,6 +286,61 @@ test("quarantine separates unwritten files from rejected translations", () => {
   }
 });
 
+test("quarantine fills missing REST rows without duplicating grouped links", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "qwen-rest-index-"));
+  const reference = "daemon-rest-api-reference.md";
+  const protocol = "qwen-serve-protocol.md";
+  const create =
+    "| [`POST /session`](./qwen-serve-protocol.md#post-session) | `session_create` | `selected-runtime` | `DaemonClient.createOrAttachSession` |";
+  const catalog =
+    "| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog) | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog` |";
+  const grouped =
+    "| 会话 | [`GET /sessions`](./qwen-serve-protocol.md#get-sessions) |";
+  const en = path.join(root, "en", "developers");
+  const zh = path.join(root, "zh", "developers");
+  try {
+    fs.mkdirSync(en, { recursive: true });
+    fs.mkdirSync(zh, { recursive: true });
+    fs.writeFileSync(
+      path.join(en, reference),
+      [
+        create,
+        catalog,
+        "| [`GET /sessions`](./qwen-serve-protocol.md#get-sessions) | — | `selected-runtime` | `DaemonClient.listSessions` |",
+      ].join("\n"),
+    );
+    fs.writeFileSync(path.join(en, protocol), "### `POST /sessions/catalog`\n");
+    fs.writeFileSync(path.join(zh, protocol), "### `POST /session`\n");
+    fs.writeFileSync(
+      path.join(zh, reference),
+      `# 索引\n${create}\n\n${grouped}\n`,
+    );
+
+    for (let i = 0; i < 2; i++) {
+      execFileSync(process.execPath, [
+        orchestrator,
+        "quarantine",
+        "--content-dir",
+        root,
+        "--baseline",
+        path.join(root, "last-sync.json"),
+        "--langs",
+        "zh",
+      ]);
+      const fallback = catalog.replace(
+        "./qwen-serve-protocol.md",
+        "https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/",
+      );
+      assert.equal(
+        fs.readFileSync(path.join(zh, reference), "utf8"),
+        `# 索引\n${create}\n${fallback}\n\n${grouped}\n`,
+      );
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("report-batch counts dispatches that never reach verify", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "qwen-report-test-"));
   const summary = path.join(root, "summary.md");

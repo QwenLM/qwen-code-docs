@@ -1853,13 +1853,47 @@ function closerToSource(en, current, head, newBad) {
   );
 }
 
+// sync-en mirrors OpenAPI to every locale immediately, but the reference
+// may wait several runs for a translation slot. Only copy identifier-only
+// rows into a table we can locate by a shared operation.
+function backfillRestOperations(english, target) {
+  const lines = target.split("\n");
+  const operation = (row) =>
+    row.match(/^\|\s*(\[`[A-Z]+ \/[^`]+`\]\()[^)]+\)\s*\|/)?.[1];
+  let leading = [];
+  let insertAt = -1;
+  for (const row of english.split("\n")) {
+    const link = operation(row);
+    if (!link || !/(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(row)) {
+      leading = [];
+      insertAt = -1;
+    } else if (target.includes(link)) {
+      // An operation already linked in a grouped row counts, but cannot
+      // anchor an insertion into a different table.
+      const index = lines.findIndex((line) => operation(line) === link);
+      if (index === -1) continue;
+      lines.splice(index, 0, ...leading);
+      insertAt = index + leading.length + 1;
+      leading = [];
+    } else if (insertAt === -1) {
+      leading.push(row);
+    } else {
+      lines.splice(insertAt++, 0, row);
+    }
+  }
+  return lines.join("\n");
+}
+
 function normalizeRestProtocolReferences() {
   const rel = "developers/daemon-rest-api-reference.md";
+  const source = path.join(OPTS.contentDir, "en", rel);
+  const english = fs.existsSync(source) ? fs.readFileSync(source, "utf8") : "";
   for (const lang of OPTS.langs) {
     const reference = path.join(OPTS.contentDir, lang, rel);
     if (!fs.existsSync(reference)) continue;
     const current = fs.readFileSync(reference, "utf8");
-    const normalized = normalizeRestProtocolLinks(current, lang, rel);
+    const indexed = backfillRestOperations(english, current);
+    const normalized = normalizeRestProtocolLinks(indexed, lang, rel);
     if (normalized !== current) fs.writeFileSync(reference, normalized);
   }
 }
