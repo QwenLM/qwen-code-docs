@@ -8,7 +8,7 @@
 
 ## OpenAPI
 
-Курируемый контракт из 25 операций доступен в формате
+Курируемый контракт из 26 операций доступен в формате
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json).
 Импортируйте этот URL в OpenAPI-совместимый рендерер, генератор клиентов или
 инструмент валидации. Зафиксированный JSON является переносимым контрактом
@@ -57,6 +57,7 @@ MCP-серверами, провайдеры аутентификации и в�
 | Operation                                                                         | Capability          | Scope                | TypeScript SDK                       |
 | --------------------------------------------------------------------------------- | ------------------- | -------------------- | ------------------------------------ |
 | [`POST /session`](./qwen-serve-protocol.md#post-session)                          | `session_create`    | `selected-runtime`   | `DaemonClient.createOrAttachSession` |
+| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog)         | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog`   |
 | [`POST /session/:id/load`](./qwen-serve-protocol.md#post-sessionidload)           | `session_load`      | `selected-runtime`   | `DaemonClient.loadSession`           |
 | [`POST /session/:id/resume`](./qwen-serve-protocol.md#post-sessionidresume)       | `session_resume`    | `selected-runtime`   | `DaemonClient.resumeSession`         |
 | [`POST /session/:id/heartbeat`](./qwen-serve-protocol.md#post-sessionidheartbeat) | `client_heartbeat`  | `live-session-owner` | `DaemonClient.heartbeat`             |
@@ -93,9 +94,25 @@ MCP-серверами, провайдеры аутентификации и в�
 `404` для запроса, принадлежащего другому runtime, как и для уже разрешённого
 голосования.
 
+## Контекст рабочего пространства только для чтения
+
+| Operation                                                             | Capability             | Scope            | TypeScript SDK                        |
+| --------------------------------------------------------------------- | ---------------------- | ---------------- | ------------------------------------- |
+| [`GET /workspace/tools`](./qwen-serve-protocol.md#get-workspacetools) | —                      | `legacy-primary` | `DaemonClient.workspaceTools`         |
+| [`GET /file`](./qwen-serve-protocol.md#get-file)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.readWorkspaceFile`      |
+| [`GET /file/bytes`](./qwen-serve-protocol.md#get-filebytes)           | `workspace_file_bytes` | `legacy-primary` | `DaemonClient.readWorkspaceFileBytes` |
+| [`GET /stat`](./qwen-serve-protocol.md#get-stat)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.fileStat`               |
+| [`GET /list`](./qwen-serve-protocol.md#get-list)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.dirList`                |
+| [`GET /glob`](./qwen-serve-protocol.md#get-glob)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.glob`                   |
+
+Эти единичные маршруты нацелены на основное рабочее пространство. Интеграции,
+предоставляющие доступ к нескольким зарегистрированным рабочим пространствам,
+должны использовать квалифицированные по рабочему пространству аналоги,
+описанные в полном протоколе и preflight `workspace_qualified_rest_core`.
+
 ## Дополнительные документированные API
 
-25 операций выше составляют стабильный контракт интеграции OpenAPI.
+26 операций выше составляют стабильный контракт интеграции OpenAPI.
 Следующие операции завершают индекс HTTP-маршрутов с выделенными разделами
 протокола. Это документированные поверхности v1, но они находятся за рамками
 компактного контракта OpenAPI, поскольку являются условными,
@@ -121,26 +138,10 @@ MCP-серверами, провайдеры аутентификации и в�
 | Workspace configuration        | [`POST /workspace/tools/:name/enable`](./qwen-serve-protocol.md#post-workspacetoolsnameenable) · [`POST /workspace/skills/:name/enable`](./qwen-serve-protocol.md#post-workspaceskillsnameenable) · [`POST /workspace/skills/enable`](./qwen-serve-protocol.md#post-workspaceskillsenable) · [`POST /workspace/init`](./qwen-serve-protocol.md#post-workspaceinit) · [`POST /workspace/mcp/reload`](./qwen-serve-protocol.md#post-workspacemcpreload) · [`POST /workspace/mcp/:server/restart`](./qwen-serve-protocol.md#post-workspacemcpserverrestart) · [`POST /language`](./qwen-serve-protocol.md#post-language)                                                                                                                                         | `workspace_tool_toggle`, `workspace_skill_settings_toggle`, `workspace_skill_settings_batch_toggle`, `workspace_init`, `workspace_mcp_manage`, `workspace_mcp_restart`, `user_language_sync`; legacy-primary or process-global | `DaemonClient.setWorkspaceToolEnabled`, `setWorkspaceSkillEnabled`, `setWorkspaceSkillsEnabled`, `initWorkspace`, `reloadWorkspaceMcp`, `restartMcpServer`, `setUserLanguage`      |
 | Device-flow authentication     | [`POST /workspace/auth/device-flow`](./qwen-serve-protocol.md#post-workspaceauthdevice-flow) · [`GET /workspace/auth/device-flow/:id`](./qwen-serve-protocol.md#get-workspaceauthdevice-flowid) · [`DELETE /workspace/auth/device-flow/:id`](./qwen-serve-protocol.md#delete-workspaceauthdevice-flowid) · [`GET /workspace/auth/status`](./qwen-serve-protocol.md#get-workspaceauthstatus)                                                                                                                                                                                                                                                                                                                                                                   | `auth_device_flow`; legacy-primary                                                                                                                                                                                             | `DaemonClient.startDeviceFlow`, `getDeviceFlow`, `cancelDeviceFlow`, `getAuthStatus`                                                                                               |
 
-Маршруты без выделенного раздела протокола намеренно отсутствуют в этом
-индексе. Они могут быть внутренней механикой Web Shell от первой стороны или
-условными поверхностями реализации и не.promoteются в контракт интеграции
-фактом их пропуска.
-
-## Контекст рабочего пространства только для чтения
-
-| Operation                                                             | Capability             | Scope            | TypeScript SDK                        |
-| --------------------------------------------------------------------- | ---------------------- | ---------------- | ------------------------------------- |
-| [`GET /workspace/tools`](./qwen-serve-protocol.md#get-workspacetools) | —                      | `legacy-primary` | `DaemonClient.workspaceTools`         |
-| [`GET /file`](./qwen-serve-protocol.md#get-file)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.readWorkspaceFile`      |
-| [`GET /file/bytes`](./qwen-serve-protocol.md#get-filebytes)           | `workspace_file_bytes` | `legacy-primary` | `DaemonClient.readWorkspaceFileBytes` |
-| [`GET /stat`](./qwen-serve-protocol.md#get-stat)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.fileStat`               |
-| [`GET /list`](./qwen-serve-protocol.md#get-list)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.dirList`                |
-| [`GET /glob`](./qwen-serve-protocol.md#get-glob)                      | `workspace_file_read`  | `legacy-primary` | `DaemonClient.glob`                   |
-
-Эти единичные маршруты нацелены на основное рабочее пространство. Интеграции,
-предоставляющие доступ к нескольким зарегистрированным рабочим пространствам,
-должны использовать квалифицированные по рабочему пространству аналоги,
-описанные в полном протоколе и preflight `workspace_qualified_rest_core`.
+Маршруты без отдельного раздела в описании протокола намеренно исключены
+из этого индекса. Они могут использоваться внутри Web Shell или быть доступны
+лишь при определённых условиях. Само по себе отсутствие маршрута в индексе
+не делает его частью интеграционного контракта.
 
 ## Общие правила протокола
 

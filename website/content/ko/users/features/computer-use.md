@@ -14,7 +14,7 @@ Qwen Code / any MCP client
 
 이 체크아웃은 곧 출시될 CUA 0.27.0 릴리스를 문서화합니다. 아래의 설치 명령은 네이티브 GitHub 릴리스(`cua-driver-rs-v0.27.0`)와 일치하는 npm 패키지가 게시되어야 합니다; 이러한 소스를 병합한다고 해서 게시되는 것은 아닙니다. 게시 전에는 [로컬 개발 설정](https://github.com/QwenLM/qwen-code/blob/890cb0349a259761a571da889f4fe1cccc6ed108/packages/node-repl/README.md#local-development-and-environment)을 사용하여 저장소 빌드를 테스트하세요.
 
-Node.js 22 이상과 npm이 필요합니다. MCP 서버를 등록한 다음 Qwen Code를 재시작하세요:
+Node.js 22 이상과 npm이 필요합니다. 릴리스가 게시되면 사용자 설정에 MCP 서버를 등록하세요:
 
 ```bash
 qwen mcp add --scope user node-repl npx -y @qwen-code/node-repl-mcp@0.27.0
@@ -49,7 +49,7 @@ await cua.desktop.getScreenshot();
 await cua.desktop.click({ x: 300, y: 200 }, { key: 'shift' });
 ```
 
-데스크톱 좌표는 최신 기본 디스플레이 스크린샷의 픽셀입니다. 데스크톱 입력은 보이는 포그라운드 데스크톱을 제어하며 실제 포인터를 이동할 수 있습니다. 고정된 키의 경우 항상 `cua.desktop.keyDown(key)` 및 `keyUp(key)`과 함께 `try/finally`를 사용하세요. 고정된 키는 호출 세션에 속하며 정상적인 리셋/종료 시 해제됩니다. 키를 고정하는 동안, 코드와 데스크톱 포인터 작업에 `keyDown/keyUp`을 사용하고 명시적 수정자는 사용하지 마세요. 텍스트, 일반 단축키 또는 애플리케이션 입력 전에 이들을 해제하세요. 급격한 OS 프로세스 종료 정리는 보장할 수 없습니다.
+데스크톱 좌표는 최신 기본 디스플레이 스크린샷의 픽셀입니다. 데스크톱 입력은 보이는 포그라운드 데스크톱을 제어하며 실제 포인터를 이동할 수 있습니다. 고정된 키의 경우 항상 `cua.desktop.keyDown(key)` 및 `keyUp(key)`과 함께 `try/finally`를 사용하세요. 고정된 키는 호출 세션에 속하며 정상적인 리셋/종료 시 해제됩니다. 키를 고정하는 동안, 키 조합과 데스크톱 포인터 작업에 `keyDown/keyUp`을 사용하고 명시적 수정자는 사용하지 마세요. 텍스트, 일반 단축키 또는 애플리케이션 입력 전에 이들을 해제하세요. 급격한 OS 프로세스 종료 정리는 보장할 수 없습니다.
 
 ```js
 var browser = await cua.getBrowser('Chrome');
@@ -86,6 +86,6 @@ npx -y @qwen-code/node-repl-mcp@0.27.0 desktop-relay install
 
 `qwen-cua-driver mcp`는 동일한 19개의 네이티브 Computer Use 작업을 직접 노출합니다. 앱 호출은 `app`을 사용하고, 데스크톱 가능한 호출은 대신 `scope:"desktop"`을 사용합니다. `key_down/key_up`는 데스크톱 전용입니다. 고급 네이티브 도구는 호스트 옵트인 `CUA_DRIVER_EXTRA_TOOLS=1`을 통해 계속 사용 가능합니다.
 
-서버를 사용할 수 없으면 `qwen mcp list`를 확인하고 추가 후 클라이언트를 재시작하세요. 캡처가 실패하면 현재 데스크톱 세션과 OS 권한을 확인하세요. 네이티브 다운로드가 실패하면 정확한 릴리스 버전/체크섬 자산을 확인하거나 `QWEN_CUA_SDK_NATIVE_DIR`을 통해 로컬에서 빌드한 일치하는 페이로드를 제공하세요. 잠긴 데스크톱은 GUI 수락 증거를 제공할 수 없습니다.
+서버를 사용할 수 없으면 사용하려는 세션에서 `/mcp`를 여세요. 일반 대화형 세션은 재시작 없이 등록을 반영합니다. `qwen mcp list`가 같은 프로젝트에서 연결되지만 해당 세션에서 서버가 없으면 [MCP 서버 승인 및 세션 제한](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/#server-approval-and-session-restrictions)을 확인하세요. 캡처가 실패하면 현재 데스크톱 세션과 OS 권한을 확인하세요. 네이티브 다운로드가 실패하면 정확한 릴리스 버전/체크섬 자산을 확인하거나 `QWEN_CUA_SDK_NATIVE_DIR`을 통해 로컬에서 빌드한 일치하는 페이로드를 제공하세요. 잠긴 데스크톱은 GUI 수락 증거를 제공할 수 없습니다.
 
 [MCP 서버](./mcp.md), [승인 모드](./approval-mode.md) 및 [샌드박싱](./sandbox.md)을 참조하세요.

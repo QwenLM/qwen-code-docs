@@ -8,7 +8,7 @@ detaillierte Lebenszyklus-Semantik.
 
 ## OpenAPI
 
-Der kuratierte 25-Operation-Vertrag ist als
+Der kuratierte 26-Operation-Vertrag ist als
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json) verfügbar.
 Importieren Sie diese URL in einen OpenAPI-kompatiblen Renderer, Client-Generator oder
 Validierungstool. Das eingecheckte JSON ist der portable Schnittstellenvertrag für die
@@ -54,6 +54,7 @@ dieses Vertrags, nicht deprecated.
 | Operation                                                                         | Capability          | Scope                | TypeScript SDK                       |
 | --------------------------------------------------------------------------------- | ------------------- | -------------------- | ------------------------------------ |
 | [`POST /session`](./qwen-serve-protocol.md#post-session)                          | `session_create`    | `selected-runtime`   | `DaemonClient.createOrAttachSession` |
+| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog)         | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog`   |
 | [`POST /session/:id/load`](./qwen-serve-protocol.md#post-sessionidload)           | `session_load`      | `selected-runtime`   | `DaemonClient.loadSession`           |
 | [`POST /session/:id/resume`](./qwen-serve-protocol.md#post-sessionidresume)       | `session_resume`    | `selected-runtime`   | `DaemonClient.resumeSession`         |
 | [`POST /session/:id/heartbeat`](./qwen-serve-protocol.md#post-sessionidheartbeat) | `client_heartbeat`  | `live-session-owner` | `DaemonClient.heartbeat`             |
@@ -106,7 +107,7 @@ verwenden, die im vollständigen Protokoll dokumentiert sind, und `workspace_qua
 
 ## Zusätzlich dokumentierte APIs
 
-Die 25 Operationen oben sind der stabile OpenAPI-Integrationsvertrag. Die
+Die 26 Operationen oben sind der stabile OpenAPI-Integrationsvertrag. Die
 folgenden Operationen vervollständigen den Index der HTTP-Routen mit eigenen Protokoll-
 Abschnitten. Es sind dokumentierte v1-Oberflächen, aber sie liegen außerhalb dieses kompakten
 OpenAPI-Vertrags, weil sie konditional, administrativ oder primär zur Unterstützung

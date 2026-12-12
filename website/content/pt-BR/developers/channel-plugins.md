@@ -94,7 +94,7 @@ export class MyChannel extends ChannelBase {
 
 A maioria dos adaptadores deve passar `options` sem alterações. Se um adaptador criar seu próprio `SessionRouter` e passar esse roteador para `super()`, defina `registerBridgeEvents: true` em `ChannelBaseOptions` para que o `ChannelBase` ainda receba os eventos `toolCall` e `sessionDied` diretamente. Deixe-o não definido para roteadores fornecidos pelo gateway de canal.
 
-Se o seu adaptador expõe comportamento de comando shell ou de pergunta lateral BTW, verifique se o método correspondente `bridge.shellCommand` / `bridge.btw` existe antes de habilitá-lo. Workers gerenciados por daemon omitem esses métodos opcionais, a menos que o daemon anuncie o capability correspondente `session_shell_command` / `session_btw`.
+Se o seu adaptador expõe comportamento de comando shell ou de pergunta lateral BTW, verifique se o método correspondente `bridge.shellCommand` / `bridge.btw` existe antes de habilitá-lo. Workers gerenciados por daemon omitem esses métodos opcionais, a menos que o daemon anuncie o capability correspondente `session_shell_command` / `session_btw`. Esses métodos do adaptador de canal cobrem a API JSON existente de perguntas laterais. Clientes daemon diretos que usam SSE devem verificar separadamente `session_btw_stream` antes de chamar `streamSessionBtw`; o daemon o anuncia apenas quando toda a bridge de sessão ACP do runtime registrada implementa `generateSessionBtwStream`. O contrato de adaptador `bridge.btw` existente não implica suporte a streaming.
 
 ## O Envelope
 
@@ -241,3 +241,4 @@ Um adaptador que faz streaming de chunks a partir de `onResponseChunk` também d
 - **Exemplo de plugin** (`packages/channels/plugin-example/`) — adaptador mínimo baseado em WebSocket, bom ponto de partida
 - **Telegram** (`packages/channels/telegram/`) — completo: imagens, arquivos, formatação, indicadores de digitação
 - **DingTalk** (`packages/channels/dingtalk/`) — baseado em stream com tratamento de rich text
+- **Microsoft Teams** (`packages/channels/msteams/`) — webhook autenticado por SDK, texto privado/em grupo e respostas em thread; também expõe aceitação de host aguardada e entrega protegida para aplicações que possuem persistência. Consulte o [guia do pacote](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md) para os contratos standalone e hospedado.

@@ -20,7 +20,7 @@ O plugin **DEVE** executar um servidor HTTP local que implementa o **Model Conte
 
 Para que o Qwen Code se conecte, ele precisa descobrir qual porta seu servidor está usando. O plugin **DEVE** facilitar isso criando um "arquivo de bloqueio" e definindo a variável de ambiente da porta.
 
-- **Como a CLI Encontra o Arquivo:** A CLI lê a porta de `QWEN_CODE_IDE_SERVER_PORT` e, em seguida, lê `~/.qwen/ide/<PORT>.lock`. (Fallbacks legados existem para extensões mais antigas; veja a nota abaixo.)
+- **Como a CLI Encontra o Arquivo:** A CLI lê a porta de `QWEN_CODE_IDE_SERVER_PORT` e, em seguida, lê `~/.qwen/ide/<PORT>.lock`.
 - **Localização do Arquivo:** O arquivo deve ser criado em um diretório específico: `~/.qwen/ide/`. Seu plugin deve criar este diretório se ele não existir.
 - **Convenção de Nomenclatura do Arquivo:** O nome do arquivo é crítico e **DEVE** seguir o padrão:
   `<PORT>.lock`
@@ -44,8 +44,6 @@ Para que o Qwen Code se conecte, ele precisa descobrir qual porta seu servidor e
 
 - **Autenticação:** Para proteger a conexão, o plugin **DEVE** gerar um token único e secreto e incluí-lo no arquivo de descoberta. A CLI então incluirá este token no cabeçalho `Authorization` para todas as requisições ao servidor MCP (ex.: `Authorization: Bearer um-token-muito-secreto`). Seu servidor **DEVE** validar este token em cada requisição e rejeitar qualquer requisição não autorizada.
 - **Variáveis de Ambiente (Obrigatório):** Seu plugin **DEVE** definir `QWEN_CODE_IDE_SERVER_PORT` no terminal integrado para que a CLI possa localizar o arquivo `<PORT>.lock` correto.
-
-**Nota legada:** Para extensões anteriores à v0.5.1, o Qwen Code pode recorrer à leitura de arquivos JSON no diretório temporário do sistema chamados `qwen-code-ide-server-<PID>.json` ou `qwen-code-ide-server-<PORT>.json`. Novas integrações não devem depender desses arquivos legados.
 
 ## II. A Interface de Contexto
 

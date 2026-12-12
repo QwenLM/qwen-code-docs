@@ -16,6 +16,10 @@ Aus Benutzersicht umfasst die „Internationalisierung“ von Qwen Code mehrere 
 
 Dies ist die UI-Lokalisierungsebene der CLI (i18n/l10n): Sie steuert die Sprache von Menüs, Eingabeaufforderungen und Systemmeldungen.
 
+### Web Shell und Desktop
+
+Die Web Shell (einschließlich Qwen Code Desktop) liest dieselbe `general.language`-Einstellung. Integrierte UI-Kataloge sind `en`, `zh-CN`, `zh-TW`, `ru` und `ar`; Arabisch wird von rechts nach links gerendert, und nicht abgedeckte Tasten fallen auf Englisch zurück. Benutzerdefinierte Pakete in `~/.qwen/locales/` gelten nur für die CLI; sie werden von der Web Shell nicht geladen.
+
 ### Festlegen der UI-Sprache
 
 Verwenden Sie den Befehl `/language ui`:
@@ -98,6 +102,29 @@ Jeder Sprachname funktioniert. Der LLM wird angewiesen, in dieser Sprache zu ant
 ```
 ~/.qwen/output-language.md
 ```
+
+## Anzeigeübersetzung
+
+Die Anzeigeübersetzung lässt die Sprache des Modells unverändert und übersetzt, was Sie lesen. Mit `general.displayLanguage` auf `zh-CN` (Vereinfachtes Chinesisch) oder `en` (Englisch) werden fertige Antworten und geöffnete Gedanken in dieser Sprache angezeigt. Dies funktioniert in den Ink- und OpenTUI-Terminals sowie in der Web Shell.
+
+```json
+{
+  "general": { "displayLanguage": "zh-CN" }
+}
+```
+
+Sie können auch **Language: Display Translation** auf dem Tab **User** in `/settings` oder in den Einstellungen der Web Shell festlegen. Benutzer- und Systemeinstellungen können dies für neue Sessions aktivieren, einschließlich Sessions in einem nicht vertrauenswürdigen Workspace.
+
+- **Nur die Anzeige ändert sich.** Das Modell arbeitet weiterhin in seiner eigenen Sprache. Die gespeicherte Konversation, was das Modell in späteren Turns liest, `/copy` und die Kopier-Schaltflächen der Web Shell behalten das Original.
+- **Einige Blöcke bleiben unverändert.** Ein Block, der bereits in der Zielsprache ist oder nur Code enthält, wird nicht übersetzt. Bei Englisch als Zielsprache gilt ein Block, der überwiegend in lateinischer Schrift geschrieben ist, als Englisch – französisch- oder deutschsprachige Antworten werden also nicht übersetzt.
+- **Die Übersetzung wartet, bis ein Block fertig ist.** Ein Antwortblock zeigt beim Streaming seinen Originaltext und wechselt zur Übersetzung, sobald er vollständig ist. Ein Gedanke wird übersetzt, wenn Sie ihn öffnen – ein eingeklappt bleibender Gedanke kostet also nichts.
+- **Jede Übersetzung ist ein Modellaufruf.** Jeder übersetzte Block und jeder geöffnete Gedanke kostet einen Aufruf des [Fast Models](../configuration/settings.md#fastmodel) oder des Session-Modells, wenn keines gesetzt ist. Ein Fast Model ohne Thinking hält jede Übersetzung innerhalb der 30 Sekunden, die eine Zeile dauern kann. Ein Block, dessen Aufruf abläuft, fehlschlägt oder eine unvollständige Übersetzung zurückgibt, behält seinen Originaltext. Ein Neuladen oder ein zweiter Web-Shell-Tab verwendet die Übersetzungen wieder, aber eine fortgesetzte Session übersetzt die angezeigten Zeilen erneut.
+- **Der Text geht an den Anbieter des Fast Models.** Jeder übersetzte Block wird an den Endpunkt des Fast Models gesendet. Wenn Ihr Fast Model einen anderen Anbieter als Ihr Session-Modell verwendet, erhält dieser Anbieter den Text.
+- **Einige Ansichten bleiben im Original.** Tool-Ausgaben, eingeklappte Thinking-Zeilen, Subagent-Ansichten, exportierte Transkripte und Headless-Ausgaben werden nicht übersetzt. Ink übersetzt nur mit seinem virtualisierten Verlauf (`ui.useTerminalBuffer`, standardmäßig eingeschaltet). Bei Verlauf im Terminal-Scrollback kann eine ausgegebene Zeile nicht mehr geändert werden.
+- **Einige Sessions schalten es aus.** Wie installierte Mods läuft es nicht mit `disableAllHooks`, Managed Hooks, Bare-Modus, Safe-Modus, einer Sandbox, einer Ausführungsumgebung oder in einer Session, die von einem Workspace-Agent ausgeführt wird.
+- **Die Translate-Schaltfläche für Gedanken verschwindet.** In der Web Shell zeigt ein übersetzter Gedanke seine Translate-Schaltfläche nicht mehr an.
+
+Die Anzeigeübersetzung läuft, nachdem installierte [Mods](../extension/mods.md) eine Antwort oder einen Gedanken fertig umgeschrieben haben. Eine Übersetzung, die Code, Mathematik, Inline-HTML, Link-Ziele oder Bilder ändert, wird verworfen, und der gesamte Block behält seinen Originaltext.
 
 ## Konfiguration
 

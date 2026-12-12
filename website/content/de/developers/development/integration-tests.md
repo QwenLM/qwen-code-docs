@@ -128,10 +128,16 @@ Diese Struktur erleichtert das Auffinden der Artefakte für einen bestimmten Tes
 
 ## Kontinuierliche Integration
 
-Um sicherzustellen, dass die Integrationstests immer ausgeführt werden, ist ein GitHub Actions-Workflow in `.github/workflows/e2e.yml` definiert. Dieser Workflow führt die Integrationstests automatisch für Pull Requests gegen den `main`-Branch oder wenn ein Pull Request zu einer Merge-Queue hinzugefügt wird, aus.
+Der dedizierte [E2E Tests workflow](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml) (`.github/workflows/e2e.yml`) läuft bei Pushes auf `main` und `feat/e2e/**` (ausgenommen reinen Dokumentations- und nicht relevante Paket-Pfade), nach einem nächtlichen Zeitplan (`04:00 UTC`) und über manuellen Dispatch (`workflow_dispatch`). Er läuft nicht bei Pull Requests oder Merge-Queue-Einträgen.
 
-Der Workflow führt die Tests in verschiedenen Sandboxing-Umgebungen aus, um sicherzustellen, dass Qwen Code in jeder Umgebung getestet wird:
+Seine Linux-E2E-Matrix (`e2e-test-linux`) deckt zwei Sandboxing-Modi ab:
 
 - `sandbox:none`: Führt die Tests ohne Sandboxing aus.
 - `sandbox:docker`: Führt die Tests in einem Docker-Container aus.
-- `sandbox:podman`: Führt die Tests in einem Podman-Container aus.
+
+Podman (`sandbox:podman`) ist nicht Teil der CI-Matrix; für lokale Podman-Läufe siehe den Abschnitt [Sandbox-Matrix](#sandbox-matrix) oben. Zusätzlich zur Linux-Sandbox-Matrix führt `.github/workflows/e2e.yml` macOS-E2E (`e2e-test-macos`) und OpenTUI Interactive E2E (`e2e-interactive-opentui`) aus, sowie zusätzliche nächtliche und manuelle Dispatch-Läufe (`isolated-nightly`, `web-shell-browser-regression` und experimentelle `agent-loop`-Varianten auf `sandbox:none` und OpenTUI).
+
+Für Pull Requests und Merge-Queue-Einträge befinden sich die Integrationsprüfungen im [Haupt-CI-Workflow](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml) (`.github/workflows/ci.yml`):
+
+- **Integration Tests (no-AK, No Sandbox)**: Erforderlicher Check, der die Credential-freie Integrationssuite bei nicht-entwurflichen Pull Requests und Merge-Queue-Einträgen ausführt, wenn CI nicht übersprungen wird.
+- **Integration Tests (CLI, No Sandbox)**: Führt die CLI-Integrationssuite nur bei `merge_group`-Einträgen aus.

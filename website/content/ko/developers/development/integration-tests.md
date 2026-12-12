@@ -127,10 +127,16 @@ npm run lint:fix
 
 ## 지속적 통합
 
-통합 테스트가 항상 실행되도록 `.github/workflows/e2e.yml`에 GitHub Actions 워크플로가 정의되어 있습니다. 이 워크플로는 `main` 브랜치에 대한 풀 리퀘스트 또는 풀 리퀘스트가 병합 큐에 추가될 때 통합 테스트를 자동으로 실행합니다.
+전용 [E2E Tests 워크플로](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml)(`.github/workflows/e2e.yml`)는 `main`과 `feat/e2e/**`에 대한 푸시(문서 전용 및 관련 없는 패키지 경로 제외), 야간 스케줄(`04:00 UTC`), 그리고 수동 디스패치(`workflow_dispatch`)에서 실행됩니다. 풀 리퀘스트나 머지 큐 항목에서는 실행되지 않습니다.
 
-워크플로는 다양한 샌드박스 환경에서 테스트를 실행하여 각 환경에서 Qwen Code가 테스트되도록 합니다:
+Linux E2E 매트릭스(`e2e-test-linux`)는 두 가지 샌드박스 모드를 커버합니다:
 
-- `sandbox:none`: 샌드박스 없이 테스트 실행.
-- `sandbox:docker`: Docker 컨테이너에서 테스트 실행.
-- `sandbox:podman`: Podman 컨테이너에서 테스트 실행.
+- `sandbox:none`: 샌드박스 없이 테스트를 실행합니다.
+- `sandbox:docker`: Docker 컨테이너에서 테스트를 실행합니다.
+
+Podman(`sandbox:podman`)은 CI 매트릭스에 포함되지 않습니다. 로컬 Podman 실행은 위의 [샌드박스 매트릭스](#샌드박스-매트릭스) 섹션을 참조하세요. Linux 샌드박스 매트릭스 외에도 `.github/workflows/e2e.yml`은 macOS E2E(`e2e-test-macos`) 및 OpenTUI 인터랙티브 E2E(`e2e-interactive-opentui`)를 실행하며, 추가 야간 및 수동 디스패치 레그(`isolated-nightly`, `web-shell-browser-regression`, 그리고 `sandbox:none`과 OpenTUI의 실험적 `agent-loop` 변형)도 포함됩니다.
+
+풀 리퀘스트 및 머지 큐 항목의 경우 통합 체크는 [메인 CI 워크플로](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml)(`.github/workflows/ci.yml`)에 있습니다:
+
+- **Integration Tests (no-AK, No Sandbox)**: CI가 스킵되지 않을 때 초안이 아닌 풀 리퀘스트와 머지 큐 항목에서 자격 증명 없는 통합 테스트 스위트를 실행하는 필수 체크입니다.
+- **Integration Tests (CLI, No Sandbox)**: `merge_group` 항목에서만 CLI 통합 테스트 스위트를 실행합니다.

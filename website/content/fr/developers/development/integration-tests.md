@@ -42,7 +42,7 @@ Pour exécuter l'ensemble complet des tests d'intégration, utilisez la commande
 npm run test:integration:all
 ```
 
-### Matrice de sandbox
+### Matrice de sandbox [#sandbox-matrix]
 
 La commande `all` exécute les tests pour `aucun sandbox`, `docker` et `podman`.
 Chaque type individuel peut être exécuté à l'aide des commandes suivantes :
@@ -128,10 +128,16 @@ Cette structure facilite la localisation des artefacts pour une exécution, un f
 
 ## Intégration continue
 
-Pour garantir que les tests d'intégration sont toujours exécutés, un workflow GitHub Actions est défini dans `.github/workflows/e2e.yml`. Ce workflow exécute automatiquement les tests d'intégration pour les pull requests vers la branche `main`, ou lorsqu'une pull request est ajoutée à une file d'attente de fusion.
+Le [workflow E2E Tests dédié](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml) (`.github/workflows/e2e.yml`) s'exécute sur les pushes vers `main` et `feat/e2e/**` (à l'exclusion des chemins de documentation uniquement et des packages non liés), selon une planification nocturne (`04:00 UTC`), et via un déclenchement manuel (`workflow_dispatch`). Il ne s'exécute pas sur les pull requests ni les entrées de file d'attente de fusion.
 
-Le workflow exécute les tests dans différents environnements de sandbox pour garantir que Qwen Code est testé dans chacun d'eux :
+Sa matrice E2E Linux (`e2e-test-linux`) couvre deux modes de sandbox :
 
-- `sandbox:none` : Exécute les tests sans aucun sandbox.
+- `sandbox:none` : Exécute les tests sans sandbox.
 - `sandbox:docker` : Exécute les tests dans un conteneur Docker.
-- `sandbox:podman` : Exécute les tests dans un conteneur Podman.
+
+Podman (`sandbox:podman`) ne fait pas partie de la matrice CI ; pour les exécutions locales avec Podman, consultez la section [Matrice de sandbox](#sandbox-matrix) ci-dessus. En plus de la matrice sandbox Linux, `.github/workflows/e2e.yml` exécute les E2E macOS (`e2e-test-macos`) et les E2E interactifs OpenTUI (`e2e-interactive-opentui`), ainsi que des exécutions nocturnes et manuelles supplémentaires (`isolated-nightly`, `web-shell-browser-regression`, et variantes expérimentales `agent-loop` sur `sandbox:none` et OpenTUI).
+
+Pour les pull requests et les entrées de file d'attente de fusion, les vérifications d'intégration se trouvent dans le [workflow CI principal](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml) (`.github/workflows/ci.yml`) :
+
+- **Integration Tests (no-AK, No Sandbox)** : Vérification requise qui exécute la suite d'intégration sans informations d'identification sur les pull requests non-brouillon et les entrées de file d'attente de fusion lorsque CI n'est pas ignoré.
+- **Integration Tests (CLI, No Sandbox)** : Exécute la suite d'intégration CLI sur les entrées `merge_group` uniquement.

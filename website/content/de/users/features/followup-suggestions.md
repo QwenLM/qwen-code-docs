@@ -21,9 +21,33 @@ Der Vorschlag wird generiert, indem der Gesprächsverlauf an das Modell gesendet
 | `Tab`          | Vorschlag annehmen und in die Eingabe einfügen  |
 | `Enter`        | Vorschlag annehmen und in die Eingabe einfügen  |
 | `Rechtspfeil`  | Vorschlag annehmen und in die Eingabe einfügen  |
-| Beliebiges Tippen | Vorschlag verwerfen und normal tippen         |
+| Beliebiges Tippen | Verwerft den einzelnen Inline-Hinweis und tippt normal (Chips mit mehreren Optionen bleiben bis zum Absenden sichtbar) |
 
 `Enter` füllt die Eingabe, anstatt sie abzuschicken. Wenn Sie also einen vorgeschlagenen Slash-Befehl (z. B. `/clear`) annehmen, wird er nie automatisch ausgeführt – Sie müssen ihn mit einem zweiten `Enter` selbst abschicken.
+
+## Anklickbare Follow-up-Chips
+
+In der WebShell setzen Sie `ui.followupSuggestionCount` auf `2` oder `3`, um eine anklickbare Liste von Follow-up-Optionen direkt unter der letzten Assistant-Antwort anzuzeigen, anstelle des einzelnen Inline-Hinweises, sortiert nach Wahrscheinlichkeit:
+
+- Ein Klick auf einen Chip reicht diesen Follow-up sofort ein, während vorhandener Entwurfstext und Anhänge unverändert bleiben.
+- Chips ersetzen den Inline-Ghost-Text-Hinweis (und auf Touch-Geräten den einzelnen antippbaren Einfüge-Chip) für diesen Turn – ein Turn erzeugt entweder das eine oder das andere, niemals beides.
+- Die Follow-up-Liste bleibt sichtbar, bis Sie einen Prompt absenden oder die Session wechseln (im Gegensatz zum einzelnen Inline-Hinweis werden die Chips durch Tippen nicht ausgeblendet), und zeichnet den angeklickten Follow-up im Prompt-Verlauf auf.
+- Jeder Chip ist 2–80 Zeichen lang ohne Wortanzahl-Limit; Slash- (`/`) und Shell- (`!`) Befehle werden niemals als anklickbare Chips ausgegeben, sodass ein einzelner Klick keinen Befehl automatisch ausführen kann.
+- `1` (der Standardwert) behält den einzelnen Inline-Vorschlag (oder den einzelnen antippbaren Einfüge-Chip auf Touch-Geräten).
+
+Die Einstellung wird auf `1`–`3` begrenzt; ein gebrochener Wert wird abgerundet.
+
+### Auf Touch-Geräten
+
+Phones und Tablets verwenden den Plain-Textarea-Composer mit touch-spezifischen Vorschlagssteuerelementen. Dort erscheint der Vorschlag als einzelner antippbarer Chip über der Eingabe, der den vorgeschlagenen Text selbst mit einem Einfügesymbol anzeigt; die Bearbeitungszeile hat keine follow-up-spezifische Taste:
+
+- Tippen Sie auf den Chip, um den Vorschlag in die Eingabe einzufügen, und bearbeiten oder senden Sie ihn dann selbst – dieselbe „einfügen-nicht-absenden“-Semantik wie Tab auf dem Desktop.
+- Tippen Sie auf die Schließen-Schaltfläche des Chips, um den Vorschlag zu ignorieren; das Verwerfen zieht niemals den Fokus in die Eingabe oder öffnet die Tastatur.
+- Bei einem Vorschlag für normalen Text sendet Send mit leerer Eingabe ihn direkt ab; die Eingabe eines normalen Präfix und das Tippen auf Send vervollständigt und sendet ihn ab.
+- Bei einem vom Modell vervollständigten Slash-Befehl übernimmt das erste Send den Befehl über denselben Annahmepfad wie der Chip oder → in einen bearbeitbaren Entwurf, ohne ihn abzusenden. Nachdem Sie das Ergebnis geprüft oder bearbeitet haben, sendet das zweite Send ihn ab. Ein Befehl, der bereits exakt dem Entwurf entspricht, behält den normalen Ein-Send-Pfad; alte Vorschläge werden bei Annahme oder Session-Wechsel gelöscht, anstatt in einer anderen Session aktiviert zu werden.
+- Der Chip wird ausgeblendet, sobald Sie mit der Eingabe beginnen.
+- Die Eingabe behält ihren gewöhnlichen Platzhalter, während der Chip angezeigt wird, sodass der Vorschlagstext nur einmal erscheint; der Desktop zeigt ihn weiterhin als Platzhalter und Ghost-Text. Im vollbildmäßigen erweiterten Editor erscheint der Vorschlag als Platzhalter dieser Textarea, solange Ihr Entwurf leer ist.
+- Im erweiterten Touch-Layout bietet die Bearbeitungszeile auch Cursortasten: Auf/Ab bewegt zwischen den Zeilen, die Sie auf dem Bildschirm sehen (einschließlich automatisch umgebrochener Zeilen), behält Ihre Spalte über kurze Zeilen bei und scrollt lange Entwürfe, um den Cursor sichtbar zu halten; Rechts bewegt ein ganzes Zeichen – niemals ein Emoji trennend – oder akzeptiert den sichtbaren Vorschlag, wenn noch Text hinzuzufügen ist, genau wie der Rechtspfeil auf dem Desktop; eine Slash-Taste fügt `/` ein, ohne die Buchstabentastatur zu verlassen. Sie pausieren, während eine IME-Komposition aktiv ist.
 
 ## Wann Vorschläge erscheinen
 
@@ -53,7 +77,7 @@ Da die daemon-seitige Generierung für jeden mit der Session verbundenen Client 
 
 Vorschläge werden automatisch verworfen, wenn:
 
-- Sie mit der Eingabe beginnen
+- Sie mit der Eingabe beginnen (nur der einzelne Inline-Hinweis verschwindet. Die anklickbaren Vorschläge bleiben bis zum Absenden oder zum Wechsel der Sitzung sichtbar.)
 - Ein neuer Modell-Turn beginnt
 - Der Vorschlag angenommen wird
 
@@ -90,6 +114,7 @@ Diese Einstellungen können in `settings.json` konfiguriert werden:
 | Einstellung                     | Typ     | Standard | Beschreibung                                                                 |
 | ------------------------------- | ------- | -------- | ---------------------------------------------------------------------------- |
 | `ui.enableFollowupSuggestions`  | boolean | `true`   | Aktiviert oder deaktiviert Nachfolgevorschläge                               |
+| `ui.followupSuggestionCount`    | number  | `1`      | Anzahl der Follow-up-Optionen in der WebShell (`1` Inline, `2`–`3` Chips)    |
 | `ui.enableCacheSharing`         | boolean | `true`   | Verwendet cache-bewusste verzweigte Abfragen zur Kostensenkung (experimentell) |
 | `ui.enableSpeculation`          | boolean | `false`  | Führt Vorschläge spekulativ vor dem Absenden aus (experimentell)             |
 | `fastModel`                     | string  | `""`     | Modell für Eingabevorschläge und spekulative Ausführung                      |

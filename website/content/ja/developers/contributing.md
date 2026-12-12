@@ -53,6 +53,77 @@ PR には、明確で説明的なタイトルと、変更内容の詳細な説�
 
 PR の説明では、変更の「理由」を説明し、関連する Issue にリンクしてください（例：`Fixes #123`）。
 
+#### 7. レビューを依頼する前にマージゲートを満たす
+
+PR がマージされるには、自動レビューに未解決の **Critical** 発見がないこと、深度検証が **`merge-ready`** を報告していること、そして CI がグリーンでメンテナーの承認があることが必要です。どちらの結果も、プロジェクトに付属するスキルから得られます。`/review` は CLI にバンドルされており、`/verify-pr` は `.qwen/skills/verify-pr/` にあります。
+
+深度検証は実行可能な変更にのみ適用されます。PR が `n/a` として扱われ、検証ラウンドが不要になるのは、変更されたすべてのファイル（リネームの以前のパスを含む）がいずれも小文字の拡張子 `.md`、`.txt`、`.png`、`.jpg`、`.jpeg`、`.gif`、`.svg` のいずれかで終わり、かつ変更されたパスのいずれも `.qwen/`、`.github/workflows/`、または `scripts/` ディレクトリをどの深さにも含まない場合のみです。自動ラウンドはこのような PR にはコメントを投稿しません。` @qwen-code /verify` コメントは投稿します。
+
+**このリポジトリへの書き込みアクセスがある場合**、CI が両方を自動的に生成します。レビューボットは PR で自動的に実行され、ブランチがこのリポジトリにあり draft でない PR への push ごとに深度検証ラウンドが実行されます。ローカルで実行する必要はありません。
+
+**フォークからコントリビューションしている場合**、検証レーンは書き込みアクセスを持つ人のみが発行できるため、各ラウンドはメンテナー待ちになります。レビューを依頼する前に自分で両方のスキルを実行するのが、マージへの最短経路です。ボットの往復を待つ代わりに、自分のループで発見を修正できます。
+
+クローンで CLI をインストール、ビルド、起動します:
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+次に、セッションでスキルを呼び出します:
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review` は Critical と Suggestion の発見を報告します。すべての Critical を修正し、なくなるまで再実行してください。
+- `/verify-pr` は `tmp/pr<n>-verify-<ts>/report.md` と判定（`merge-ready`、`findings`、`blocked`、`inconclusive`）を書き出します。`merge-ready` を目指してください。
+- `QwenLM/qwen-code` を指す `upstream` remote を保持し、`/verify-pr` に `--repo` を渡してください。フォーク構成では `origin` はあなたのフォークであり、同じ PR 番号は別の PR になります。
+
+`/verify-pr` には認証不要のコンテナと 2 つの別々のチェックアウトが必要です。スクリプトを提供する信頼されたチェックアウトと、実行用の PR head のクリーンなクローンです。[ローカルコンテナのレシピ](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)に従ってください。このセットアップがない場合は、メンテナーに検証の実行を依頼してください。
+
+デフォルトでは、ローカルの `/verify-pr` 実行はレポートをディスクに保持します（`--publish` はメンテナー用のパスです）。判定とレポートのサマリーを PR の説明に貼り付けて、変更がすでに検証済みであることをレビューアーが確認できるようにしてください。`/review` は別です。`--comment` を渡すか `review.comment` 設定を有効にすると、PR にコメントを投稿します。
+
+<details>
+<summary>中文说明</summary>
+
+**7. 提评审前先达到合并门禁**
+
+PR 能合入的条件是：自动评审没有未解决的 **Critical** 发现，深度验证给出 **`merge-ready`**，再加上 CI 全绿和维护者批准。这两个结果都来自随项目一起发布的 skill：`/review` 内置在 CLI 里，`/verify-pr` 位于 `.qwen/skills/verify-pr/`。
+
+深度验证只针对它能执行的改动。只有当每个改动文件（包括重命名文件的原路径）都以小写扩展名 `.md`、`.txt`、`.png`、`.jpg`、`.jpeg`、`.gif` 或 `.svg` 结尾，且没有改动路径在任意层级包含 `.qwen/`、`.github/workflows/` 或 `scripts/` 目录时，PR 才会被视为 `n/a`，不需要再跑一轮验证。自动轮次不会为这类 PR 发布评论；评论 ` @qwen-code /verify` 触发的轮次会。
+
+**如果你对本仓库有 write 权限**，CI 会替你产出这两个结果——评审 bot 会自动评审你的 PR，只要分支在本仓库且 PR 不是 draft，每次 push 都会自动跑一轮深度验证。你不需要在本地跑。
+
+**如果你从 fork 提交贡献**，验证 lane 只能由有 write 权限的人发起，因此每一轮都要等维护者。在请求评审之前自己先跑这两个 skill，是最快的合入路径：你在自己的循环里修掉发现，而不是等 bot 往返。
+
+在你的 clone 里安装、构建并启动 CLI：
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+然后在会话里调用：
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review` 给出 Critical 与 Suggestion 发现。修掉每一条 Critical，重跑直到没有为止。
+- `/verify-pr` 产出 `tmp/pr<n>-verify-<ts>/report.md` 和一个判定——`merge-ready`、`findings`、`blocked` 或 `inconclusive`。目标是 `merge-ready`。
+- 保留指向 `QwenLM/qwen-code` 的 `upstream` remote，并给 `/verify-pr` 传 `--repo`：fork 布局下 `origin` 是你的 fork，同一个 PR 编号在那里是另一个 PR。
+
+`/verify-pr` 需要一个无凭据容器和两个独立检出：一个可信检出提供脚本，另一个是 PR head 的干净 clone 供运行。按[本地容器配方](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)操作。没有这套环境时，请维护者代为发起验证。
+
+默认情况下，本地 `/verify-pr` 只把报告留在磁盘上（`--publish` 是维护者路径）。把判定和报告摘要贴进 PR 描述，让评审者看到改动已经被实际验证过。`/review` 则不同：传 `--comment` 或启用 `review.comment` 设置时，它会向 PR 发布评论。
+
+</details>
+
 ## 開発環境のセットアップとワークフロー
 
 このセクションでは、このプロジェクトの開発環境をビルド、変更、理解する方法を説明します。
@@ -78,7 +149,7 @@ cd qwen-code
 `package.json` に定義された依存関係とルートの依存関係をインストールするには:
 
 ```bash
-npm install
+corepack pnpm install --frozen-lockfile
 ```
 
 プロジェクト全体（すべてのパッケージ）をビルドするには:
@@ -296,7 +367,7 @@ CLI の React ベースの UI をデバッグするには、React DevTools を�
 
 ```
 npm run clean
-npm install
+corepack pnpm install --frozen-lockfile
 npm run auth
 npm run prerelease:dev
 npm publish --workspaces

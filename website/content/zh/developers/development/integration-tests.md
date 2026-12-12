@@ -128,10 +128,16 @@ npm run lint:fix
 
 ## 持续集成
 
-为确保集成测试始终运行，在 `.github/workflows/e2e.yml` 中定义了一个 GitHub Actions 工作流。该工作流会在针对 `main` 分支的拉取请求（或当拉取请求被添加到合并队列时）自动运行集成测试。
+专用的 [E2E Tests 工作流](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml)（`.github/workflows/e2e.yml`）在推送到 `main` 和 `feat/e2e/**` 时运行（排除仅文档变更和不相关的包路径），按夜间计划（`04:00 UTC`）运行，并通过手动调度（`workflow_dispatch`）运行。它不会在拉取请求或合并队列条目上运行。
 
-该工作流会在不同的沙箱环境中运行测试，以确保 Qwen Code 在每个环境下都经过了测试：
+其 Linux E2E 矩阵（`e2e-test-linux`）涵盖两种沙箱模式：
 
-- `sandbox:none`: 在无沙箱的情况下运行测试。
-- `sandbox:docker`: 在 Docker 容器中运行测试。
-- `sandbox:podman`: 在 Podman 容器中运行测试。
+- `sandbox:none`：在无沙箱的情况下运行测试。
+- `sandbox:docker`：在 Docker 容器中运行测试。
+
+Podman（`sandbox:podman`）不属于 CI 矩阵；本地 Podman 运行请参阅上方的[沙箱矩阵](#沙箱矩阵)部分。除 Linux 沙箱矩阵外，`.github/workflows/e2e.yml` 还运行 macOS E2E（`e2e-test-macos`）和 OpenTUI 交互式 E2E（`e2e-interactive-opentui`），以及额外的夜间和手动调度分支（`isolated-nightly`、`web-shell-browser-regression`，以及在 `sandbox:none` 和 OpenTUI 上的实验性 `agent-loop` 变体）。
+
+对于拉取请求和合并队列条目，集成检查位于[主 CI 工作流](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml)（`.github/workflows/ci.yml`）中：
+
+- **Integration Tests (no-AK, No Sandbox)**：必需检查，在未跳过 CI 时，对非草稿拉取请求和合并队列条目运行无凭据集成测试套件。
+- **Integration Tests (CLI, No Sandbox)**：仅在 `merge_group` 条目上运行 CLI 集成测试套件。

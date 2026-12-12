@@ -94,7 +94,7 @@ export class MyChannel extends ChannelBase {
 
 대부분의 어댑터는 `options`를 변경 없이 전달해야 합니다. 어댑터가 자체 `SessionRouter`를 생성하고 해당 라우터를 `super()`에 전달하는 경우, `ChannelBaseOptions`에서 `registerBridgeEvents: true`를 설정하여 `ChannelBase`가 `toolCall` 및 `sessionDied` 이벤트를 직접 수신할 수 있도록 합니다. 채널 게이트웨이에서 제공하는 라우터의 경우 설정하지 않은 채로 두세요.
 
-어댑터가 셸 명령 또는 BTW 부가 질문 동작을 노출하는 경우, 활성화하기 전에 해당 `bridge.shellCommand` / `bridge.btw` 메서드가 존재하는지 확인하세요. 데몬 관리 워커는 데몬이 일치하는 `session_shell_command` / `session_btw` 기능을 광고하지 않는 한 해당 선택적 메서드를 생략합니다.
+어댑터가 셸 명령 또는 BTW 부가 질문 동작을 노출하는 경우, 활성화하기 전에 해당 `bridge.shellCommand` / `bridge.btw` 메서드가 존재하는지 확인하세요. 데몬 관리 워커는 데몬이 일치하는 `session_shell_command` / `session_btw` 기능을 광고하지 않는 한 해당 선택적 메서드를 생략합니다. 이러한 채널 어댑터 메서드는 기존 JSON 부가 질문 API를 커버합니다. SSE를 사용하는 직접 데몬 클라이언트는 `streamSessionBtw`를 호출하기 전에 `session_btw_stream`을 별도로 확인해야 합니다. 데몬은 등록된 모든 런타임 ACP 세션 브리지가 `generateSessionBtwStream`을 구현하는 경우에만 이를 광고합니다. 기존 `bridge.btw` 어댑터 계약은 스트리밍 지원을 의미하지 않습니다.
 
 ## Envelope
 
@@ -241,3 +241,4 @@ protected override async pushProactive(
 - **플러그인 예시** (`packages/channels/plugin-example/`) — 최소 WebSocket 기반 어댑터, 좋은 시작점
 - **Telegram** (`packages/channels/telegram/`) — 완전한 기능: 이미지, 파일, 포맷팅, 입력 표시기
 - **DingTalk** (`packages/channels/dingtalk/`) — 리치 텍스트 처리를 지원하는 스트림 기반
+- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 인증 웹훅, 비공개/그룹 텍스트 및 스레드 답변. 영속성을 소유하는 애플리케이션을 위해 대기 중인 호스트 수락 및 가드된 전달도 노출합니다. 독립 실행형 및 호스팅 계약에 대한 자세한 내용은 [패키지 가이드](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md)를 참조하세요.

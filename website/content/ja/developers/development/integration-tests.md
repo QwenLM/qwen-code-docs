@@ -128,10 +128,16 @@ npm run lint:fix
 
 ## 継続的インテグレーション
 
-統合テストが常に実行されるように、`.github/workflows/e2e.yml` に GitHub Actions ワークフローが定義されています。このワークフローは、`main` ブランチへのプルリクエスト、またはプルリクエストがマージキューに追加されたときに自動的に統合テストを実行します。
+専用の [E2E Tests workflow](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml)（`.github/workflows/e2e.yml`）は、`main` と `feat/e2e/**` へのプッシュ（ドキュメントのみの変更と関連のないパッケージパスを除く）、毎晩のスケジュール（`04:00 UTC`）、および手動ディスパッチ（`workflow_dispatch`）で実行されます。プルリクエストやマージキューエントリーでは実行されません。
 
-ワークフローは、さまざまなサンドボックス環境でテストを実行し、Qwen Code がそれぞれの環境でテストされるようにします：
+Linux E2E マトリックス（`e2e-test-linux`）は、2 つのサンドボックスモードをカバーしています：
 
 - `sandbox:none`: サンドボックスなしでテストを実行します。
 - `sandbox:docker`: Docker コンテナ内でテストを実行します。
-- `sandbox:podman`: Podman コンテナ内でテストを実行します。
+
+Podman（`sandbox:podman`）は CI マトリックスには含まれていません。ローカルでの Podman 実行については、上記の[サンドボックスマトリックス](#サンドボックスマトリックス)セクションを参照してください。Linux サンドボックスマトリックスに加えて、`.github/workflows/e2e.yml` は macOS E2E（`e2e-test-macos`）と OpenTUI インタラクティブ E2E（`e2e-interactive-opentui`）を実行し、さらに追加の毎晩および手動ディスパッチのレッグ（`isolated-nightly`、`web-shell-browser-regression`、および `sandbox:none` と OpenTUI 上の実験的な `agent-loop` バリアント）も実行されます。
+
+プルリクエストとマージキューエントリーについて、統合チェックは [main CI workflow](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml)（`.github/workflows/ci.yml`）にあります：
+
+- **Integration Tests (no-AK, No Sandbox)**: CI がスキップされていない場合、非ドラフトのプルリクエストとマージキューエントリーでクレデンシャルなし統合スイートを実行する必須チェックです。
+- **Integration Tests (CLI, No Sandbox)**: `merge_group` エントリーでのみ CLI 統合スイートを実行します。
