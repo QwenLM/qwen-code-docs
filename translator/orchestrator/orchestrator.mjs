@@ -1918,10 +1918,8 @@ function syncRestIndex(index, target) {
       .slice(2)
       .map((c) => c.trim())
       .join("|");
-  const operation = (line) =>
-    line.match(/^\|\s*\[`([A-Z]+ \/[^`]+)`\]\([^)]+\)\s*\|/)?.[1];
   const updated = mapOutsideFences(target, (line) => {
-    const name = operation(line);
+    const name = line.match(/^\|\s*\[`([A-Z]+ \/[^`]+)`\]\([^)]+\)\s*\|/)?.[1];
     if (name && /(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(line)) {
       const row = index.rows.get(name);
       if (!row) return null;
@@ -1929,21 +1927,20 @@ function syncRestIndex(index, target) {
     }
     return line;
   });
-  const filled = backfillRestOperations(index.tables, updated);
-  // The introduction counts the contract. A later "operations above" summary
-  // excludes operations still linked only in a supplemental grouped row.
-  let listed = 0;
+  const { filled, grouped } = backfillRestOperations(index.tables, updated);
   return mapOutsideFences(filled, (line) => {
-    if (index.rows.has(operation(line))) listed++;
     if (
       !/OpenAPI|契约|コントラクト|Vertrag|contrat|контракт|contrato|계약/i.test(
         line,
       )
     )
       return line;
+    // Translations can reorder sections. Only the "operations above" summary
+    // excludes entries that are still linked solely in a supplemental group.
+    const summary = /上述|上記の|위의| oben | ci-dessus | выше | acima /.test(line);
     return line.replace(
       /\d+(?=-Operation-Vertrag| (?:个操作|操作|Operationen|opérations|операций|operações)|개 오퍼레이션)/,
-      String(listed || index.rows.size),
+      String(summary ? index.rows.size - grouped : index.rows.size),
     );
   });
 }
@@ -1955,6 +1952,7 @@ function backfillRestOperations(english, target) {
     row.match(/^\|\s*(\[`[A-Z]+ \/[^`]+`\]\()[^)]+\)\s*\|/)?.[1];
   let leading = [];
   let insertAt = -1;
+  let grouped = 0;
   for (const row of english.split("\n")) {
     const link = operation(row);
     if (!link || !/(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(row)) {
@@ -1964,7 +1962,10 @@ function backfillRestOperations(english, target) {
       // An operation already linked in a grouped row counts, but cannot
       // anchor an insertion into a different table.
       const index = lines.findIndex((line) => operation(line) === link);
-      if (index === -1) continue;
+      if (index === -1) {
+        grouped++;
+        continue;
+      }
       lines.splice(index, 0, ...leading);
       insertAt = index + leading.length + 1;
       leading = [];
@@ -1974,7 +1975,7 @@ function backfillRestOperations(english, target) {
       lines.splice(insertAt++, 0, row);
     }
   }
-  return lines.join("\n");
+  return { filled: lines.join("\n"), grouped };
 }
 
 function normalizeRestProtocolReferences() {

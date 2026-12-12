@@ -296,6 +296,8 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
     "| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog) | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog` |";
   const grouped =
     "| 会话 | [`GET /sessions`](./qwen-serve-protocol.md#get-sessions) |";
+  const later =
+    "| [`GET /file`](./qwen-serve-protocol.md#get-file) | `file_read` | `persisted-workspace` | `DaemonClient.readFile` |";
   const en = path.join(root, "en", "developers");
   const zh = path.join(root, "zh", "developers");
   try {
@@ -330,6 +332,12 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
           "/sessions": {
             get: operation("get-sessions", "session_list", "listSessions"),
           },
+          "/file": {
+            get: {
+              ...operation("get-file", "file_read", "readFile"),
+              tags: ["Files"],
+            },
+          },
         },
       }),
     );
@@ -337,7 +345,7 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
     fs.writeFileSync(path.join(zh, protocol), "### `POST /session`\n");
     fs.writeFileSync(
       path.join(zh, reference),
-      `# 索引\n\n## OpenAPI\n\n经过整理的 2 个操作契约\n${create.replace("session_create", "obsolete")}\n\n上述 1 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n`,
+      `# 索引\n\n## OpenAPI\n\n经过整理的 2 个操作契约\n${create.replace("session_create", "obsolete")}\n\n上述 1 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n\n${later}\n`,
     );
 
     for (let i = 0; i < 2; i++) {
@@ -357,7 +365,7 @@ test("quarantine derives REST rows and counts from OpenAPI without duplicating g
       );
       assert.equal(
         fs.readFileSync(path.join(zh, reference), "utf8"),
-        `# 索引\n\n## OpenAPI\n\n经过整理的 3 个操作契约\n${create}\n${fallback}\n\n上述 2 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n`,
+        `# 索引\n\n## OpenAPI\n\n经过整理的 4 个操作契约\n${create}\n${fallback}\n\n上述 3 个操作构成了稳定的 OpenAPI 集成契约。\n${grouped}\n\n${later}\n`,
       );
     }
   } finally {
