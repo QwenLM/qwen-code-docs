@@ -1,9 +1,9 @@
 name: Daily Incremental Translation
 
 # Once a day, runs the orchestrator's incremental pipeline against the
-# upstream qwen-code docs, then (if anything changed) publishes a review
-# branch and an issue with a one-click PR link. Merging that PR triggers
-# deploy-docs.yml.
+# upstream qwen-code docs, then publishes a review PR. On a publishing
+# failure the next main run reuses the quarantined batch while the input
+# content and baseline are unchanged. Merging the PR triggers deploy-docs.yml.
 #
 # Pipeline (translator/orchestrator/orchestrator.mjs):
 #   sync-en    mirror upstream English docs into website/content/en
@@ -35,7 +35,12 @@ on:
   schedule:
     # 20:00 UTC == 04:00 Asia/Shanghai (next day). Adjust as you like.
     - cron: "0 20 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      fresh_start:
+        description: "Skip a failed checkpoint and translate from the latest upstream docs (uses model quota)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -63,6 +68,16 @@ jobs:
     name: Sync, translate & publish review branch
     runs-on: [self-hosted, linux, ARM64, qwen-docs]
     timeout-minutes: 360
+    outputs:
+      failure_stage: >-
+        ${{ steps.preflight.outputs.credentials == 'rejected' && 'credentials' ||
+            steps.preflight.outcome == 'failure' && 'model preflight' ||
+            steps.initial.outcome == 'failure' && 'website before translation' ||
+            steps.restore.outcome == 'failure' && 'checkpoint recovery' ||
+            steps.site.outcome == 'failure' && 'website before publishing' ||
+            steps.publish.outcome == 'failure' && 'PR publication' ||
+            steps.pending.outcome == 'failure' && 'pending branch' ||
+            'translation sync' }}
     env:
       # The Beijing MaaS endpoint can exceed Node's 250 ms per-address limit.
       NODE_OPTIONS: --network-family-autoselection-attempt-timeout=1000
@@ -73,7 +88,7 @@ jobs:
       # before the spend rather than after it (see #196). Before the artifact
       # existed, run 31074093979 lost a complete 1h53m catch-up this way.
       - name: Warn that this run cannot publish a review branch
-        if: github.ref_name != 'main'
+        if: github.ref != 'refs/heads/main'
         run: |
           echo "::warning title=Translations will not be proposed::This run is on '${GITHUB_REF_NAME}', not main, so the review-branch step is skipped. If changes are detected, any translation produced is kept only as the 'translation-output' artifact on this run."
           {
@@ -97,16 +112,21 @@ jobs:
 
       - name: Check for a pending translation review branch
         id: pending
-        if: github.ref_name == 'main'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           pending=false
-          while read -r branch; do
-            [ -n "$branch" ] || continue
-            merged="$(gh pr list --repo "$GITHUB_REPOSITORY" --state merged \
-              --head "$branch" --limit 1 --json number --jq 'length')"
-            if [ "$merged" -gt 0 ]; then
+          orphan=""
+          branches="$(git ls-remote --heads origin 'refs/heads/automation/daily-translation-*')"
+          while read -r sha ref; do
+            [ -n "$ref" ] || continue
+            branch="${ref#refs/heads/}"
+            pr="$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f head="$GITHUB_REPOSITORY_OWNER:$branch" -f base=main -f state=all -f per_page=1 \
+              --jq '.[0] | select(. != null) | [.head.sha, (if .merged_at then "merged" else .state end)] | @tsv')"
+            if [[ "$pr" == "$sha"$'\t'merged ]]; then
               git push origin --delete "$branch"
               # Legacy: runs before the PR is opened automatically announced
               # the branch with an issue instead. No new ones are created, but
@@ -114,12 +134,18 @@ jobs:
               issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
                 --search "${branch} in:title" --limit 1 --json number --jq '.[0].number // empty')"
               [ -z "$issue" ] || gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "The translation PR was merged; closing this review notice."
-            else
+            elif [[ "$pr" == "$sha"$'\t'open ]]; then
               pending=true
               echo "A translation branch is awaiting review: https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1" >> "$GITHUB_STEP_SUMMARY"
+            elif [[ -z "$pr" && "$branch" =~ ^automation/daily-translation-[0-9]+$ && -z "$orphan" ]]; then
+              orphan="$branch"
+              echo "orphan=$branch" >> "$GITHUB_OUTPUT"
+              echo "orphan_sha=$sha" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Resolve the unmerged translation branch $branch before starting another batch."
+              exit 1
             fi
-          done < <(git ls-remote --heads origin 'refs/heads/automation/daily-translation-*' \
-            | awk '{sub("refs/heads/", "", $2); print $2}')
+          done <<< "$branches"
           echo "exists=${pending}" >> "$GITHUB_OUTPUT"
 
       - name: Check installed Node.js
@@ -127,55 +153,78 @@ jobs:
           node --version
           node -e "if (Number(process.versions.node.split('.')[0]) !== 22) process.exit(1)"
 
-      - name: Install qwen CLI
-        if: steps.pending.outputs.exists != 'true'
+      - name: Recover a verified batch after a publishing failure
+        id: restore
+        if: github.ref == 'refs/heads/main' && steps.pending.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORPHAN: ${{ steps.pending.outputs.orphan }}
+          FRESH_START: ${{ inputs.fresh_start }}
         run: |
-          # Install into a run-local prefix: the self-hosted qwen-docs pool has
-          # hosts whose global node_modules is not writable by the runner user,
-          # so a plain `npm i -g` dies with EACCES before any translation work.
-          prefix="$RUNNER_TEMP/qwen-cli"
-          npm i -g --prefix "$prefix" @qwen-code/qwen-code@0.21.1
-          echo "$prefix/bin" >> "$GITHUB_PATH"
+          bash .github/scripts/restore-translation.sh
+          if [[ -n "$ORPHAN" ]] && git diff --cached --quiet; then
+            echo "::error::No matching checkpoint for $ORPHAN. Review that branch before spending more model quota."
+            exit 1
+          fi
 
       - name: Sync EN mirror and detect backlog
         id: detect
         if: steps.pending.outputs.exists != 'true'
+        env:
+          RESTORED: ${{ steps.restore.outputs.source }}
         run: |
           set -o pipefail
-          cd translator/orchestrator
-          node orchestrator.mjs sync-en | tee /tmp/orch-sync-en.log
-          node orchestrator.mjs detect | tee /tmp/orch-detect.log
-          if grep -qE 'copied=[1-9][0-9]*|deleted=[1-9][0-9]*|nav-listed=[1-9][0-9]*' /tmp/orch-sync-en.log \
-            || grep -qE 'backlog [A-Za-z-]+: [1-9][0-9]*' /tmp/orch-detect.log; then
+          if [[ -n "$RESTORED" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            if [ "$GITHUB_REF_NAME" != "main" ]; then
+            exit 0
+          fi
+          cd translator/orchestrator
+          node orchestrator.mjs sync-en | tee "$RUNNER_TEMP/orch-sync-en.log"
+          node orchestrator.mjs detect | tee "$RUNNER_TEMP/orch-detect.log"
+          awk '/^\[orch\] backlog [A-Za-z-]+: [1-9][0-9]*/ { sub(/:$/, "", $3); print $3 }' \
+            "$RUNNER_TEMP/orch-detect.log" > "$RUNNER_TEMP/orch-langs.txt"
+          if [[ -s "$RUNNER_TEMP/orch-langs.txt" ]]; then
+            echo "translate=true" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qE 'copied=[1-9][0-9]*|deleted=[1-9][0-9]*|nav-listed=[1-9][0-9]*' "$RUNNER_TEMP/orch-sync-en.log" \
+            || [[ -s "$RUNNER_TEMP/orch-langs.txt" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
               echo "::warning::Changes detected, but this run is on $GITHUB_REF_NAME (not main) — no PR will be opened. Download the 'translation-output' artifact from this run to keep them."
             fi
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
-          # Only languages with a non-zero backlog. `detect` prints a line
-          # for every language including `backlog xx: 0`; dispatching those
-          # produces no manifest, and advance would then have nothing to do.
-          # `|| true`: grep exits 1 on zero matches, which is the NORMAL case
-          # at steady state (~14 file-translations/day) — without it, every
-          # quiet day dies here under `bash -e` before translate even runs.
-          grep -oE 'backlog [A-Za-z-]+: [1-9][0-9]*' /tmp/orch-detect.log \
-            | awk '{print $2}' | tr -d ':' > /tmp/orch-langs.txt || true
+
+      - name: Check the English mirror and localized indexes before model work
+        id: initial
+        if: steps.detect.outputs.translate == 'true' && github.ref == 'refs/heads/main'
+        working-directory: ./website
+        run: node --test scripts/*.test.js
 
       # Fail fast on a dead credential (#189): one minimal completion request
       # before any real work. A dead key used to cost a full multi-hour run
       # that ended in thousands of per-file errors instead of a 5-second stop.
       - name: Preflight translation credentials
-        if: steps.detect.outputs.changed == 'true'
+        id: preflight
+        if: steps.detect.outputs.translate == 'true'
         working-directory: ./translator/orchestrator
         env:
           OPENAI_API_KEY: ${{ secrets.TRANSLATE_CODING_PLAN_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.TRANSLATE_BASE_URL || 'https://coding.dashscope.aliyuncs.com/v1' }}
         run: node orchestrator.mjs preflight
 
+      - name: Install qwen CLI
+        if: steps.detect.outputs.translate == 'true'
+        run: |
+          # The runner user cannot write every host's global npm prefix.
+          prefix="$RUNNER_TEMP/qwen-cli"
+          npm i -g --prefix "$prefix" @qwen-code/qwen-code@0.21.1
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+
       - name: Translate languages in parallel, then advance baseline
-        if: steps.detect.outputs.changed == 'true'
+        id: dispatch
+        if: steps.detect.outputs.translate == 'true'
         run: |
           cd translator/orchestrator
           pids=""
@@ -185,16 +234,16 @@ jobs:
             # tee to a per-language file as well as the step log: the
             # batch-loss check below tallies verify's counts, and scraping
             # them back out of the live step log is not possible from here.
-            } 2>&1 | sed -u "s/^/${lang} | /" | tee "/tmp/orch-out-${lang}.log" &
+            } 2>&1 | sed -u "s/^/${lang} | /" | tee "$RUNNER_TEMP/orch-out-${lang}.log" &
             pids="$pids $!"
-          done < /tmp/orch-langs.txt
+          done < "$RUNNER_TEMP/orch-langs.txt"
           for pid in $pids; do wait "$pid"; done
           # advance is a cheap read-modify-write on the shared baseline
           # (last-sync.json); keep it serial so parallel languages cannot
           # clobber each other's records.
           while read -r lang; do
             node orchestrator.mjs advance --lang "$lang"
-          done < /tmp/orch-langs.txt
+          done < "$RUNNER_TEMP/orch-langs.txt"
         env:
           TRANSLATE_DAILY_LIMIT: ${{ vars.TRANSLATE_DAILY_LIMIT }}
           # Scoped to this step: only the agent talks to the model.
@@ -204,8 +253,8 @@ jobs:
       # A run can stay green while some agent sessions lose their whole batch;
       # compare dispatch logs with verify totals so those losses are visible.
       - name: Warn if an unusual share of the batch was lost
-        if: always() && steps.detect.outputs.changed == 'true'
-        run: node translator/orchestrator/orchestrator.mjs report-batch --log-dir /tmp
+        if: always() && (steps.dispatch.outcome == 'success' || steps.dispatch.outcome == 'failure')
+        run: node translator/orchestrator/orchestrator.mjs report-batch --log-dir "$RUNNER_TEMP"
 
       # advance wrote per-language .failed.txt quarantine lists. Broken files
       # are resolved against HEAD so the commit below does not stage a
@@ -231,6 +280,31 @@ jobs:
         if: steps.detect.outputs.changed == 'true'
         run: node translator/orchestrator/orchestrator.mjs quarantine
 
+      # Keep the staged diff, including deletions, separate from partial output.
+      # A retry applies the patch to the same inputs and runs the site gate again.
+      - name: Prepare publication checkpoint
+        id: prepare
+        if: steps.detect.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          git add -- website/content website/last-sync.json
+          if git diff --cached --quiet; then
+            echo "::warning::No verified changes to publish."
+          else
+            git diff --cached --binary --no-renames -- website/content website/last-sync.json > "$RUNNER_TEMP/translation.patch"
+            echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save verified batch for publication retries
+        if: steps.prepare.outputs.publish == 'true' && !steps.restore.outputs.source
+        uses: actions/upload-artifact@v7
+        with:
+          name: translation-checkpoint
+          path: ${{ runner.temp }}/translation.patch
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
+
       # Runs after the sync/translate cycle, so the age reported here
       # reflects this run's outcome. Catches the failure mode a
       # failure()-gated alert cannot: the job goes green but the baseline
@@ -255,7 +329,8 @@ jobs:
       # already been published. Gate publication so generated PRs start green;
       # failures still preserve translation-output and trigger report-failure.
       - name: Verify website before publishing
-        if: steps.detect.outputs.changed == 'true' && github.ref_name == 'main'
+        id: site
+        if: steps.prepare.outputs.publish == 'true'
         working-directory: ./website
         run: |
           npm ci --no-audit --no-fund
@@ -281,57 +356,55 @@ jobs:
       # the branch is already pushed, so no translation is lost, and the
       # scheduled failure is reported as an issue by the job below.
       - name: Publish translation PR
-        if: steps.detect.outputs.changed == 'true' && github.ref_name == 'main'
+        id: publish
+        if: steps.prepare.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.TRANSLATION_BOT_PAT }}
+          ORPHAN: ${{ steps.pending.outputs.orphan }}
+          ORPHAN_SHA: ${{ steps.pending.outputs.orphan_sha }}
+          VERIFIED_TREE: ${{ steps.prepare.outputs.tree }}
+          RESTORED: ${{ steps.restore.outputs.source }}
         run: |
-          # An unset secret expands to an empty string, and every gh call
-          # below would then fail as an unattributable 401.
-          if [ -z "${GH_TOKEN}" ]; then
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
             echo "::error::secret TRANSLATION_BOT_PAT is empty or not set; cannot open the translation PR"
             exit 1
           fi
-          git config user.name "qwen-docs-bot"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Quarantine safety net: the dedicated step above already resolved
-          # verify-failed files; repeat it so staging `website/content`
-          # wholesale can never pick one up. Every branch of the command is
-          # idempotent, so this second pass is a no-op unless the first was
-          # somehow skipped.
-          node translator/orchestrator/orchestrator.mjs quarantine
-          shopt -s nullglob
-          rm -f website/orchestrator-manifest-*.failed.txt
-          git add website/content website/last-sync.json
-          if git diff --cached --quiet; then
-            echo "::warning::nothing verified to commit this run — check the agent logs above"
+          # Only publish the content that passed the website checks.
+          test "$(git write-tree)" = "$VERIFIED_TREE"
+          git diff --exit-code --quiet -- website/content website/last-sync.json
+          if [[ -n "$ORPHAN" ]]; then
+            branch="$ORPHAN"
+            git fetch --no-tags origin "refs/heads/$branch"
+            # Main may have gained the fix that made this replay pass. Compare
+            # content against the verified index and other paths against the fork point.
+            if [[ "$(git rev-parse FETCH_HEAD)" != "$ORPHAN_SHA" ]] ||
+              ! git diff --cached --quiet FETCH_HEAD -- website/content website/last-sync.json ||
+              ! git diff --quiet HEAD...FETCH_HEAD -- . ':(exclude)website/content' ':(exclude)website/last-sync.json'; then
+              echo "::error::The unpublished branch $branch differs from the verified checkpoint. Manual review required."
+              exit 1
+            fi
           else
-            # No `[skip ci]`. It dates from when this job pushed straight to
-            # main and had to stop deploy-docs.yml running twice. Since #201
-            # the work goes to a branch and then a PR, and nothing watches a
-            # push to `automation/*` -- but GitHub honours the marker on
-            # `pull_request` events too, so it silently suppressed every check
-            # on the generated PR, the structural gate (#271) included. PR
-            # #272 opened with no checks at all because of this line.
-            #
-            # The merge commit carries no marker, so deploy-docs.yml still
-            # runs when the PR lands.
+            git config user.name "qwen-docs-bot"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "docs(i18n): daily incremental translation sync"
             branch="automation/daily-translation-${GITHUB_RUN_ID}"
             git push origin "HEAD:${branch}"
-            run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            # printf rather than a multi-line literal: an unindented
-            # continuation line would terminate the YAML block scalar.
-            body="$(printf '%s\n' \
-              "Verified daily translation batch from scheduled run ${run_url}." \
-              "" \
-              "Review and merge to publish: the \`main\` push triggers \`deploy-docs.yml\`, which rebuilds and deploys the site. Later scheduled runs pause while this PR is open, so merging it also unblocks the next one." \
-              "" \
-              "Files whose structure could not be verified were restored from \`HEAD\` and are not included here; the run log lists them.")"
-            gh pr create --repo "$GITHUB_REPOSITORY" \
-              --base main --head "${branch}" \
-              --title "docs(i18n): daily translation sync (run ${GITHUB_RUN_ID})" \
-              --body "${body}"
           fi
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body="$(printf '%s\n' \
+            "Verified daily translation batch from ${run_url}." \
+            "" \
+            "Review and merge to publish. Later scheduled runs pause while this PR is open." \
+            "" \
+            "Files that failed verification remain in the translation backlog.")"
+          if [[ -n "$RESTORED" ]]; then
+            body="$body"$'\n\n'"Reused the verified batch from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/$RESTORED."
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" \
+            --base main --head "$branch" \
+            --title "docs(i18n): daily translation sync (run ${GITHUB_RUN_ID})" \
+            --body "$body"
 
       # Reporting runs only after the durable review-branch attempt. It also runs on
       # quiet days, producing a comparable zero-work record.
@@ -376,7 +449,7 @@ jobs:
       # This also covers `main`, but only on failure: a green run on main
       # pushed a review branch, so there is nothing to preserve locally.
       - name: Upload translations that cannot be committed
-        if: always() && steps.detect.outputs.changed == 'true' && (github.ref_name != 'main' || failure())
+        if: always() && steps.detect.outputs.changed == 'true' && (github.ref != 'refs/heads/main' || failure())
         uses: actions/upload-artifact@v7
         with:
           name: translation-output
@@ -407,11 +480,23 @@ jobs:
       - name: File or update tracking issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE: ${{ needs.translate.outputs.failure_stage }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           TITLE="Daily translation sync is failing"
-          BODY="Scheduled run failed: ${RUN_URL} (commit \`${GITHUB_SHA}\`)"
+          BODY="Scheduled run failed during ${STAGE:-translation sync}: ${RUN_URL} (commit \`${GITHUB_SHA}\`)"
+          case "$STAGE" in
+            credentials)
+              BODY="$BODY"$'\n\n'"The model rejected the credential or it was missing. Check TRANSLATE_CODING_PLAN_API_KEY and TRANSLATE_BASE_URL in [Actions settings](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions) before retrying."
+              ;;
+            "website before publishing"|"PR publication")
+              BODY="$BODY"$'\n\n'"The verified batch is checkpointed. Fix the failure and run the workflow on main again. Unchanged content and baseline allow reuse without another translation pass."
+              if [[ "$STAGE" == "website before publishing" ]]; then
+                BODY="$BODY If the batch itself is broken, dispatch on main with fresh_start enabled to translate again using model quota."
+              fi
+              ;;
+          esac
           # Collapse a run of consecutive failures onto one open issue: a week
           # of breakage becomes one issue with seven comments, not seven
           # issues. Closing the issue after a fix re-arms the alert.

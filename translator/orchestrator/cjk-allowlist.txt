@@ -14,15 +14,28 @@ QQ机器人
 钉钉
 飞书
 企业微信
+企业微信自建应用
+微信ClawBot
 智能机器人
 
 # channel-setup UI labels quoted from the Chinese product interface
 机器人协议
+机器人协议 → Stream 模式
+添加应用能力 → 机器人
 添加应用能力
 权限管理
 事件与回调
 使用长连接接收事件
 接收消息
+
+# Web Shell labels quoted by the English adapter guide
+工作区
+工作区级
+工作空间
+新建会话
+最近
+无工作区会话
+任务
 
 # Chinese character variants discussed as subject matter in
 # users/features/language.md

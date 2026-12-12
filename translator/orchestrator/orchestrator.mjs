@@ -395,8 +395,7 @@ function linkImagesOutsideDocs(text, rel) {
   );
 }
 
-// Excluded pages (design docs, plans, ...) are never mirrored, so a link to one
-// 404s on the site: point it at the page upstream instead.
+// Package guides and excluded pages (design docs, plans, ...) have no site route.
 function linkExcludedPages(text, rel) {
   const blob = `${OPTS.repo.replace(/\.git$/, "")}/blob/${OPTS.branch}`;
   return mapOutsideFences(text, (line) =>
@@ -404,7 +403,14 @@ function linkExcludedPages(text, rel) {
       /((?<!!)\[[^\]]*\]\()(\.[^)\s#]*)(#[^)\s]*)?/g,
       (m, open, target, anchor = "") => {
         const docsRel = path.posix.join(path.posix.dirname(rel), target);
-        if (docsRel.startsWith("../") || !isExcluded(docsRel)) return m;
+        if (docsRel.startsWith("../")) {
+          const file = path.posix.join(OPTS.docsPath, docsRel);
+          if (file.startsWith("../") || !/\.mdx?$/.test(file)) return m;
+          return fs.existsSync(path.join(OPTS.tempDir, file))
+            ? `${open}${blob}/${file}${anchor}`
+            : m;
+        }
+        if (!isExcluded(docsRel)) return m;
         return `${open}${blob}/${OPTS.docsPath}/${docsRel}${anchor}`;
       }
     )
@@ -579,6 +585,9 @@ async function cmdSyncEn() {
     delete base.files[f];
   }
   if (deleted > 0) saveBaseline(base, commit);
+  // The model may not get to a large index for several days. The preflight
+  // website checks need the current contract as soon as the assets change.
+  copied += normalizeRestProtocolReferences();
   // After deletions, so an entry is never added for a page about to vanish.
   const listed = await listNewPagesInNav(path.join(OPTS.tempDir, OPTS.docsPath));
   console.log(
@@ -1175,6 +1184,23 @@ async function translateOnce(lang, chunk, slice, suffix) {
         request,
         attempt === 1 ? suffix : `${suffix}-retry${attempt - 1}`
       ));
+      // Use the existing retry budget for a repair while the file is in
+      // context. A slice cannot fix text elsewhere in the target.
+      if (
+        status === 0 &&
+        !slice &&
+        attempt < TRANSLATE_ATTEMPTS &&
+        !HAN_NATIVE_LANGS.has(lang)
+      ) {
+        const [doc] = request.documents;
+        const target = path.join(OPTS.contentDir, lang, doc.path);
+        const leaks = cjkContamination(fs.readFileSync(target, "utf8"), doc.source);
+        if (leaks.length) {
+          status = 1;
+          const lines = leaks.map((hit) => hit.line).join(", ");
+          retryFeedback = `Translate the remaining CJK prose or punctuation on target lines ${lines}. Preserve code and quoted UI labels.`;
+        }
+      }
       console.log(
         `[orch] ${lang}: agent exit=${status}` +
           (slice ? ` (slice ${slice.index}/${slice.total})` : "") +
@@ -1853,15 +1879,80 @@ function closerToSource(en, current, head, newBad) {
   );
 }
 
-// sync-en mirrors OpenAPI to every locale immediately, but the reference
-// may wait several runs for a translation slot. Only copy identifier-only
-// rows into a table we can locate by a shared operation.
+// The contract supplies the technical cells. Use its tags to keep each
+// operation in its own table even when the localized headings differ.
+function restIndex(spec) {
+  const rows = new Map();
+  const groups = new Map();
+  for (const [route, item] of Object.entries(spec.paths)) {
+    for (const [method, op] of Object.entries(item)) {
+      if (!/^(get|post|put|patch|delete|options|head|trace)$/.test(method))
+        continue;
+      const name =
+        method.toUpperCase() + " " + route.replace(/\{([^}]+)\}/g, ":$1");
+      const anchor = new URL(op.externalDocs.url).hash;
+      const tag = op.tags[0];
+      const cells = [
+        "[`" + name + "`](./qwen-serve-protocol.md" + anchor + ")",
+        ...["x-qwen-capability", "x-qwen-scope", "x-qwen-sdk-method"].map(
+          (key) => (op[key] == null ? "—" : "`" + op[key] + "`"),
+        ),
+      ];
+      const row = "| " + cells.join(" | ") + " |";
+      rows.set(name, row);
+      if (!groups.has(tag)) groups.set(tag, []);
+      groups.get(tag).push(row);
+    }
+  }
+  return {
+    rows,
+    tables: [...groups.values()].map((group) => group.join("\n")).join("\n\n"),
+  };
+}
+
+function syncRestIndex(index, target) {
+  // Keep translated prose, table spacing and working English fallbacks.
+  const cells = (s) =>
+    s
+      .split("|")
+      .slice(2)
+      .map((c) => c.trim())
+      .join("|");
+  const updated = mapOutsideFences(target, (line) => {
+    const name = line.match(/^\|\s*\[`([A-Z]+ \/[^`]+)`\]\([^)]+\)\s*\|/)?.[1];
+    if (name && /(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(line)) {
+      const row = index.rows.get(name);
+      if (!row) return null;
+      return cells(line) === cells(row) ? line : row;
+    }
+    return line;
+  });
+  const { filled, grouped } = backfillRestOperations(index.tables, updated);
+  return mapOutsideFences(filled, (line) => {
+    if (
+      !/OpenAPI|契约|コントラクト|Vertrag|contrat|контракт|contrato|계약/i.test(
+        line,
+      )
+    )
+      return line;
+    // Translations can reorder sections. Only the "operations above" summary
+    // excludes entries that are still linked solely in a supplemental group.
+    const summary = /上述|上記の|위의| oben | ci-dessus | выше | acima /.test(line);
+    return line.replace(
+      /\d+(?=-Operation-Vertrag| (?:个操作|操作|Operationen|opérations|операций|operações)|개 오퍼레이션)/,
+      String(summary ? index.rows.size - grouped : index.rows.size),
+    );
+  });
+}
+
+// Only insert rows into a table we can locate by a shared operation.
 function backfillRestOperations(english, target) {
   const lines = target.split("\n");
   const operation = (row) =>
     row.match(/^\|\s*(\[`[A-Z]+ \/[^`]+`\]\()[^)]+\)\s*\|/)?.[1];
   let leading = [];
   let insertAt = -1;
+  let grouped = 0;
   for (const row of english.split("\n")) {
     const link = operation(row);
     if (!link || !/(\|\s*(?:`[\w.:-]+`|—)\s*){3}\|\s*$/.test(row)) {
@@ -1871,7 +1962,10 @@ function backfillRestOperations(english, target) {
       // An operation already linked in a grouped row counts, but cannot
       // anchor an insertion into a different table.
       const index = lines.findIndex((line) => operation(line) === link);
-      if (index === -1) continue;
+      if (index === -1) {
+        grouped++;
+        continue;
+      }
       lines.splice(index, 0, ...leading);
       insertAt = index + leading.length + 1;
       leading = [];
@@ -1881,21 +1975,32 @@ function backfillRestOperations(english, target) {
       lines.splice(insertAt++, 0, row);
     }
   }
-  return lines.join("\n");
+  return { filled: lines.join("\n"), grouped };
 }
 
 function normalizeRestProtocolReferences() {
   const rel = "developers/daemon-rest-api-reference.md";
-  const source = path.join(OPTS.contentDir, "en", rel);
-  const english = fs.existsSync(source) ? fs.readFileSync(source, "utf8") : "";
+  const source = path.join(
+    OPTS.contentDir,
+    "en",
+    "developers/daemon-rest-api.openapi.json",
+  );
+  const index = fs.existsSync(source)
+    ? restIndex(JSON.parse(fs.readFileSync(source, "utf8")))
+    : null;
+  let changed = 0;
   for (const lang of OPTS.langs) {
     const reference = path.join(OPTS.contentDir, lang, rel);
     if (!fs.existsSync(reference)) continue;
     const current = fs.readFileSync(reference, "utf8");
-    const indexed = backfillRestOperations(english, current);
+    const indexed = index ? syncRestIndex(index, current) : current;
     const normalized = normalizeRestProtocolLinks(indexed, lang, rel);
-    if (normalized !== current) fs.writeFileSync(reference, normalized);
+    if (normalized !== current) {
+      fs.writeFileSync(reference, normalized);
+      changed++;
+    }
   }
+  return changed;
 }
 
 function cmdQuarantine() {
@@ -2152,15 +2257,19 @@ const PREFLIGHT_ATTEMPTS = 5;
 // backoff; nothing in CI or the workflow sets it.
 const PREFLIGHT_BACKOFF_MS = Number(process.env.PREFLIGHT_BACKOFF_MS) || 15_000;
 
+function rejectCredentials(message) {
+  if (process.env.GITHUB_OUTPUT)
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, "credentials=rejected\n");
+  console.log(`::error::preflight: ${message}`);
+  process.exit(1);
+}
+
 async function cmdPreflight() {
   const base = (
     process.env.OPENAI_BASE_URL || "https://coding.dashscope.aliyuncs.com/v1"
   ).replace(/\/+$/, "");
   const key = process.env.OPENAI_API_KEY;
-  if (!key) {
-    console.log("::error::preflight: OPENAI_API_KEY is not set.");
-    process.exit(1);
-  }
+  if (!key) rejectCredentials("OPENAI_API_KEY is not set.");
   const model = OPTS.model || process.env.QWEN_MODEL || "qwen3.7-plus";
   // Five attempts over ~3.5 minutes, not three over three seconds.
   //
@@ -2187,6 +2296,11 @@ async function cmdPreflight() {
         signal: AbortSignal.timeout(30000),
       });
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          rejectCredentials(
+            `HTTP ${res.status}: check the translation API key, model access and endpoint.`
+          );
+        }
         const text = await res.text().catch(() => "");
         const message = `HTTP ${res.status} from ${base}: ${text.slice(0, 300)}`;
         if (res.status !== 429 && res.status < 500) {

@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 const orchestrator = path.resolve(__dirname, "../orchestrator/orchestrator.mjs");
 
-test("translation agent has no general tools and cannot write undeclared paths", () => {
+test("translation agent has no general tools and cannot write undeclared paths", async (t) => {
   const root = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "qwen-isolation-test-"))
   );
@@ -50,7 +50,7 @@ test("translation agent has no general tools and cannot write undeclared paths",
       path.resolve(__dirname, "../orchestrator/prompts/translate.md"),
       path.join(path.dirname(copiedOrchestrator), "prompts", "translate.md")
     );
-    for (const name of ["glossary.zh.md", "STYLE.md"])
+    for (const name of ["glossary.zh.md", "glossary.de.md", "STYLE.md"])
       fs.copyFileSync(
         path.resolve(__dirname, "../orchestrator", name),
         path.join(path.dirname(copiedOrchestrator), name)
@@ -76,7 +76,9 @@ const systemPrompt = args[args.indexOf("--system-prompt") + 1];
 if (!prompt.includes("# Guide") || !prompt.includes("pairwise non-overlapping") || !systemPrompt.includes("exactly one structured_output") || prompt.includes("sentinel-secret")) process.exit(22);
 if (process.cwd().includes(${JSON.stringify(project)}) || process.env.HOME === ${JSON.stringify(process.env.HOME)}) process.exit(23);
 const path = process.env.FAKE_ESCAPE === "1" ? "../../outside.md" : "guide.md";
-let old = "旧内容。";
+const cjkLog = process.env.FAKE_CJK_LOG;
+if (cjkLog) fs.appendFileSync(cjkLog, JSON.stringify(prompt) + "\\n");
+let old = cjkLog ? "Alt." : "旧内容。";
 if (process.env.FAKE_RETRY === "1") {
   if (!fs.existsSync(process.env.FAKE_ATTEMPT_FILE)) {
     fs.writeFileSync(process.env.FAKE_ATTEMPT_FILE, "1");
@@ -85,17 +87,18 @@ if (process.env.FAKE_RETRY === "1") {
     process.exit(24);
   }
 }
-const payload = { translations: [{ path, replacements: [{ old, new: "新内容。" }] }] };
+const text = cjkLog ? "Alt. 中文" : "新内容。";
+const payload = { translations: [{ path, replacements: [{ old, new: text }] }] };
 process.stdout.write(JSON.stringify([{ type: "result", is_error: false, structured_result: payload }]));
 `
     );
     fs.chmodSync(fakeQwen, 0o755);
 
-    const args = [
+    const command = (step: string, lang: string) => [
       copiedOrchestrator,
-      "translate",
+      step,
       "--lang",
-      "zh",
+      lang,
       "--limit",
       "1",
       "--repo",
@@ -116,6 +119,7 @@ process.stdout.write(JSON.stringify([{ type: "result", is_error: false, structur
       PATH: `${fakeBin}${path.delimiter}${process.env.PATH}`,
       OPENAI_API_KEY: "sentinel-secret",
     };
+    const args = command("translate", "zh");
     const success = spawnSync(process.execPath, args, { encoding: "utf8", env });
     assert.equal(success.status, 0, success.stdout || success.stderr);
     assert.equal(fs.readFileSync(target, "utf8"), "# 指南\n新内容。\n");
@@ -144,12 +148,34 @@ process.stdout.write(JSON.stringify([{ type: "result", is_error: false, structur
 
     const advance = spawnSync(
       process.execPath,
-      [copiedOrchestrator, "advance", ...args.slice(2)],
+      command("advance", "zh"),
       { encoding: "utf8", env }
     );
     assert.equal(advance.status, 0, advance.stdout || advance.stderr);
     assert.match(advance.stdout, /advanced 0\/1/);
     assert.equal(fs.existsSync(baseline), false);
+
+    await t.test("persistent CJK gets one line-specific retry and stays in the backlog", () => {
+      const log = path.join(root, "prompts.jsonl");
+      fs.mkdirSync(path.join(contentDir, "de"));
+      fs.writeFileSync(path.join(contentDir, "de", "guide.md"), "# Anleitung\nAlt.\n");
+      const translate = spawnSync(process.execPath, command("translate", "de"), {
+        encoding: "utf8",
+        env: { ...env, FAKE_CJK_LOG: log },
+      });
+      assert.equal(translate.status, 0, translate.stdout || translate.stderr);
+      const prompts = fs.readFileSync(log, "utf8").trim().split("\n");
+      assert.equal(prompts.length, 2);
+      assert.doesNotMatch(prompts[0], /target lines 2\b/);
+      assert.match(prompts[1], /target lines 2\b/);
+
+      const result = execFileSync(process.execPath, command("advance", "de"), {
+        encoding: "utf8",
+        env,
+      });
+      assert.match(result, /SKIP de guide\.md.*source-language contamination.*L2/);
+      assert.equal(fs.existsSync(baseline), false);
+    });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
