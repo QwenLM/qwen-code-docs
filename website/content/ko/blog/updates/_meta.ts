@@ -1,5 +1,6 @@
 export default {
   index: { display: 'hidden' },
+  'weekly-update-2026-12-10': '12-10 제품 업데이트',
   'weekly-update-2026-12-03': '12-03 제품 업데이트',
   'weekly-update-2026-11-26': '11-26 제품 업데이트',
   'weekly-update-2026-11-19': '11-19 제품 업데이트',

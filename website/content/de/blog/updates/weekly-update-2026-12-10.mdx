@@ -1,0 +1,169 @@
+---
+title: "Qwen Code Wochenbericht: Geplante Aufgaben an mehrere Channels, PR-Status auf einen Blick, Erweiterungsversionen pro Workspace"
+date: "2026-12-10"
+description: "Diese Ausgabe deckt v0.29.4 bis v0.29.8 ab. Eine geplante Aufgabe sendet dieselbe Antwort an bis zu 16 Channels. Das PR-Badge in der Web Shell zeigt laufende und fehlgeschlagene Checks, Merge-Konflikte, offene Review-Diskussionen und die Merge-Freigabe. Erweiterungen nutzen pro Workspace eine eigene Version. Tool Mode bekommt ein JavaScript-REPL."
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i3/O1CN018I672UqDmDL2jBZY_!!6000000001374-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code Wochenbericht: Geplante Aufgaben an mehrere Channels, PR-Status auf einen Blick, Erweiterungsversionen pro Workspace"
+  date="2026-12-10"
+  author="Qwen Team"
+/>
+
+Diese Ausgabe umfasst fünf stabile Releases von Qwen Code, von v0.29.4 bis v0.29.8.
+
+**Ein Report geht an mehrere Channels.** Eine geplante Aufgabe, die immer in derselben Session läuft, wählt bis zu 16 Channels als Empfänger. Ein Lauf sendet dieselbe finale Antwort an alle Channels. Qwen Code protokolliert das Senden für jeden Channel einzeln.
+
+**PR-Status auf einen Blick.** Das Badge einer Session mit verknüpftem PR zeigt in der Web Shell, ob Checks laufen oder fehlschlagen, ob Merge-Konflikte bestehen, wie das Review ausgefallen ist und ob neue Kommentare da sind. Vor dem Merge siehst du dort auch die Zahl offener Review-Diskussionen und die Merge-Freigabe von GitHub. Die Sidebar ersetzt den Blick auf einzelne PRs in GitHub.
+
+**Dieselbe Erweiterung, pro Workspace eine andere Version.** Du testest eine neue Erweiterungsversion in einem Projekt, während die anderen Projekte bei der alten Version bleiben. Die Projekte beeinflussen sich dabei nicht.
+
+## ✨ Neue Features
+
+### Eine geplante Aufgabe sendet denselben Report an bis zu 16 Channels
+
+Wähle in der Web Shell die Empfänger-Channels für eine geplante Aufgabe, die immer in derselben Session läuft. Ein Lauf sendet dieselbe finale Antwort an bis zu 16 Channels.
+
+Nach dem Lauf siehst du das Sendegergebnis für jeden Channel einzeln. Die anderen Channels erhalten den Report auch dann, wenn das Senden an einen Channel fehlschlägt.
+
+Beim Bearbeiten des Aufgaben-Prompts bleiben die gewählten Channels erhalten. Eine geleerte Empfängerliste schaltet das Senden ab.
+
+Was du damit machen kannst:
+
+- Einen Tagesreport an zwei Teams schicken: eine Aufgabe, beide Teams erhalten denselben Inhalt
+- Bei einem fehlgeschlagenen Gruppen-Webhook findest du über die Ergebnisse pro Channel die betroffene Gruppe; alle anderen Gruppen erhalten den Report weiter
+- Mehrere geplante Aufgaben für denselben Report zu einer zusammenlegen — der Agent läuft seltener
+
+Siehe PR [#18855](https://github.com/QwenLM/qwen-code/pull/18855)
+
+![Eine geplante Aufgabe mit mehreren Empfänger-Channels sendet einen Lauf an alle Channels](https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png)
+
+### Checks, Konflikte und Review-Fortschritt direkt im PR-Badge
+
+**Checks, Konflikte und Review-Hinweise im Badge.** Das Badge einer Session, die mit einem GitHub-PR verknüpft ist, zeigt die Zahl fehlgeschlagener Checks, Merge-Konflikte, das Review-Ergebnis sowie Hinweise auf neue Kommentare und neue Commits im PR. Fährt du mit der Maus darüber, siehst du die Namen der fehlgeschlagenen Checks. Siehe PR [#18887](https://github.com/QwenLM/qwen-code/pull/18887)
+
+**„CI running“ zeigt laufende Checks.** Auch nach einem bestandenen Review siehst du, dass die Checks noch laufen. So entscheidest du, ob du weiter wartest oder einen Fehler angehst. Siehe PR [#19503](https://github.com/QwenLM/qwen-code/pull/19503)
+
+**Offene Diskussionen und Merge-Status vor dem Merge.** Das Badge zeigt jetzt die Zahl offener Review-Diskussionen, die Merge-Freigabe von GitHub und eine Kennzeichnung für Draft-PRs. Ist der Merge möglich, schrumpft das Badge in der Sidebar auf ein grünes Häkchen. Siehe PR [#19564](https://github.com/QwenLM/qwen-code/pull/19564)
+
+Was du damit machen kannst:
+
+- Nach einem frischen Commit zeigt dir ein Blick in die Sidebar, ob Checks fehlgeschlagen sind oder neue Konflikte aufgetaucht sind — du entscheidest, ob du jetzt nachbesserst oder weiterschreibst
+- Vor dem Merge prüfst du, dass keine Review-Diskussion mehr offen ist und GitHub den Merge erlaubt, dann klickst du auf Merge
+- Bei mehreren PRs gleichzeitig entscheiden die Hinweise auf neue Kommentare und Commits, welchem PR du zuerst antwortest
+
+![Das PR-Badge zeigt Check-Status, Merge-Konflikte und Review-Fortschritt](https://img.alicdn.com/imgextra/i2/O1CN01NoFWutecanI3OTaP_!!6000000002518-2-tps-1672-941.png)
+
+### Dieselbe Erweiterung pro Workspace in eigener Version
+
+Eine Erweiterung kann jetzt in verschiedenen Workspaces verschiedene Versionen nutzen. Ein Upgrade in einem Projekt lässt die Versionen der anderen Projekte unangetastet; jedes Projekt wählt seine Version selbst.
+
+Für einen Versionswechsel installierst du die Zielversion im passenden Workspace. Die Dateien der alten Version bleiben lokal erhalten — bei Problemen installierst du sie direkt zurück.
+
+Was du damit machen kannst:
+
+- Eine neue Erweiterungsversion zuerst in einem Projekt testen, während die anderen Projekte die alte Version weiter nutzen
+- Macht die neue Version Probleme, installierst du im betroffenen Workspace die alte Version zurück — die Dateien liegen noch lokal, ein erneuter Download entfällt
+- Nach dem Upgrade aller Projekte räumst du mit `extensions prune` alte Versionen auf, die kein Projekt mehr nutzt
+
+Siehe PR [#18526](https://github.com/QwenLM/qwen-code/pull/18526)
+
+![Dieselbe Erweiterung läuft in verschiedenen Workspaces in unterschiedlichen Versionen](https://img.alicdn.com/imgextra/i4/O1CN010jIxxvvEs4I4g2Cm_!!6000000003749-2-tps-2304-1296.png)
+
+### Web Shell: Eingabe und Senden werden flüssiger
+
+**@ verweist auf frühere Sessions.** Tippst du in der Web Shell @, verweist du auf frühere Sessions. Am Handy bekommt das Eingabefeld einen @-Button: Ein Tipp öffnet das Verweis-Menü, dort wählst du eine Datei oder eine Session. Siehe PR [#18939](https://github.com/QwenLM/qwen-code/pull/18939), [#19028](https://github.com/QwenLM/qwen-code/pull/19028)
+
+**Vorschläge für Folgefragen als klickbare Liste.** Nach der Antwort erscheinen die Vorschläge als kompakte Liste unter der neuesten Antwort. Ein Klick sendet nur diesen einen Vorschlag; Entwurf und Anhänge im Eingabefeld bleiben erhalten. Standardmäßig zeigt das Eingabefeld nur einen Hinweis zum Weiterschreiben. Setze `ui.followupSuggestionCount` in den Einstellungen auf 2 oder 3, dann erscheint die Liste mit höchstens 3 Vorschlägen. Siehe PR [#19422](https://github.com/QwenLM/qwen-code/pull/19422), [#18856](https://github.com/QwenLM/qwen-code/pull/18856)
+
+**!Befehle im Eingabefeld direkt ausführen.** In einer verwalteten Web Shell-Session mit aktivierter Terminal-Funktion führst du mit `!pwd` oder `!git status` einen Befehl direkt in der Laufzeitumgebung dieser Session aus. Das Ergebnis erscheint im Chat, eine Modellantwort bleibt dabei aus. Die Funktion ist standardmäßig aus: Starte den Dienst mit `qwen serve --enable-session-shell`, um sie einzuschalten. Siehe PR [#19560](https://github.com/QwenLM/qwen-code/pull/19560)
+
+**Eingefügte Bilder laden sofort hoch.** Ein eingefügtes Bild zeigt sofort Vorschau und Upload-Fortschritt. Der Senden-Button wird aktiv, sobald alle Bilder hochgeladen sind. Große Bilder laden schon hoch, während du tippst — beim Klick auf „Senden“ ist alles bereit. Siehe PR [#19077](https://github.com/QwenLM/qwen-code/pull/19077)
+
+**Spracheingabe auch bei eingeklapptem Eingabefeld am Handy.** Das eingeklappte Eingabefeld bekommt Diktat und Echtzeit-Sprachsteuerung. Du diktierst deinen Prompt, ohne vorher die Tastatur aufzuklappen. Siehe PR [#19650](https://github.com/QwenLM/qwen-code/pull/19650)
+
+![Verbesserte Eingabe und Senden in der Web Shell: @-Verweise, Vorschlagsliste für Folgefragen und sofortiger Bild-Upload](https://img.alicdn.com/imgextra/i1/O1CN01asHZxQqUnEI7mt7k_!!6000000006841-2-tps-3836-2160.png)
+
+## 📊 Weitere neue Features
+
+**Der Agent verarbeitet Daten, ohne dieselbe Datei immer wieder zu lesen.** Tool Mode bekommt die Option `repl`: Mehrere Tool-Aufrufe derselben Session teilen sich eine JavaScript-Umgebung. Du liest eine JSON-Datei einmal in eine Variable und filterst oder zählst danach direkt damit. Die Variablen überleben die Komprimierung des Gesprächs; eine wiederhergestellte alte Session bringt sie nicht mit. Für einen leeren Neustart sendest du `.reset` — der Chatverlauf bleibt dabei erhalten. Siehe PR [#18997](https://github.com/QwenLM/qwen-code/pull/18997), [#19399](https://github.com/QwenLM/qwen-code/pull/19399)
+
+**VS Code: Die Historie durchsucht Gesprächsinhalte.** Das Dropdown der alten Sessions in VS Code matcht Titel und Gesprächsinhalte des aktuellen Workspaces. Unter dem Titel siehst du den passenden Textausschnitt. Siehe PR [#19360](https://github.com/QwenLM/qwen-code/pull/19360)
+
+**Zwei Web Shells schicken sich Teilaufgaben.** Der Server stellt mit `qwen daemon link grant` eine Berechtigung aus, der Laptop tritt dem Link bei. Danach schickt der Agent Teilaufgaben in den Workspace des Servers. Ein Klick auf das Teilaufgaben-Tag im Chat zeigt den dortigen Chatverlauf; Freigaben erteilst und Fragen beantwortest du auf deiner Seite. Siehe PR [#19017](https://github.com/QwenLM/qwen-code/pull/19017), [#19361](https://github.com/QwenLM/qwen-code/pull/19361), [#19407](https://github.com/QwenLM/qwen-code/pull/19407)
+
+**Ein fehlgeschlagener Sicherheits-Check stoppt die Operation.** Befehls- und HTTP-Hooks unterstützen `onFailure: block`. Scheitert ein Hook bei PreToolUse, UserPromptSubmit oder PermissionRequest, blockiert Qwen Code die zugehörige Operation direkt — ideal für Sicherheits-Checks, die bestehen müssen. Siehe PR [#18975](https://github.com/QwenLM/qwen-code/pull/18975)
+
+**Alte CLI-Sessions wiederherstellen.** Qwen Code 1.0 listet und stellt Sessions wieder her, die eine ältere CLI angelegt hat. Deine alten Gespräche bleiben nach der Migration erhalten. Siehe PR [#18775](https://github.com/QwenLM/qwen-code/pull/18775)
+
+**Desktop: eigener Ordner für Gesprächsdateien.** Die neue Einstellung `Conversations folder` legt fest, wo die Arbeitsdateien der Sessions liegen. Nach einer Änderung startet die App automatisch neu und übernimmt den neuen Ordner. Siehe PR [#19468](https://github.com/QwenLM/qwen-code/pull/19468)
+
+**Subagents in Erweiterungen: Genehmigungsmodus und Rundenlimit.** Subagents in Erweiterungen deklarieren ihren Genehmigungsmodus im Frontmatter mit `approvalMode` und setzen mit `maxTurns` ein Rundenlimit. Das Limit zählt die Modell-Turns pro Runde; falsche Werte meldet schon der Build. Siehe PR [#19176](https://github.com/QwenLM/qwen-code/pull/19176), [#19280](https://github.com/QwenLM/qwen-code/pull/19280)
+
+## 👏 Verbesserungen
+
+**Session-Liste, große Chatverläufe und Nutzungsübersicht laden schneller.** Die Session-Liste öffnet schneller, große Chatverläufe laden und blättern flotter, und die Nutzungsübersicht erscheint zügiger. Siehe PR [#19011](https://github.com/QwenLM/qwen-code/pull/19011), [#19163](https://github.com/QwenLM/qwen-code/pull/19163), [#19321](https://github.com/QwenLM/qwen-code/pull/19321)
+
+**Die Suche in der Web Shell-Session springt direkt zur Trefferstelle.** In langen Antworten springt die Suche direkt zum passenden Text; eingeklappte Nachrichten klappt sie dafür auf. Siehe PR [#19088](https://github.com/QwenLM/qwen-code/pull/19088)
+
+**HTML-Export: Die Oberfläche bleibt bedienbar.** Beim Export des Chatverlaufs als HTML reagiert die Oberfläche durchgehend weiter. Inhalt und Sicherheits-Checks des Exports bleiben gleich. Siehe PR [#19416](https://github.com/QwenLM/qwen-code/pull/19416)
+
+**Terminal-Layout: Eingabe unten, Chat mittig.** Das Eingabefeld sitzt fest am unteren Rand, der Chat mittig. Zusammenfassungen abgeschlossener Aktivitäten treten optisch zurück, Scrollen und Textauswahl laufen flüssiger. Siehe PR [#17541](https://github.com/QwenLM/qwen-code/pull/17541)
+
+**Kleineres npm-Hauptpaket.** Einige eingebaute Tools installieren ihre Binaries jetzt pro Plattform — du lädst nur die Datei, die dein Rechner braucht. Siehe PR [#19268](https://github.com/QwenLM/qwen-code/pull/19268)
+
+**Statusleisten-Farben mit Live-Vorschau wählen.** Der `/statusline`-Picker zeigt die gewählte Farbe sofort in der Vorschau; Eingabebereich und Fußzeile bleiben sichtbar. Vier neue Themenfarben kommen für die Statusleisten-Einträge dazu. Siehe PR [#16122](https://github.com/QwenLM/qwen-code/pull/16122)
+
+**Aufgeklappte Tool-Zusammenfassungen klappst du wieder ein.** Ein weiterer Klick klappt die Zusammenfassung eines Tool-Aufrufs zu, auch wenn sie bereits im Chatverlauf steht. Siehe PR [#11837](https://github.com/QwenLM/qwen-code/pull/11837)
+
+**Auto-Modus: Auch vertrauenswürdige MCP-Server durchlaufen die Risikoprüfung.** MCP-Server mit `trust: true` durchlaufen im Auto-Modus dieselbe Risikoprüfung wie alle anderen Server. Siehe PR [#19379](https://github.com/QwenLM/qwen-code/pull/19379)
+
+**MiniMax-M4 im MiniMax-Preset.** Das MiniMax-Preset enthält jetzt MiniMax-M4. Siehe PR [#19152](https://github.com/QwenLM/qwen-code/pull/19152)
+
+## 🔧 Wichtige Fixes
+
+| Fix | Was es für dich bedeutet | PR |
+|------|-----------|-----|
+| **Projekte mit chinesischen Namen teilten sich womöglich dasselbe Projektgedächtnis** | Jedes Projekt — auch mit chinesischem Ordnernamen — nutzt sein eigenes Projektgedächtnis | [#18754](https://github.com/QwenLM/qwen-code/pull/18754) |
+| **Wiederhergestellte Sessions sprengten das Eingabelimit des Modells** | Alte Sessions setzt du nach dem Wiederherstellen normal fort; die Anfrage passt ins Eingabelimit des Modells | [#19512](https://github.com/QwenLM/qwen-code/pull/19512) |
+| **Shell-Aufrufe meldeten nach 64 Durchläufen dauerhaft 409** | Lange Sessions in externen Workspaces führen ihre Befehle normal weiter; die 409-Meldungen hören auf | [#19513](https://github.com/QwenLM/qwen-code/pull/19513) |
+| **Beim Session-Wechsel kam der Prompt nicht in der Ziel-Session an** | Die erste Nachricht an die neue Session landet genau dort | [#19631](https://github.com/QwenLM/qwen-code/pull/19631) |
+| **Ein Wechsel des Genehmigungsmodus überschrieb andere Sessions im selben Workspace** | Teilen sich mehrere Sessions einen Workspace, gilt der geänderte Genehmigungsmodus nur für die eine Session; die Einstellungen der anderen bleiben bestehen | [#19451](https://github.com/QwenLM/qwen-code/pull/19451) |
+| **Zusammengesetzte heredoc-Befehle hängten die Web Shell auf** | Die Web Shell bleibt bei der Berechtigungsprüfung solcher Befehle bedienbar | [#18869](https://github.com/QwenLM/qwen-code/pull/18869) |
+| **qwen serve sammelte mit der Zeit immer mehr Kindprozesse an** | gh- und git-Hilfsprozesse sowie inaktive ACP-Kindprozesse räumt Qwen Code rechtzeitig auf | [#19456](https://github.com/QwenLM/qwen-code/pull/19456) |
+| **Der PR galt nach erneutem Check weiter als fehlgeschlagen** | Der PR-Status folgt dem neuesten gültigen Check-Ergebnis. Abgebrochene und abgelaufene Läufe zählen nicht mit, und das Urteil bleibt stabil, auch wenn alte Ergebnisse verspätet und in falscher Reihenfolge eintreffen | [#19517](https://github.com/QwenLM/qwen-code/pull/19517), [#19545](https://github.com/QwenLM/qwen-code/pull/19545) |
+| **Der PR-Status in Workspaces ohne Git-Checkout aktualisierte sich nicht** | Der PR-Status solcher Workspaces aktualisiert sich normal, das Badge zeigt stets den aktuellen Stand | [#18914](https://github.com/QwenLM/qwen-code/pull/18914) |
+| **Bestätigungs-Karten froren nach Verbindungsabbruch ein** | Bestätigungs-Karten bleiben nach einem Verbindungsabbruch bedienbar; du entscheidest weiter | [#19491](https://github.com/QwenLM/qwen-code/pull/19491) |
+| **Abgeschnittene Tool-Ergebnisse galten als vollständige Ausgabe** | Bei gekürzten verschachtelten Ergebnissen, MCP-Großantworten als Vorschau und verworfenen Bildern setzt Qwen Code `truncated: true`; dein Skript erkennt die fehlenden Teile | [#19045](https://github.com/QwenLM/qwen-code/pull/19045), [#19046](https://github.com/QwenLM/qwen-code/pull/19046), [#19047](https://github.com/QwenLM/qwen-code/pull/19047) |
+| **Gruppenzugriff bei neuen GitHub-/GitLab-Channels standardmäßig aus** | Das gilt nur für neue Channels: Vor dem Empfang von Gruppen-Benachrichtigungen wählst du ausdrücklich open, Allowlist oder Pairing — ein zusätzlicher Schritt beim Anlegen. Bestehende Channels bleiben unverändert | [#19374](https://github.com/QwenLM/qwen-code/pull/19374) |
+| **Linux-Desktop-Pakete ließen sich nicht installieren oder automatisch aktualisieren** | RPM-Pakete installierst du direkt mit dnf oder rpm; deb-Pakete aktualisieren sich automatisch | [#19301](https://github.com/QwenLM/qwen-code/pull/19301), [#19561](https://github.com/QwenLM/qwen-code/pull/19561) |
+
+## 👥 Mitwirkende
+
+| Mitwirkende | Beiträge | PR-Links |
+|--------|---------|-------------|
+| **[@Barzabel](https://github.com/Barzabel)** | Benötigte Nachweise für die Stilllegung von Bindungen des Managed Agent geklärt, Screenshots für Doku-Links im mobilen Eingabefeld gestaltet, die Größenprüfung des HTML-Exports reproduzierbar gemacht, im Verifizierungs-Guide die Quellen der Agent-Prompts unterschieden und Tests zur Reihenfolge von Inline-Bildern sowie zur Skill-Batch-Verarbeitung in echten Channels ergänzt | [#19120](https://github.com/QwenLM/qwen-code/pull/19120), [#19122](https://github.com/QwenLM/qwen-code/pull/19122), [#19125](https://github.com/QwenLM/qwen-code/pull/19125), [#19207](https://github.com/QwenLM/qwen-code/pull/19207), [#19433](https://github.com/QwenLM/qwen-code/pull/19433), [#19434](https://github.com/QwenLM/qwen-code/pull/19434) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | Test ergänzt: Die Textzählung bleibt erhalten, wenn der geplante Retry des QQ-Bots endet | [#19210](https://github.com/QwenLM/qwen-code/pull/19210) |
+| **[@dancvv](https://github.com/dancvv)** | Geprüft, welchen Aufgabenstatus die Memory-Extraktion beim Überspringen im festgelegten Rhythmus protokolliert | [#19041](https://github.com/QwenLM/qwen-code/pull/19041) |
+| 🆕 **[@gabsferreira](https://github.com/gabsferreira)** | 🎉 Erster Beitrag: den MCP-Dienst SearchApi für die Websuche in die Doku aufgenommen | [#19183](https://github.com/QwenLM/qwen-code/pull/19183) |
+| 🆕 **[@HashimSyedUBC](https://github.com/HashimSyedUBC)** | 🎉 Erster Beitrag: Straitly als OpenAI-kompatiblen Anbieter in die Doku aufgenommen | [#18193](https://github.com/QwenLM/qwen-code/pull/18193) |
+| 🆕 **[@iterationjia](https://github.com/iterationjia)** | 🎉 Erster Beitrag: Tests für das Beobachtungsfenster des Brokers und den Timeout-Puffer der Vordergrund-Shell stabilisiert | [#19081](https://github.com/QwenLM/qwen-code/pull/19081) |
+| **[@jabrailkhalil](https://github.com/jabrailkhalil)** | Feishu-Tests für eingehende Dateien zusammengeführt und das Rollback-Verhalten pro Scope fixiert | [#15518](https://github.com/QwenLM/qwen-code/pull/15518) |
+| **[@LyleLiu666](https://github.com/LyleLiu666)** | Tests für den Managed Agent halten Health-Probes aus den Transport-Logs heraus | [#19238](https://github.com/QwenLM/qwen-code/pull/19238) |
+| **[@pulkitchowdry](https://github.com/pulkitchowdry)** | extract-Tool von SerpApi in der Websuche-Doku ergänzt | [#18647](https://github.com/QwenLM/qwen-code/pull/18647) |
+| 🆕 **[@SaladDay](https://github.com/SaladDay)** | 🎉 Erster Beitrag: MiniMax-M4 ins MiniMax-Preset aufgenommen | [#19152](https://github.com/QwenLM/qwen-code/pull/19152) |
+| 🆕 **[@whosedream](https://github.com/whosedream)** | 🎉 Erster Beitrag: unabgefangene stdin EPIPE im native-host-Testhelfer verhindert | [#19500](https://github.com/QwenLM/qwen-code/pull/19500) |
+| 🆕 **[@yogev-nimble](https://github.com/yogev-nimble)** | 🎉 Erster Beitrag: erklärt, wann web-fetch direkt Markdown zurückgibt, und zeigt das Abrufen über einen MCP-Server | [#19209](https://github.com/QwenLM/qwen-code/pull/19209) |
+| 🆕 **[@zhangbububu](https://github.com/zhangbububu)** | 🎉 Erster Beitrag: das ungenutzte Modul core git-commit aus dem Build entfernt | [#18084](https://github.com/QwenLM/qwen-code/pull/18084) |
+
+<Callout type="info">
+  **Upgrade:** Installiere die neueste Version mit `npm i @qwen-code/qwen-code@latest -g`.
+</Callout>
+
+Fragen oder Vorschläge? Schreib uns in den [GitHub Issues](https://github.com/QwenLM/qwen-code/issues).
