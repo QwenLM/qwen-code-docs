@@ -25,12 +25,12 @@ function fixture(tree) {
   return root;
 }
 
-test('every page and directory is listed in the sidebar', () => {
+test('every page and section is listed in the sidebar', () => {
   // The real guard. Content synced from upstream without a nav entry renders
   // with a filename-derived title after the curated ones — which is how
   // `developers/daemon` sat at the bottom of the Developer Guide for three
   // months, and `users/qwen-serve` with it. Add the entry to the matching
-  // `_meta.ts`, or add the directory to NON_PAGE_DIRS if it holds assets.
+  // `_meta.ts`.
   deepStrictEqual(findUnlistedEntries(DEFAULT_CONTENT_ROOT), []);
 });
 
@@ -94,13 +94,16 @@ test('skips levels that have no _meta.ts, since nothing can drift there', () => 
   deepStrictEqual(findUnlistedEntries(root), []);
 });
 
-test('ignores asset directories', () => {
+test('only directories with a page anywhere below them need a sidebar entry', () => {
   const root = fixture({
     '_meta.ts': 'export default {};',
     'images/logo.png': '',
     'assets/style.css': '',
+    'benchmarks/grep-engine-comparison/report.html': '',
+    'benchmarks/grep-engine-comparison/results.json': '{}',
+    'guides/getting-started/index.mdx': '# Getting started',
   });
-  deepStrictEqual(findUnlistedEntries(root), []);
+  deepStrictEqual(findUnlistedEntries(root), ['guides']);
 });
 
 test('accepts quoted keys, which hyphenated directory names require', () => {
