@@ -286,7 +286,7 @@ test("quarantine separates unwritten files from rejected translations", () => {
   }
 });
 
-test("quarantine fills missing REST rows without duplicating grouped links", () => {
+test("quarantine derives REST rows and counts from OpenAPI without duplicating grouped links", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "qwen-rest-index-"));
   const reference = "daemon-rest-api-reference.md";
   const protocol = "qwen-serve-protocol.md";
@@ -301,19 +301,43 @@ test("quarantine fills missing REST rows without duplicating grouped links", () 
   try {
     fs.mkdirSync(en, { recursive: true });
     fs.mkdirSync(zh, { recursive: true });
+    const operation = (anchor: string, capability: string, method: string) => ({
+      tags: ["Sessions"],
+      externalDocs: { url: `https://example.org/protocol/#${anchor}` },
+      "x-qwen-capability": capability,
+      "x-qwen-scope":
+        anchor === "post-session" ? "selected-runtime" : "persisted-workspace",
+      "x-qwen-sdk-method": `DaemonClient.${method}`,
+    });
     fs.writeFileSync(
-      path.join(en, reference),
-      [
-        create,
-        catalog,
-        "| [`GET /sessions`](./qwen-serve-protocol.md#get-sessions) | — | `selected-runtime` | `DaemonClient.listSessions` |",
-      ].join("\n"),
+      path.join(en, "daemon-rest-api.openapi.json"),
+      JSON.stringify({
+        paths: {
+          "/session": {
+            post: operation(
+              "post-session",
+              "session_create",
+              "createOrAttachSession",
+            ),
+          },
+          "/sessions/catalog": {
+            post: operation(
+              "post-sessionscatalog",
+              "session_catalog_batch",
+              "listSessionsCatalog",
+            ),
+          },
+          "/sessions": {
+            get: operation("get-sessions", "session_list", "listSessions"),
+          },
+        },
+      }),
     );
     fs.writeFileSync(path.join(en, protocol), "### `POST /sessions/catalog`\n");
     fs.writeFileSync(path.join(zh, protocol), "### `POST /session`\n");
     fs.writeFileSync(
       path.join(zh, reference),
-      `# 索引\n${create}\n\n${grouped}\n`,
+      `# 索引\n\n## OpenAPI\n\n经过整理的 2 个操作契约\n${create.replace("session_create", "obsolete")}\n\n${grouped}\n`,
     );
 
     for (let i = 0; i < 2; i++) {
@@ -333,7 +357,7 @@ test("quarantine fills missing REST rows without duplicating grouped links", () 
       );
       assert.equal(
         fs.readFileSync(path.join(zh, reference), "utf8"),
-        `# 索引\n${create}\n${fallback}\n\n${grouped}\n`,
+        `# 索引\n\n## OpenAPI\n\n经过整理的 3 个操作契约\n${create}\n${fallback}\n\n${grouped}\n`,
       );
     }
   } finally {
@@ -451,6 +475,11 @@ test("contamination parsing is source-aware and respects Markdown code", () => {
       "generic.md": ["# Bot\n", "# 봇\n机器人模式\n"],
       "allowlist.md": ["# File\n", "# 파일\n文件\n"],
       "quoted.md": ["The UI says 文件.\n", "UI: 文件.\n"],
+      "labels.md": [
+        "Workspaces / 工作区, New session / 新建会话, 微信ClawBot\n",
+        "작업 공간 / 工作区, 새 세션 / 新建会话, 微信ClawBot\n",
+      ],
+      "unquoted.md": ["New session\n", "새 세션 / 新建会话\n"],
       "fenced.md": [
         "````md\n```\nexample\n```\n````\n",
         "````md\n```\n操作步骤\n```\n````\n",
@@ -469,7 +498,7 @@ test("contamination parsing is source-aware and respects Markdown code", () => {
       JSON.stringify({
         createdAt: 0,
         files: Object.keys(files).map((name) => `docs/${name}`),
-      })
+      }),
     );
 
     const result = spawnSync(
@@ -484,13 +513,24 @@ test("contamination parsing is source-aware and respects Markdown code", () => {
         "--manifest",
         manifest,
       ],
-      { encoding: "utf8" }
+      { encoding: "utf8" },
     );
 
     assert.equal(result.status, 1, result.stdout || result.stderr);
-    assert.match(result.stdout, /FAIL ko generic\.md.*source-language contamination/);
-    assert.match(result.stdout, /FAIL ko allowlist\.md.*source-language contamination/);
+    assert.match(
+      result.stdout,
+      /FAIL ko generic\.md.*source-language contamination/,
+    );
+    assert.match(
+      result.stdout,
+      /FAIL ko allowlist\.md.*source-language contamination/,
+    );
     assert.match(result.stdout, /PASS ko quoted\.md/);
+    assert.match(result.stdout, /PASS ko labels\.md/);
+    assert.match(
+      result.stdout,
+      /FAIL ko unquoted\.md.*source-language contamination/,
+    );
     assert.match(result.stdout, /PASS ko fenced\.md/);
     assert.match(result.stdout, /PASS ko inline\.md/);
   } finally {
