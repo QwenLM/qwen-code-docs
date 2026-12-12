@@ -16,6 +16,10 @@ Du point de vue de l'utilisateur, « l'internationalisation » de Qwen Code comp
 
 Il s'agit de la couche de localisation de l'interface utilisateur du CLI (i18n/l10n) : elle contrôle la langue des menus, des invites et des messages système.
 
+### Web Shell et Desktop
+
+Le Web Shell (y compris Qwen Code Desktop) lit le même paramètre `general.language`. Les catalogues d'interface intégrés sont `en`, `zh-CN`, `zh-TW`, `ru` et `ar` ; l'arabe s'affiche de droite à gauche, et les clés non couvertes sont remplacées par l'anglais. Les packs personnalisés dans `~/.qwen/locales/` s'appliquent uniquement au CLI ; ils ne sont pas chargés par le Web Shell.
+
 ### Définition de la langue de l'interface
 
 Utilisez la commande `/language ui` :
@@ -98,6 +102,29 @@ N'importe quel nom de langue fonctionne. Le LLM sera invité à répondre dans c
 ```
 ~/.qwen/output-language.md
 ```
+
+## Traduction d'affichage
+
+La traduction d'affichage ne modifie pas la langue du modèle et traduit ce que vous lisez. Avec `general.displayLanguage` défini sur `zh-CN` (chinois simplifié) ou `en` (anglais), les réponses terminées et les pensées que vous ouvrez sont affichées dans cette langue. Cela fonctionne dans les terminaux Ink et OpenTUI ainsi que dans le Web Shell.
+
+```json
+{
+  "general": { "displayLanguage": "zh-CN" }
+}
+```
+
+Vous pouvez également définir **Language: Display Translation** dans l'onglet **User** de `/settings` ou dans les paramètres du Web Shell. Les paramètres utilisateur et système peuvent l'activer pour les nouvelles sessions, y compris les sessions dans un workspace non fiable.
+
+- **Seul l'affichage change.** Le modèle fonctionne toujours dans sa propre langue. La conversation stockée, ce que le modèle lit dans les tours suivants, `/copy` et les boutons de copie du Web Shell conservent l'original.
+- **Certains blocs restent tels quels.** Un bloc déjà dans la langue cible, ou qui ne contient que du code, n'est pas traduit. Avec l'anglais comme cible, un bloc écrit principalement en caractères latins compte comme de l'anglais, donc les réponses en français ou en allemand ne sont pas traduites.
+- **La traduction attend la fin d'un bloc.** Un bloc de réponse affiche son texte original pendant le streaming et passe à la traduction une fois terminé. Une pensée est traduite lorsque vous l'ouvrez, donc une pensée qui reste repliée ne coûte rien.
+- **Chaque traduction est un appel de modèle.** Chaque bloc traduit et chaque pensée ouverte coûte un appel au [modèle rapide](../configuration/settings.md#fastmodel), ou au modèle de la session si aucun n'est défini. Un modèle rapide sans réflexion maintient chaque traduction dans les 30 secondes qu'une ligne peut prendre. Un bloc dont l'appel dépasse le délai, échoue ou renvoie une traduction incomplète conserve son texte original. Un rechargement ou un deuxième onglet Web Shell réutilise les traductions, mais une session reprise traduit à nouveau les lignes affichées.
+- **Le texte est envoyé au fournisseur du modèle rapide.** Chaque bloc traduit est envoyé au point de terminaison du modèle rapide. Si votre modèle rapide utilise un fournisseur différent de celui de votre modèle de session, ce fournisseur reçoit le texte.
+- **Certaines vues restent dans l'original.** La sortie des outils, les rangées de réflexion repliées, les vues de sous-agent, les transcriptions exportées et la sortie headless ne sont pas traduites. Ink traduit uniquement avec son historique virtualisé (`ui.useTerminalBuffer`, activé par défaut). Avec l'historique dans le scrollback du terminal, une ligne imprimée ne peut pas changer.
+- **Certaines sessions le désactivent.** Comme les Mods installés, il ne s'exécute pas avec `disableAllHooks`, les hooks gérés, le mode bare, le mode safe, une sandbox, un environnement d'exécution ou dans une session exécutée par un agent de workspace.
+- **Le bouton de traduction des pensées disparaît.** Dans le Web Shell, une pensée traduite n'affiche plus son bouton de traduction.
+
+La traduction d'affichage s'exécute après que les [Mods](../extension/mods.md) installés ont fini de réécrire une réponse ou une pensée. Une traduction qui modifie du code, des formules mathématiques, du HTML inline, une cible de lien ou une image est rejetée, et le bloc entier conserve son texte original.
 
 ## Configuration
 

@@ -8,7 +8,7 @@ la sémantique détaillée du cycle de vie.
 
 ## OpenAPI
 
-Le contrat de 25 opérations est disponible au format
+Le contrat de 26 opérations est disponible au format
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json).
 Importez cette URL dans un moteur de rendu, un générateur de client ou un outil de validation
 compatible OpenAPI. Le JSON versionné est le contrat d'interface portable pour les opérations
@@ -53,6 +53,7 @@ en dehors de ce contrat, pas dépréciées.
 | Operation                                                                         | Capability          | Scope                | TypeScript SDK                       |
 | --------------------------------------------------------------------------------- | ------------------- | -------------------- | ------------------------------------ |
 | [`POST /session`](./qwen-serve-protocol.md#post-session)                          | `session_create`    | `selected-runtime`   | `DaemonClient.createOrAttachSession` |
+| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog)         | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog`   |
 | [`POST /session/:id/load`](./qwen-serve-protocol.md#post-sessionidload)           | `session_load`      | `selected-runtime`   | `DaemonClient.loadSession`           |
 | [`POST /session/:id/resume`](./qwen-serve-protocol.md#post-sessionidresume)       | `session_resume`    | `selected-runtime`   | `DaemonClient.resumeSession`         |
 | [`POST /session/:id/heartbeat`](./qwen-serve-protocol.md#post-sessionidheartbeat) | `client_heartbeat`  | `live-session-owner` | `DaemonClient.heartbeat`             |
@@ -105,7 +106,7 @@ le protocole complet et le preflight `workspace_qualified_rest_core`.
 
 ## APIs documentées supplémentaires
 
-Les 25 opérations ci-dessus constituent le contrat d'intégration OpenAPI stable. Les
+Les 26 opérations ci-dessus constituent le contrat d'intégration OpenAPI stable. Les
 opérations suivantes complètent l'index des routes HTTP avec des sections de protocole
 dédiées. Ce sont des surfaces v1 documentées, mais elles se situent en dehors de ce contrat
 OpenAPI compact car elles sont conditionnelles, administratives, ou prennent principalement

@@ -20,7 +20,7 @@ Le plugin **DOIT** exécuter un serveur HTTP local qui implémente le **Model Co
 
 Pour que Qwen Code se connecte, il doit découvrir le port utilisé par votre serveur. Le plugin **DOIT** faciliter cela en créant un « fichier de verrou » et en définissant la variable d'environnement du port.
 
-- **Comment l'interface en ligne de commande trouve le fichier :** L'interface en ligne de commande lit le port depuis `QWEN_CODE_IDE_SERVER_PORT`, puis lit `~/.qwen/ide/<PORT>.lock`. (Des solutions de repli héritées existent pour les anciennes extensions ; voir la note ci-dessous.)
+- **Comment l'interface en ligne de commande trouve le fichier :** L'interface en ligne de commande lit le port depuis `QWEN_CODE_IDE_SERVER_PORT`, puis lit `~/.qwen/ide/<PORT>.lock`.
 - **Emplacement du fichier :** Le fichier doit être créé dans un répertoire spécifique : `~/.qwen/ide/`. Votre plugin doit créer ce répertoire s'il n'existe pas.
 - **Convention de nommage du fichier :** Le nom du fichier est critique et **DOIT** suivre le modèle :
   `<PORT>.lock`
@@ -30,8 +30,8 @@ Pour que Qwen Code se connecte, il doit découvrir le port utilisé par votre se
   ```json
   {
     "port": 12345,
-    "workspacePath": "/chemin/vers/projet1:/chemin/vers/projet2",
-    "authToken": "un-token-tres-secret",
+    "workspacePath": "/path/to/project1:/path/to/project2",
+    "authToken": "a-very-secret-token",
     "ppid": 1234,
     "ideName": "VS Code"
   }
@@ -42,10 +42,8 @@ Pour que Qwen Code se connecte, il doit découvrir le port utilisé par votre se
   - `ppid` (number, requis) : L'ID du processus parent du processus IDE.
   - `ideName` (string, requis) : Un nom convivial pour l'IDE (par ex., `VS Code`, `JetBrains IDE`).
 
-- **Authentification :** Pour sécuriser la connexion, le plugin **DOIT** générer un token secret unique et l'inclure dans le fichier de découverte. L'interface en ligne de commande inclura ensuite ce token dans l'en-tête `Authorization` pour toutes les requêtes au serveur MCP (par ex., `Authorization: Bearer un-token-tres-secret`). Votre serveur **DOIT** valider ce token à chaque requête et rejeter toute requête non autorisée.
+- **Authentification :** Pour sécuriser la connexion, le plugin **DOIT** générer un token secret unique et l'inclure dans le fichier de découverte. L'interface en ligne de commande inclura ensuite ce token dans l'en-tête `Authorization` pour toutes les requêtes au serveur MCP (par ex., `Authorization: Bearer a-very-secret-token`). Votre serveur **DOIT** valider ce token à chaque requête et rejeter toute requête non autorisée.
 - **Variables d'environnement (requises) :** Votre plugin **DOIT** définir `QWEN_CODE_IDE_SERVER_PORT` dans le terminal intégré afin que l'interface en ligne de commande puisse localiser le fichier `<PORT>.lock` correct.
-
-**Note héritée :** Pour les extensions antérieures à la v0.5.1, Qwen Code peut revenir à la lecture de fichiers JSON dans le répertoire temporaire système nommés `qwen-code-ide-server-<PID>.json` ou `qwen-code-ide-server-<PORT>.json`. Les nouvelles intégrations ne doivent pas compter sur ces fichiers hérités.
 
 ## II. L'interface de contexte
 
@@ -69,19 +67,19 @@ Le plugin **PEUT** envoyer une notification `ide/contextUpdate` [notification](h
   }
 
   interface File {
-    // Chemin absolu du fichier
+    // Absolute path to the file
     path: string;
-    // Dernier horodatage Unix de mise au point (pour le classement)
+    // Last focused Unix timestamp (for ordering)
     timestamp: number;
-    // True si c'est le fichier actuellement mis au point
+    // True if this is the currently focused file
     isActive?: boolean;
     cursor?: {
-      // Numéro de ligne basé sur 1
+      // 1-based line number
       line: number;
-      // Numéro de caractère basé sur 1
+      // 1-based character number
       character: number;
     };
-    // Le texte actuellement sélectionné par l'utilisateur
+    // The text currently selected by the user
     selectedText?: string;
   }
   ```
@@ -111,9 +109,9 @@ Le plugin **DOIT** enregistrer un outil `openDiff` sur son serveur MCP.
 
   ```typescript
   interface OpenDiffRequest {
-    // Le chemin absolu du fichier à différencier.
+    // The absolute path to the file to be diffed.
     filePath: string;
-    // Le nouveau contenu proposé pour le fichier.
+    // The proposed new content for the file.
     newContent: string;
   }
   ```
@@ -133,7 +131,7 @@ Le plugin **DOIT** enregistrer un outil `closeDiff` sur son serveur MCP.
 
   ```typescript
   interface CloseDiffRequest {
-    // Le chemin absolu du fichier dont la vue de différences doit être fermée.
+    // The absolute path to the file whose diff view should be closed.
     filePath: string;
   }
   ```
@@ -150,9 +148,9 @@ Lorsque l'utilisateur accepte les modifications dans une vue de différences (pa
 
   ```typescript
   {
-    // Le chemin absolu du fichier qui a été différencié.
+    // The absolute path to the file that was diffed.
     filePath: string;
-    // Le contenu complet du fichier après acceptation.
+    // The full content of the file after acceptance.
     content: string;
   }
   ```
@@ -165,7 +163,7 @@ Lorsque l'utilisateur rejette les modifications (par ex., en fermant la vue de d
 
   ```typescript
   {
-    // Le chemin absolu du fichier qui a été différencié.
+    // The absolute path to the file that was diffed.
     filePath: string;
   }
   ```

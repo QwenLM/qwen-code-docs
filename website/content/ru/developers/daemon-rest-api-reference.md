@@ -8,7 +8,7 @@
 
 ## OpenAPI
 
-Курируемый контракт из 25 операций доступен в формате
+Курируемый контракт из 26 операций доступен в формате
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json).
 Импортируйте этот URL в OpenAPI-совместимый рендерер, генератор клиентов или
 инструмент валидации. Зафиксированный JSON является переносимым контрактом
@@ -57,6 +57,7 @@ MCP-серверами, провайдеры аутентификации и в�
 | Operation                                                                         | Capability          | Scope                | TypeScript SDK                       |
 | --------------------------------------------------------------------------------- | ------------------- | -------------------- | ------------------------------------ |
 | [`POST /session`](./qwen-serve-protocol.md#post-session)                          | `session_create`    | `selected-runtime`   | `DaemonClient.createOrAttachSession` |
+| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog)         | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog`   |
 | [`POST /session/:id/load`](./qwen-serve-protocol.md#post-sessionidload)           | `session_load`      | `selected-runtime`   | `DaemonClient.loadSession`           |
 | [`POST /session/:id/resume`](./qwen-serve-protocol.md#post-sessionidresume)       | `session_resume`    | `selected-runtime`   | `DaemonClient.resumeSession`         |
 | [`POST /session/:id/heartbeat`](./qwen-serve-protocol.md#post-sessionidheartbeat) | `client_heartbeat`  | `live-session-owner` | `DaemonClient.heartbeat`             |
@@ -95,7 +96,7 @@ MCP-серверами, провайдеры аутентификации и в�
 
 ## Дополнительные документированные API
 
-25 операций выше составляют стабильный контракт интеграции OpenAPI.
+26 операций выше составляют стабильный контракт интеграции OpenAPI.
 Следующие операции завершают индекс HTTP-маршрутов с выделенными разделами
 протокола. Это документированные поверхности v1, но они находятся за рамками
 компактного контракта OpenAPI, поскольку являются условными,

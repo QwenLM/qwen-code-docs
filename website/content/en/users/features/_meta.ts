@@ -42,4 +42,7 @@ export default {
   'autofix-pr': 'Autofix a Pull Request',
   'file-changed-hooks': 'FileChanged hooks',
   'session-overview': 'Session Overview',
+  'image-generation': 'Image Generation',
+  'qwen-live': 'Qwen Live (Realtime Voice)',
+  'voice-input': 'Voice Input',
 };

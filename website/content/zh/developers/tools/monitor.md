@@ -92,6 +92,7 @@ monitor(
 
 ## 重要说明
 
+- **一次性无头运行（`-p`）：** Monitor 默认禁用，即使在 YOLO 模式下也是如此。`--output-format stream-json` 格式化输出；它不会保持会话打开。如果你显式允许 Monitor，最终清理期间的延迟事件不会发送回模型，任何仍在运行的监控器会在最终结果之前被停止。当 agent 需要在完成前获取命令输出时，使用 `run_shell_command` 在前台运行命令。此限制不适用于持久的 `--input-format stream-json` 会话。默认禁用也不适用于 `--bare` 一次性运行或 ACP 会话。在 `--bare` 一次性运行中，Monitor 不在 bare 默认工具集内，因此除非操作员通过 `tools.executionSandbox` 策略注册了沙箱工具集（包含 Monitor），否则在那里不可用；ACP 会话保持之前的行为。
 - **启动失败：** 被拒绝的准入或初始 monitor 调用报告的启动失败会返回工具错误，包含完整的失败消息和任何恢复指导。在代码模式中，`await tools.monitor(...)` 会 reject，因此调用者可以使用 `try`/`catch` 处理失败。初始确认之后收到的错误通过 monitor 状态和通知报告。
 - **自动停止行为：** 当达到 `max_events`、在 `idle_timeout_ms` 时间内无输出、或底层命令自行退出时，监控器会自动停止。监控器的状态反映命令的结果，而非工具错误：正常退出（code 0）变为 `completed`，非零退出码变为 `failed` 并附带消息 `Exit code N`，由信号终止变为 `failed` 并附带消息 `Killed by signal SIG`。命令不能是交互式的，因为 stdin 已关闭。监控器停止时，Qwen Code 向命令的进程组发送 `SIGTERM`，约 200 毫秒后升级为 `SIGKILL`。在 Windows 上，使用 `taskkill /f /t`。如果 Qwen Code 进程本身被强制终止、崩溃或内存不足，则分离的进程组不会自动清理；请在退出前使用 `task_stop` 停止监控器，或手动终止进程组。
 - **并发限制：** Qwen Code 允许每个 CLI 会话最多同时运行 16 个监控器，作为一个共享池。由子 agent 启动的监控器与主 agent 启动的监控器共用同一上限。如果达到限制，请先停止现有监控器再启动新的。

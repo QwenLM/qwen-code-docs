@@ -15,4 +15,5 @@ export default {
   'dingtalk-webhook': 'DingTalk Webhook Sending',
   'feishu-webhook': 'Feishu Webhook Sending',
   'wecom-webhook': 'WeCom Webhook Sending',
+  'generic-webhook': 'Generic Webhook Sending',
 };

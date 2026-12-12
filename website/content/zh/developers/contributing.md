@@ -54,6 +54,77 @@
 
 在 PR 描述中，解释变更背后的“原因”，并关联相关 Issue（例如，`Fixes #123`）。
 
+#### 7. 提评审前先达到合并门禁
+
+当自动评审没有未解决的 **Critical** 发现，且深度验证报告 **`merge-ready`** 时，PR 才可以合入——除此之外还需要 CI 全绿和维护者批准。这两个结果都来自随项目一起发布的 skill：`/review` 内置在 CLI 中，`/verify-pr` 位于 `.qwen/skills/verify-pr/`。
+
+深度验证只适用于它可以执行的变更。只有当每个被修改的文件（包括任何重命名的原路径）都以下列小写扩展名之一结尾：`.md`、`.txt`、`.png`、`.jpg`、`.jpeg`、`.gif` 或 `.svg`，且没有任何被修改的路径在任意层级包含 `.qwen/`、`.github/workflows/` 或 `scripts/` 目录时，PR 才会被视为 `n/a`，无需进行验证轮次。自动轮次不会为这类 PR 发布评论；` @qwen-code /verify` 评论则会。
+
+**如果你对本仓库有写权限**，CI 会自动为你生成这两个结果——评审 bot 会自动评审你的 PR，深度验证轮次会在每次推送到本仓库中非 draft 的 PR 分支时自动运行。你无需在本地运行它们。
+
+**如果你从 fork 提交贡献**，验证通道只能由具有写权限的人发起，因此每一轮都需要等待维护者。在请求评审之前自己先运行这两个 skill 是最快的合入方式：你可以在自己的循环中修复发现，而不是等待 bot 往返。
+
+在你的 clone 中安装、构建并启动 CLI：
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+然后在会话中调用这些 skill：
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review` 会报告 Critical 和 Suggestion 发现。修复所有 Critical 并重新运行，直到没有剩余。
+- `/verify-pr` 会生成 `tmp/pr<n>-verify-<ts>/report.md` 和一个判定——`merge-ready`、`findings`、`blocked` 或 `inconclusive`。目标是 `merge-ready`。
+- 保留一个指向 `QwenLM/qwen-code` 的 `upstream` remote，并将 `--repo` 传给 `/verify-pr`：在 fork 布局中，`origin` 是你的 fork，同一个 PR 编号在那里是不同的 PR。
+
+`/verify-pr` 需要一个无凭据的容器和两个独立的检出：一个可信检出提供其脚本，另一个是 PR head 的干净 clone 用于运行。请遵循[本地容器配方](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)。没有该设置时，请维护者代为运行验证。
+
+默认情况下，本地 `/verify-pr` 运行会将报告保留在磁盘上（`--publish` 是维护者路径）。将判定和报告的摘要粘贴到你的 PR 描述中，以便评审者看到该变更已经过实际验证。`/review` 则不同：当你传递 `--comment` 或启用 `review.comment` 设置时，它会向 PR 发布评论。
+
+<details>
+<summary>中文说明</summary>
+
+**7. 提评审前先达到合并门禁**
+
+PR 能合入的条件是：自动评审没有未解决的 **Critical** 发现，深度验证给出 **`merge-ready`**，再加上 CI 全绿和维护者批准。这两个结果都来自随项目一起发布的 skill：`/review` 内置在 CLI 里，`/verify-pr` 位于 `.qwen/skills/verify-pr/`。
+
+深度验证只针对它能执行的改动。只有当每个改动文件（包括重命名文件的原路径）都以小写扩展名 `.md`、`.txt`、`.png`、`.jpg`、`.jpeg`、`.gif` 或 `.svg` 结尾，且没有改动路径在任意层级包含 `.qwen/`、`.github/workflows/` 或 `scripts/` 目录时，PR 才会被视为 `n/a`，不需要再跑一轮验证。自动轮次不会为这类 PR 发布评论；评论 ` @qwen-code /verify` 触发的轮次会。
+
+**如果你对本仓库有 write 权限**，CI 会替你产出这两个结果——评审 bot 会自动评审你的 PR，只要分支在本仓库且 PR 不是 draft，每次 push 都会自动跑一轮深度验证。你不需要在本地跑。
+
+**如果你从 fork 提交贡献**，验证 lane 只能由有 write 权限的人发起，因此每一轮都要等维护者。在请求评审之前自己先跑这两个 skill，是最快的合入路径：你在自己的循环里修掉发现，而不是等 bot 往返。
+
+在你的 clone 里安装、构建并启动 CLI：
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+然后在会话里调用：
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review` 给出 Critical 与 Suggestion 发现。修掉每一条 Critical，重跑直到没有为止。
+- `/verify-pr` 产出 `tmp/pr<n>-verify-<ts>/report.md` 和一个判定——`merge-ready`、`findings`、`blocked` 或 `inconclusive`。目标是 `merge-ready`。
+- 保留指向 `QwenLM/qwen-code` 的 `upstream` remote，并给 `/verify-pr` 传 `--repo`：fork 布局下 `origin` 是你的 fork，同一个 PR 编号在那里是另一个 PR。
+
+`/verify-pr` 需要一个无凭据容器和两个独立检出：一个可信检出提供脚本，另一个是 PR head 的干净 clone 供运行。按[本地容器配方](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)操作。没有这套环境时，请维护者代为发起验证。
+
+默认情况下，本地 `/verify-pr` 只把报告留在磁盘上（`--publish` 是维护者路径）。把判定和报告摘要贴进 PR 描述，让评审者看到改动已经被实际验证过。`/review` 则不同：传 `--comment` 或启用 `review.comment` 设置时，它会向 PR 发布评论。
+
+</details>
+
 ## 开发环境搭建与工作流
 
 本节指导贡献者如何构建、修改和理解本项目的开发环境。
@@ -79,7 +150,7 @@ cd qwen-code
 安装 `package.json` 中定义的依赖以及根依赖：
 
 ```bash
-npm install
+corepack pnpm install --frozen-lockfile
 ```
 
 构建整个项目（所有包）：
@@ -297,7 +368,7 @@ DEBUG=1 qwen
 
 ```
 npm run clean
-npm install
+corepack pnpm install --frozen-lockfile
 npm run auth
 npm run prerelease:dev
 npm publish --workspaces

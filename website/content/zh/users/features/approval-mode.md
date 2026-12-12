@@ -122,7 +122,9 @@ Ask Permissions 模式是使用 Qwen Code 的标准方式。在此模式下，�
 
 **在 Ask Permissions 模式下启动新会话**
 
-Ask Permissions 模式是你启动 Qwen Code 时的初始模式。如果你已更改模式并希望返回 Ask Permissions 模式，请使用：
+trusted folder 中的标准会话默认使用 Auto 模式。内置默认值是在非 trusted folder 中以及使用 `--bare` 或 `--safe-mode` 时使用 Ask Permissions 模式。
+
+要将 [Ask Permissions 模式设置为默认](#configure-ask-permissions-mode-as-default)，请在你的用户账户的 `~/.qwen/settings.json` 或当前项目的 `.qwen/settings.json` 中将 `tools.approvalMode` 设置为 `"default"`。要在单次启动时选择它，请传递 `--approval-mode default`。要切换当前会话，请使用：
 
 ```
 /approval-mode default
@@ -130,10 +132,16 @@ Ask Permissions 模式是你启动 Qwen Code 时的初始模式。如果你已�
 
 **在 Ask Permissions 模式下运行“无头”查询**
 
-运行无头命令时，Ask Permissions 模式是默认行为。你可以使用以下方式显式指定：
+无头运行使用相同的启动默认值。在带有文本输入的标准无头运行中，Auto 和 Ask Permissions 默认排除 shell、monitor、`edit` 和 `write_file` 工具。
+
+`permissions.allow` 或 `--allowed-tools` 中的显式允许规则可以保持工具可用。选定的审批模式和权限规则随后决定哪些调用可以运行。例如，路径范围的允许规则可以保持 `edit` 可用，Auto 模式仍然可以批准该规则之外的普通工作区编辑。
+
+同时使用 `--input-format stream-json` 和 `--output-format stream-json` 时，宿主可以通过协议响应审批请求。
+
+要显式在 Ask Permissions 模式下运行：
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### 示例：安全地实现功能
@@ -155,6 +163,8 @@ Qwen Code 将分析你的代码库并提出计划。然后，它会在以下操�
 你可以审查每个提议的更改，并单独批准或拒绝它。
 
 ### 将 Ask Permissions 模式配置为默认
+
+将此添加到你的用户默认设置的 `~/.qwen/settings.json` 或当前项目的 `.qwen/settings.json` 中。
 
 ```bash
 // .qwen/settings.json
@@ -213,8 +223,8 @@ Shell 命令、网络调用和工作区外的编辑，并自动批准
   但你仍希望对破坏性 Shell 命令和
   出站网络调用设置防护栏。
 - **无头/定时运行**：当 Auto-Edit 不够用（代理
-  也需要运行 Shell 命令），但你希望对 `rm -rf /`、
-  `curl ... | sh`、凭据泄露等操作进行安全防护时。
+  也需要运行 Shell 命令），请显式保持 shell 工具可用，例如使用命令范围的
+  允许规则。然后 Auto 模式会对每次调用应用其正常的审批规则。
 
 ### 如何使用 Auto 模式
 

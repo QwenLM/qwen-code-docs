@@ -20,7 +20,7 @@ plugin은 **Model Context Protocol (MCP)** 을 구현하는 로컬 HTTP 서버�
 
 Qwen Code가 연결하려면 서버가 사용 중인 포트를 발견해야 합니다. plugin은 "lock 파일"을 생성하고 포트 환경 변수를 설정하여 이를 **반드시** 지원해야 합니다.
 
-- **CLI가 파일을 찾는 방법:** CLI는 `QWEN_CODE_IDE_SERVER_PORT`에서 포트를 읽은 다음 `~/.qwen/ide/<PORT>.lock`을 읽습니다. (이전 확장과의 하위 호환성을 위한 레거시 폴백이 존재합니다. 아래 노트를 참조하세요.)
+- **CLI가 파일을 찾는 방법:** CLI는 `QWEN_CODE_IDE_SERVER_PORT`에서 포트를 읽은 다음 `~/.qwen/ide/<PORT>.lock`을 읽습니다.
 - **파일 위치:** 파일은 반드시 `~/.qwen/ide/` 디렉터리에 생성해야 합니다. plugin은 이 디렉터리가 존재하지 않으면 생성해야 합니다.
 - **파일 이름 규칙:** 파일 이름은 중요하며 반드시 다음 패턴을 따라야 합니다:
   `<PORT>.lock`
@@ -44,8 +44,6 @@ Qwen Code가 연결하려면 서버가 사용 중인 포트를 발견해야 합�
 
 - **인증:** 연결 보안을 위해 plugin은 고유한 비밀 토큰을 생성하고 검색 파일에 **반드시** 포함해야 합니다. CLI는 MCP 서버로의 모든 요청에 대해 `Authorization` 헤더에 이 토큰을 포함합니다(예: `Authorization: Bearer a-very-secret-token`). 서버는 모든 요청에서 이 토큰을 **반드시** 검증하고 승인되지 않은 요청을 거부해야 합니다.
 - **환경 변수 (필수):** plugin은 CLI가 올바른 `<PORT>.lock` 파일을 찾을 수 있도록 통합 터미널에서 `QWEN_CODE_IDE_SERVER_PORT`를 **반드시** 설정해야 합니다.
-
-**레거시 노트:** v0.5.1 이전 확장의 경우 Qwen Code가 시스템 임시 디렉터리에 있는 `qwen-code-ide-server-<PID>.json` 또는 `qwen-code-ide-server-<PORT>.json`이라는 JSON 파일을 읽는 것으로 폴백할 수 있습니다. 새로운 통합에서는 이러한 레거시 파일에 의존해서는 안 됩니다.
 
 ## II. 컨텍스트 인터페이스
 

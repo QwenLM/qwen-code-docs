@@ -14,7 +14,7 @@ Qwen Code / n'importe quel client MCP
 
 Ce checkout documente la prochaine release CUA 0.27.0. Les commandes d'installation ci-dessous nécessitent que sa release GitHub native (`cua-driver-rs-v0.27.0`) et les packages npm correspondants soient publiés ; fusionner ces sources ne les publie pas. Avant la publication, utilisez la [configuration de développement local](https://github.com/QwenLM/qwen-code/blob/890cb0349a259761a571da889f4fe1cccc6ed108/packages/node-repl/README.md#local-development-and-environment) pour tester un build du repository.
 
-Node.js 22 ou ultérieur et npm sont requis. Enregistrez le serveur MCP, puis redémarrez Qwen Code :
+Node.js 22 ou ultérieur et npm sont requis. Une fois la release publiée, enregistrez le serveur MCP dans vos paramètres utilisateur :
 
 ```bash
 qwen mcp add --scope user node-repl npx -y @qwen-code/node-repl-mcp@0.27.0
@@ -91,6 +91,6 @@ Cela utilise le socket launchd local existant à `127.0.0.1:47821`. Dans un Web 
 
 `qwen-cua-driver mcp` expose les 19 opérations Computer Use natives directement. Les appels applicatifs utilisent `app` ; les appels capables de bureau utilisent `scope:"desktop"` à la place. `key_down/key_up` sont bureau uniquement. Les outils natifs avancés restent disponibles via l'opt-in hôte `CUA_DRIVER_EXTRA_TOOLS=1`.
 
-Si le serveur est indisponible, vérifiez `qwen mcp list` et redémarrez le client après l'avoir ajouté. Si la capture échoue, vérifiez la session de bureau courante et les permissions OS. Si le téléchargement natif échoue, vérifiez la version/checksum exacte de la release ou fournissez un payload correspondant construit localement via `QWEN_CUA_SDK_NATIVE_DIR`. Un bureau verrouillé ne peut pas fournir de preuve d'acceptation de l'interface graphique.
+Si le serveur est indisponible, ouvrez `/mcp` dans la session où vous souhaitez l'utiliser. Une session interactive normale prend en compte l'enregistrement sans redémarrage. Si `qwen mcp list` se connecte depuis le même projet mais que le serveur est absent dans cette session, vérifiez les [restrictions d'approbation du serveur MCP et de session](./mcp.md#server-approval-and-session-restrictions). Si la capture échoue, vérifiez la session de bureau courante et les permissions OS. Si le téléchargement natif échoue, vérifiez la version/checksum exacte de la release ou fournissez un payload correspondant construit localement via `QWEN_CUA_SDK_NATIVE_DIR`. Un bureau verrouillé ne peut pas fournir de preuve d'acceptation de l'interface graphique.
 
 Voir [Serveurs MCP](./mcp.md), [Mode d'approbation](./approval-mode.md) et [Sandboxing](./sandbox.md).

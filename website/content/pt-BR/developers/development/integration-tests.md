@@ -128,10 +128,16 @@ Essa estrutura facilita a localização dos artefatos para uma execução, arqui
 
 ## Integração contínua
 
-Para garantir que os testes de integração sejam sempre executados, um fluxo de trabalho do GitHub Actions está definido em `.github/workflows/e2e.yml`. Esse fluxo de trabalho executa automaticamente os testes de integração para pull requests direcionados ao branch `main`, ou quando um pull request é adicionado a uma fila de merge.
+O [workflow E2E Tests](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml) dedicado (`.github/workflows/e2e.yml`) é executado em pushes para `main` e `feat/e2e/**` (excluindo caminhos apenas de documentação e pacotes não relacionados), em um agendamento noturno (`04:00 UTC`) e via dispatch manual (`workflow_dispatch`). Ele não é executado em pull requests ou entradas de merge-queue.
 
-O fluxo de trabalho executa os testes em diferentes ambientes de sandbox para garantir que o Qwen Code seja testado em cada um deles:
+Sua matriz Linux E2E (`e2e-test-linux`) cobre dois modos de sandbox:
 
-- `sandbox:none`: Executa os testes sem qualquer sandbox.
+- `sandbox:none`: Executa os testes sem sandbox.
 - `sandbox:docker`: Executa os testes em um contêiner Docker.
-- `sandbox:podman`: Executa os testes em um contêiner Podman.
+
+O Podman (`sandbox:podman`) não faz parte da matriz de CI; para execuções locais com Podman, consulte a seção [Matriz de sandbox](#sandbox-matrix) acima. Além da matriz de sandbox Linux, `.github/workflows/e2e.yml` executa macOS E2E (`e2e-test-macos`) e OpenTUI interactive E2E (`e2e-interactive-opentui`), além de execuções adicionais noturnas e por dispatch manual (`isolated-nightly`, `web-shell-browser-regression` e variantes experimentais `agent-loop` em `sandbox:none` e OpenTUI).
+
+Para pull requests e entradas de merge-queue, as verificações de integração estão no [workflow principal de CI](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml) (`.github/workflows/ci.yml`):
+
+- **Integration Tests (no-AK, No Sandbox)**: Verificação obrigatória que executa a suíte de integração sem credenciais em pull requests não-rascunho e entradas de merge-queue quando o CI não é ignorado.
+- **Integration Tests (CLI, No Sandbox)**: Executa a suíte de integração CLI apenas em entradas `merge_group`.

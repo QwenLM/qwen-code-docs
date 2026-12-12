@@ -27,7 +27,7 @@ Aktiviere IMAP und SMTP für das Postfach und exportiere dessen Zugangsdaten in 
 }
 ```
 
-Führe `qwen channel start agent-mail` aus. Passwortfelder unterstützen die bestehenden `$ENV_VAR`-Referenzen; halte Klartext-Passwörter aus den Einstellungen heraus. Der Adapter deaktiviert die Protokollprotokollierung und meldet Verbindungsfehler ohne Offenlegung der Zugangsdaten.
+Führe `qwen channel start agent-mail` aus. Passwortfelder unterstützen die bestehenden `$ENV_VAR`-Referenzen; halte Klartext-Passwörter aus den Einstellungen heraus. Der Adapter deaktiviert die Protokollierung und meldet Verbindungsfehler ohne Offenlegung der Zugangsdaten.
 
 Der gleiche Channel kann im Channel-Manager der WebShell erstellt und bearbeitet werden, der ihn zusammen mit den anderen konfigurierten Channels auflistet. Da jede E-Mail-Zustellung eine direkte Konversation ist, zeigt der Editor keine Gruppenrichtlinie, erlaubte Gruppen-IDs oder Gruppenmitglied-Steuerungen für diesen Channel; ein bereits in `settings.json` vorhandener `groupPolicy`- oder `groups`-Eintrag bleibt beim Speichern unverändert.
 
@@ -40,7 +40,7 @@ Implizites TLS verwendet standardmäßig IMAP-Port 993 und SMTP-Port 465. Für S
 | `maxMessageBytes`     | `10485760` | Maximale rohe Nachrichtengröße; größere Nachrichten werden übersprungen |
 | `maxAttachmentBytes`  | `5242880`  | Maximale Größe einzelner Anhänge; größere Anhänge werden weggelassen    |
 | `maxTextLength`       | `32000`    | Maximale Textzeichen vor dem Kürzen von zitiertem Verlauf/Signatur      |
-| `proactiveRecipients` | `[]`       | Exakte Bare-Mailbox-Adressen, die für proactive Zustellung erlaubt sind |
+| `proactiveRecipients` | `[]`       | Exakte Bare-Mailbox-Adressen, die für proaktive Zustellung erlaubt sind |
 
 Maximal 16 Anhänge werden weitergeleitet. PNG-, JPEG-, GIF- und WebP-Bilder verwenden die bestehende Bild-Eingabe; andere Dateien werden für die Dauer der Aufgabe unter generierten privaten Pfaden gespeichert. Kalender- und gekapselte Nachrichten-/Bericht-Parts werden nicht unterstützt. HTML wird in Text umgewandelt, ohne entfernte Ressourcen zu laden. Die üblichen Channel-Optionen `cwd`, `model`, `instructions` und `sessionScope` gelten. Der Standard-`chat_thread`-Scope trennt Absender und Threads; die explizite Wahl von `single` teilt eine Agent-Session.
 
@@ -50,9 +50,9 @@ Maximal 16 Anhänge werden weitergeleitet. PNG-, JPEG-, GIF- und WebP-Bilder ver
 
 Antworte auf die E-Mail des Agenten, um die Konversation fortzusetzen. `Message-ID`, `In-Reply-To` und `References` ordnen die Konversation ihrem Absender zu. Antworten richten sich ausschließlich an diesen Absender; `Reply-To`, CC, BCC und Adressen innerhalb der Aufgabe können die SMTP-Empfänger nicht ändern. Ergebnisse von Hintergrund-Agenten antworten über die gespeicherte akzeptierte Thread-Route, nachdem der initiierende Turn endet. No-Reply-Absender können Aufgaben starten, erhalten aber keine Antwort. Agent-generierte, automatische, Mailinglisten- und Zustellbericht-E-Mails werden ignoriert.
 
-Textbefehle wie `/help`, `/status` und Genehmigungs-Antworten funktionieren im E-Mail-Body. E-Mail verwendet standardmäßig `followup` und unterstützt `steer`. `collect` wird abgelehnt, weil gepufferte Nachrichten ihren Admission-Handler überleben und keinen individuellen dauerhaften Completion-Claim behalten können. Admission bleibt aktiv, während eine Aufgabe wartet. Bis zu 32 normale Zustellungen können gleichzeitig unterwegs sein; ein zusätzlicher Slot erlaubt Kontroll- und Busy-Antworten. Neue Aufgaben bei Kapazität erhalten eine Aufforderung, nach Abschluss einer aktiven Aufgabe erneut zu senden.
+Textbefehle wie `/help`, `/status` und Genehmigungs-Antworten funktionieren im E-Mail-Body. E-Mail verwendet standardmäßig `followup` und unterstützt `steer`. `collect` und `inject` werden abgelehnt, weil gepufferte oder Mid-Turn-Nachrichten ihren Admission-Handler überleben und keinen individuellen dauerhaften Completion-Claim behalten können. Admission bleibt aktiv, während eine Aufgabe wartet. Bis zu 32 normale Zustellungen können gleichzeitig unterwegs sein; ein zusätzlicher Slot erlaubt Kontroll- und Busy-Antworten. Neue Aufgaben bei Kapazität erhalten eine Aufforderung, nach Abschluss einer aktiven Aufgabe erneut zu senden.
 
-Proactive Zustellung ist deaktiviert, außer `proactiveRecipients` enthält das exakte Ziel. Ein threaded proaktives Ziel muss sich auch auf einen bekannten, derzeit erlaubten Absender/Thread auflösen lassen. Unbekannte Ziele schlagen fehl, ohne einen anderen Empfänger auszuwählen oder einen Ersatz-Thread zu erstellen. Der Adapter behält 256 recente Antwortrouten, bis zu 64 Identifier pro Route und 1024 recente Eingangsidentitäten. Der IMAP-UID-Fortschritt verhindert weiterhin das Replay älterer Zustellungen, nachdem diese Metadateneinträge abgelaufen sind; eine verdrängte Thread-Route kann keine proaktiven Antworten empfangen, bis eine andere akzeptierte Nachricht sie wiederherstellt.
+Proaktive Zustellung ist deaktiviert, außer `proactiveRecipients` enthält das exakte Ziel. Ein threaded proaktives Ziel muss sich auch auf einen bekannten, derzeit erlaubten Absender/Thread auflösen lassen. Unbekannte Ziele schlagen fehl, ohne einen anderen Empfänger auszuwählen oder einen Ersatz-Thread zu erstellen. Der Adapter behält 256 aktuelle Antwortrouten, bis zu 64 Identifier pro Route und 1024 aktuelle Eingangsidentitäten. Der IMAP-UID-Fortschritt verhindert weiterhin das Replay älterer Zustellungen, nachdem diese Metadateneinträge abgelaufen sind; eine verdrängte Thread-Route kann keine proaktiven Antworten empfangen, bis eine andere akzeptierte Nachricht sie wiederherstellt.
 
 ## Recovery
 

@@ -20,7 +20,7 @@ Das Plugin **MUSS** einen lokalen HTTP-Server ausführen, der das **Model Contex
 
 Damit Qwen Code eine Verbindung herstellen kann, muss es den Port ermitteln, den Ihr Server verwendet. Das Plugin **MUSS** dies ermöglichen, indem es eine „Lock-Datei“ erstellt und die Port-Umgebungsvariable setzt.
 
-- **Wie die CLI die Datei findet:** Die CLI liest den Port aus `QWEN_CODE_IDE_SERVER_PORT` und dann `~/.qwen/ide/<PORT>.lock`. (Für ältere Erweiterungen existieren Legacy-Fallbacks; siehe Hinweis unten.)
+- **Wie die CLI die Datei findet:** Die CLI liest den Port aus `QWEN_CODE_IDE_SERVER_PORT` und dann `~/.qwen/ide/<PORT>.lock`.
 - **Dateispeicherort:** Die Datei muss in einem bestimmten Verzeichnis erstellt werden: `~/.qwen/ide/`. Ihr Plugin muss dieses Verzeichnis erstellen, falls es nicht existiert.
 - **Namenskonvention der Datei:** Der Dateiname ist entscheidend und **MUSS** dem folgenden Muster folgen:
   `<PORT>.lock`
@@ -44,8 +44,6 @@ Damit Qwen Code eine Verbindung herstellen kann, muss es den Port ermitteln, den
 
 - **Authentifizierung:** Um die Verbindung zu sichern, **MUSS** das Plugin einen eindeutigen, geheimen Token generieren und in der Discovery-Datei ablegen. Die CLI wird diesen Token dann im `Authorization`-Header für alle Anfragen an den MCP-Server mitsenden (z. B. `Authorization: Bearer a-very-secret-token`). Ihr Server **MUSS** diesen Token bei jeder Anfrage validieren und nicht autorisierte ablehnen.
 - **Umgebungsvariablen (erforderlich):** Ihr Plugin **MUSS** `QWEN_CODE_IDE_SERVER_PORT` im integrierten Terminal setzen, damit die CLI die korrekte `<PORT>.lock`-Datei finden kann.
-
-**Legacy-Hinweis:** Für Erweiterungen älter als v0.5.1 kann Qwen Code auf das Lesen von JSON-Dateien im temporären Systemverzeichnis namens `qwen-code-ide-server-<PID>.json` oder `qwen-code-ide-server-<PORT>.json` zurückgreifen. Neue Integrationen sollten sich nicht auf diese Legacy-Dateien verlassen.
 
 ## II. Die Kontextschnittstelle
 

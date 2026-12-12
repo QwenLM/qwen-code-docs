@@ -62,6 +62,8 @@ Normal Mode の場合、**Shift+Tab** (Windows の場合は **Tab**) を最初�
 
 `/plan exit` で Plan Mode を終了すると、以前の承認モードが自動的に復元されます (たとえば、Plan Mode に入る前に Auto-Edit にいた場合、Auto-Edit に戻ります)。
 
+Shell と Monitor コマンドは、Plan がアクティブな間、選択された実行承認ポリシーを保持します。状態を変更するコマンドは引き続きブロックされます。読み取り専用ステータスが不明なコマンドの場合、YOLO は追加の確認をスキップし、Auto は通常の分類器と手動フォールバックを使用します。Default と Auto-Edit は引き続き一回限りの確認を要求します。明示的な拒否ルールとユーザーの判断を必要とするリクエストは引き続き適用されます。最終的な計画の承認は自動的に受け入れられません。
+
 **Plan Mode で新しいセッションを開始する**
 
 Plan Mode で新しいセッションを開始するには、`/approval-mode` を使用して `plan` を選択します。
@@ -118,11 +120,13 @@ Ask Permissions Mode は Qwen Code を操作する標準的な方法です。こ
 
 **セッション中に Ask Permissions Mode をオンにする**
 
-セッション中に **Shift+Tab** (Windows の場合は **Tab**) を使用して権限モードを切り替え、Ask Permissions Mode に切り替えることができます。他のモードにいる場合、**Shift+Tab** (Windows の場合は **Tab**) を押すと、最終的に Ask Permissions Mode に戻ります。これはターミナルの下部にモードインジケーターが表示されないことでわかります。
+セッション中に **Shift+Tab** (Windows の場合は **Tab**) を使用して権限モードを切り替え、Ask Permissions Mode に切り替えることができます。他のモードにいる場合、**Shift+Tab** (Windows の場合は **Tab**) を押すと、最終的に Ask Permissions Mode に戻ります。これはターミナルの下部に `⏸ Ask permissions` と表示されます。
 
 **Ask Permissions Mode で新しいセッションを開始する**
 
-Ask Permissions Mode は Qwen Code を起動したときの初期モードです。モードを変更していて Ask Permissions Mode に戻りたい場合は、以下を使用します。
+信頼されたフォルダーでの標準セッションはデフォルトで Auto Mode です。組み込みのデフォルトは、信頼されていないフォルダーおよび `--bare` または `--safe-mode` を使用している場合に Ask Permissions Mode です。
+
+[Ask Permissions Mode をデフォルトとして設定する](#configure-ask-permissions-mode-as-default) には、ユーザーアカウントの `~/.qwen/settings.json` または現在のプロジェクトの `.qwen/settings.json` で `tools.approvalMode` を `"default"` に設定します。1 回の起動に対して選択するには、`--approval-mode default` を渡します。現在のセッションを切り替えるには、以下を使用します。
 
 ```
 /approval-mode default
@@ -130,10 +134,16 @@ Ask Permissions Mode は Qwen Code を起動したときの初期モードです
 
 **Ask Permissions Mode で "ヘッドレス" クエリを実行する**
 
-ヘッドレスコマンドを実行する場合、Ask Permissions Mode がデフォルトの動作です。以下のように明示的に指定することもできます。
+ヘッドレス実行は同じ起動デフォルトを使用します。テキスト入力を伴う標準的なヘッドレス実行では、Auto と Ask Permissions はデフォルトでシェル、モニター、`edit`、`write_file` ツールを除外します。
+
+`permissions.allow` または `--allowed-tools` の明示的な許可ルールは、ツールを利用可能なままにすることができます。選択された承認モードと権限ルールが、どの呼び出しを実行できるかを決定します。たとえば、パススコープの許可ルールは `edit` を利用可能なままにすることができ、Auto Mode はそのルール外の通常のワークスペース編集を引き続き承認できます。
+
+`--input-format stream-json` と `--output-format stream-json` の両方を指定すると、ホストはプロトコルを通じて承認リクエストに応答できます。
+
+Ask Permissions Mode で明示的に実行するには:
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### 例: 安全な機能実装
@@ -156,8 +166,9 @@ Qwen Code はコードベースを分析し、計画を提案します。その�
 
 ### Ask Permissions Mode をデフォルトとして設定する
 
-```bash
-// .qwen/settings.json
+ユーザーのデフォルトとして `~/.qwen/settings.json` に、または現在のプロジェクトの `.qwen/settings.json` に追加します。
+
+```json
 {
   "tools": {
     "approvalMode": "default"
@@ -206,7 +217,7 @@ Auto Mode は Auto-Edit と YOLO の間に位置します。LLM 分類器が各�
 
 - **長時間の自律セッション**: Ask Permissions Mode が頻繁に中断を引き起こす場合や、YOLO がリスクが高すぎる場合。
 - **信頼されたプロジェクト**: エージェントに作業を継続させたいが、破壊的なシェルコマンドや送信ネットワーク呼び出しに対するガードレールは残しておきたい内部コードベース。
-- **ヘッドレス / スケジュール実行**: Auto-Edit では不十分な場合 (エージェントがシェルコマンドも実行する必要がある) が、`rm -rf /`、`curl ... | sh`、認証情報の流出などに対する安全性を確保したい場合。
+- **ヘッドレス / スケジュール実行**: シェルコマンドを必要とするテキスト入力実行では、コマンドスコープの許可ルールなどを使用して、シェルツールを明示的に利用可能なままにします。Auto Mode はその後、各呼び出しに通常の承認ルールを適用します。
 
 ### Auto Mode の使用方法
 
@@ -276,7 +287,7 @@ Qwen Code はファイル編集を行い (ワークスペース内の編集は�
       // オプション: 防御を多層化するために、すべてのシェルコマンド (ls や cat などの
       // 読み取り専用コマンドを含む) を分類器経由にルーティングします。
       // "classifyAllShell": true,
-      // オプション: MCP ツール呼び出しを名前のみのみ分類器に送信します
+      // オプション: MCP ツール呼び出しを名前のみの分類器に送信します
       // (引数はデフォルトで転送されます)。
       // "mcp": { "forwardArguments": false },
     },
@@ -364,6 +375,6 @@ Plan Mode → Ask Permissions Mode → Auto-Edit Mode → Auto Mode → YOLO Mod
 ### モードの使用推奨
 
 1. **コードベースに不慣れな場合**: **Plan Mode** で開始して安全に探索する
-2. **日々の開発タスク**: **Auto-Accept Edits** (デフォルトモード) を使用。効率的で安全
+2. **日々の開発タスク**: **Auto-Accept Edits** を使用。効率的で安全
 3. **自動化スクリプト**: 管理された環境で **YOLO Mode** を使用して完全自動化を実現
 4. **複雑なリファクタリング**: まず **Plan Mode** を使用して詳細な計画を立て、その後実行に適したモードに切り替える

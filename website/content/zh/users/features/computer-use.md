@@ -14,21 +14,13 @@ Qwen Code / any MCP client
 
 本检出记录了即将发布的 CUA 0.27.0 版本。以下安装命令需要其原生 GitHub Release（`cua-driver-rs-v0.27.0`）及匹配的 npm 包已发布；合并这些源不会发布它们。在发布之前，请使用[本地开发设置](https://github.com/QwenLM/qwen-code/blob/890cb0349a259761a571da889f4fe1cccc6ed108/packages/node-repl/README.md#local-development-and-environment)来测试仓库构建。
 
-需要 Node.js 22 或更高版本以及 npm。发布后，注册 MCP server，然后重启 Qwen Code：
+需要 Node.js 22 或更高版本以及 npm。发布后，在用户设置中注册 MCP server：
 
 ```bash
-qwen mcp add --scope user node-repl npx -y @qwen-code/node-repl-mcp@0.26.0
+qwen mcp add --scope user node-repl npx -y @qwen-code/node-repl-mcp@0.27.0
 ```
 
-该 server 会将匹配的 SDK 和浏览器 SDK 作为依赖安装。原生 SDK payload 会为当前平台下载，并根据对应发布的 SHA-256 校验和进行验证。它被缓存在 npm 包之外；它被缓存在 npm 包之外；无需工作区 SDK 引导命令。
-
-Windows 默认使用普通输入传递，不会安装 UIAccess
-worker。通过 `CUA_DRIVER_USE_UIACCESS=1` 启用 UIAccess 需要在
-`Program Files\Qwen\CuaDriver` 下放置签名的
-worker；请在设置该变量的提升权限
-终端中安装 SDK。未签名的 worker 无法启用 UIAccess；
-请勿绕过签名检查。较早的未签名发布版本需要新的签名
-driver 发布才能使用 UIAccess，而非重新安装同一版本。版本 0.27.0 是本地开发目标，直到其正式发布。
+该 server 会将匹配的 SDK 和浏览器 SDK 作为依赖安装。原生 SDK payload 会为当前平台下载，并根据对应发布的 SHA-256 校验和进行验证。它被缓存在 npm 包之外；它被缓存在 npm 包之外；无需工作区 SDK 引导命令。版本 0.27.0 在发布前是本地开发目标。
 
 Windows 默认使用普通输入传递，不会安装 UIAccess worker。通过 `CUA_DRIVER_USE_UIACCESS=1` 启用 UIAccess 需要在 `Program Files\Qwen\CuaDriver` 下放置签名的 worker；请在设置该变量的提升权限终端中安装 SDK。未签名的 worker 无法启用 UIAccess；请勿绕过签名检查。较早的未签名发布版本需要新的签名 driver 发布才能使用 UIAccess，而非重新安装同一版本。
 
@@ -85,7 +77,7 @@ await tab.playwright.domSnapshot();
 对于现有的 macOS 桌面中继设置，安装其匹配的 server：
 
 ```bash
-npx -y @qwen-code/node-repl-mcp@0.26.0 desktop-relay install
+npx -y @qwen-code/node-repl-mcp@0.27.0 desktop-relay install
 ```
 
 这使用现有的本地 launchd socket `127.0.0.1:47821`。在安全的 Web Shell 中，选择 **Use this computer**，然后 **Connect this computer**。桌面会提示每个连接。远程守护进程必须启用 `QWEN_SERVE_CLIENT_MCP_OVER_WS=1`。
@@ -94,6 +86,6 @@ npx -y @qwen-code/node-repl-mcp@0.26.0 desktop-relay install
 
 `qwen-cua-driver mcp` 直接公开相同的 19 个原生 Computer Use 操作。应用调用使用 `app`；桌面能力的调用使用 `scope:"desktop"`。`key_down/key_up` 仅限桌面。高级原生工具通过宿主可选的 `CUA_DRIVER_EXTRA_TOOLS=1` 仍然可用。
 
-如果 server 不可用，请检查 `qwen mcp list` 并在添加后重启客户端。如果捕获失败，请检查当前桌面会话和 OS 权限。如果原生下载失败，请检查确切的发布版本/校验和资源，或通过 `QWEN_CUA_SDK_NATIVE_DIR` 提供本地构建的匹配 payload。锁定的桌面无法提供 GUI 接受证据。
+如果 server 不可用，请在需要使用它的会话中打开 `/mcp`。普通交互式会话无需重启即可接受注册。如果 `qwen mcp list` 在同一项目中可以连接但该会话中缺少 server，请查看 [MCP server 审批和会话限制](./mcp.md#server-approval-and-session-restrictions)。如果捕获失败，请检查当前桌面会话和 OS 权限。如果原生下载失败，请检查确切的发布版本/校验和资源，或通过 `QWEN_CUA_SDK_NATIVE_DIR` 提供本地构建的匹配 payload。锁定的桌面无法提供 GUI 接受证据。
 
-另请参阅 [MCP servers](./mcp.md)、[审批模式](./approval-mode.md) 和 [沙箱](./sandbox.md)。
+另请参阅 [MCP servers](./mcp.md)、[Approval Mode](./approval-mode.md) 和 [沙箱](./sandbox.md)。

@@ -21,9 +21,33 @@ La suggestion est générée en envoyant l'historique de la conversation au mod�
 | `Tab`        | Accepter la suggestion et la remplir dans la saisie   |
 | `Enter`      | Accepter la suggestion et la remplir dans la saisie   |
 | `Right Arrow` | Accepter la suggestion et la remplir dans la saisie   |
-| Toute saisie | Ignorer la suggestion et taper normalement            |
+| Toute saisie | Ignorer l'indication inline unique et taper normalement (les chips multi-options restent visibles jusqu'à la soumission) |
 
 `Enter` remplit la saisie sans la soumettre, donc accepter une commande slash suggérée (par exemple `/clear`) ne s'exécute jamais automatiquement — vous la soumettez vous-même avec un second `Enter`.
+
+## Chips de suivi cliquables
+
+Dans le Web Shell, définissez `ui.followupSuggestionCount` à `2` ou `3` pour afficher une liste cliquable d'options de suivi directement sous la dernière réponse de l'assistant, à la place de l'indication inline unique, ordonnées par probabilité décroissante :
+
+- Cliquer sur un chip soumet ce suivi immédiatement tout en laissant le texte de brouillon et les pièces jointes existants intacts.
+- Les chips remplacent l'indication ghost-text inline (et sur les appareils tactiles, le chip unique de remplissage) pour ce tour — un tour produit l'un ou l'autre, jamais les deux.
+- La liste de suivi reste visible jusqu'à ce que vous soumettiez un prompt ou changiez de session (contrairement à l'indication inline unique, taper ne masque pas les chips), et enregistre le suivi cliqué dans l'historique des prompts.
+- Chaque chip fait de 2 à 80 caractères sans limite de nombre de mots ; les commandes slash (`/`) et shell (`!`) ne sont jamais émises sous forme de chips cliquables, afin qu'un seul clic ne puisse pas exécuter automatiquement une commande.
+- `1` (la valeur par défaut) conserve la suggestion inline unique (ou le chip unique de remplissage sur tactile).
+
+La valeur est limitée à `1`–`3` ; une valeur fractionnaire est arrondie vers le bas.
+
+### Sur les appareils tactiles
+
+Les téléphones et tablettes utilisent le composer textarea en texte brut avec des contrôles de suggestion spécifiques au tactile. La suggestion y apparaît sous forme d'un chip unique cliquable au-dessus de la saisie, affichant le texte suggéré lui-même avec une icône d'insertion ; la ligne d'édition ne porte pas de touche spécifique au suivi :
+
+- Tapez sur le chip pour remplir la suggestion dans la saisie, puis modifiez-la ou envoyez-la vous-même — les mêmes sémantiques de remplissage sans soumission que Tab sur bureau.
+- Tapez sur le bouton de rejet du chip pour ignorer la suggestion ; le rejet ne place jamais le focus dans la saisie et n'affiche pas le clavier.
+- Pour une suggestion de texte ordinaire, Send avec une saisie vide la soumet directement ; taper un préfixe ordinaire et taper Send la complète et la soumet.
+- Pour une commande slash complétée par le modèle, le premier Send accepte la commande dans un brouillon modifiable via le même chemin d'acceptation que le chip ou →, sans la soumettre. Après avoir inspecté ou modifié le résultat, le second Send la soumet. Une commande qui correspond déjà exactement au brouillon conserve le chemin normal d'un seul Send ; les anciennes suggestions sont effacées lors de l'acceptation ou du changement de session plutôt que de s'activer dans une autre session.
+- Le chip se masque dès que vous commencez à taper.
+- La saisie conserve son placeholder ordinaire pendant que le chip est affiché, donc le texte de suggestion n'apparaît qu'une seule fois ; le bureau l'affiche toujours comme placeholder et ghost text. Dans l'éditeur étendu plein écran, la suggestion apparaît comme placeholder de cette textarea pendant que votre brouillon est vide.
+- Dans la disposition tactile avancée, la ligne d'édition propose également des touches de curseur : haut/bas déplacent entre les lignes que vous voyez à l'écran (y compris les lignes avec retour à la ligne automatique), conservent votre colonne sur les lignes courtes, et font défiler les brouillons longs pour garder le curseur visible ; droite déplace d'un caractère entier — sans jamais couper un emoji — ou accepte la suggestion visible lorsqu'il reste du texte à ajouter, exactement comme Right Arrow sur bureau ; une touche slash insère `/` sans quitter le clavier de lettres. Elles se mettent en pause pendant qu'une composition IME est active.
 
 ## Quand les suggestions apparaissent
 
@@ -53,7 +77,7 @@ Parce que la génération côté démon a lieu pour chaque client attaché à la
 
 Les suggestions sont automatiquement ignorées lorsque :
 
-- Vous commencez à taper
+- Vous commencez à taper (indication inline unique seulement ; les chips cliquables restent visibles jusqu'à la soumission ou au changement de session)
 - Un nouveau tour de modèle commence
 - La suggestion est acceptée
 
@@ -90,6 +114,7 @@ Ces paramètres peuvent être configurés dans `settings.json` :
 | Réglage                        | Type    | Défaut  | Description                                                               |
 | ------------------------------ | ------- | ------- | ------------------------------------------------------------------------- |
 | `ui.enableFollowupSuggestions` | boolean | `true`  | Activer ou désactiver les suggestions de suivi                            |
+| `ui.followupSuggestionCount`   | number  | `1`     | Nombre d'options de suivi dans le Web Shell (`1` inline, `2`–`3` chips)     |
 | `ui.enableCacheSharing`        | boolean | `true`  | Utiliser des requêtes forkées aware du cache pour réduire les coûts (expérimental) |
 | `ui.enableSpeculation`         | boolean | `false` | Exécuter spéculativement les suggestions avant soumission (expérimental)  |
 | `fastModel`                    | string  | `""`    | Modèle pour les suggestions d'invite et l'exécution spéculative           |

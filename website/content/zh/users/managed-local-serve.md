@@ -106,6 +106,8 @@ Harness 使用常规的 Qwen 模型配置和提供商凭据。
 Files 和 Shell 使用 `default` 审批模式；Managed UI 会在操作需要审批时请求
 批准。
 
+具备 Shell 能力的 Managed Session 还提供 **Terminal**。浏览器获取一次性票据并通过同一个已认证的本地前门连接。这是人工 shell，而非模型工具：经授权的运维人员可以服务器操作系统账户身份运行任意命令，无需逐条命令的模型审批。本地 worker 没有容器隔离，因此启动器仅适用于你信任该账户的运维人员。此本地启动器始终启用 Terminal 且不提供关闭选项。其余的本地控制在于谁能访问打印的页面及其 bearer token，而不在于 Terminal 是否启用。模型操作的 Shell 审批不是终端授权。
+
 重启后，继续现有 Session 可能需要等待其之前的 SQL
 writer 租约过期（默认 60 秒）。保留原始数据目录
 并在该间隔后重试；重启进程不会清除所有权。
@@ -170,7 +172,7 @@ mvn -f packages/sdk-java/qwencode/pom.xml -DskipTests -Dgpg.skip=true install
 mvn -f packages/managed-agent-server/pom.xml verify
 npm run package:managed-runtime -- \
   --target darwin-arm64 \
-  --server-jar packages/managed-agent-server/target/qwen-managed-agent-server-0.1.0-alpha.jar \
+  --server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
   --jre-home /verified/java-21-home \
   --out-dir /output/managed-runtime
 ```
@@ -178,7 +180,7 @@ npm run package:managed-runtime -- \
 运行时构建器只需要此次检出中匹配的服务器 JAR、Java 运行时和 CLI
 版本。它不需要已构建的 CLI 资产或 Node
 归档。默认写入
-`packages/managed-agent-server/target/managed-runtime`，位于 CLI 的
+`packages/managed-agent-server/server/target/managed-runtime`，位于 CLI 的
 `dist/` 资产之外。它生成运行时归档和每个归档的 `.sha256` 文件。
 普通 CLI 单独构建/发布。
 
@@ -188,7 +190,7 @@ npm run package:managed-runtime -- \
 ```sh
 npm run package:managed-runtime -- \
   --target darwin-arm64 \
-  --server-jar packages/managed-agent-server/target/qwen-managed-agent-server-0.1.0-alpha.jar \
+  --server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
   --without-jre \
   --out-dir /output/managed-runtime
 ```
@@ -200,7 +202,7 @@ npm run package:managed-runtime -- \
 npm run package:standalone -- \
   --target darwin-arm64 \
   --node-archive /verified/node-v22-darwin-arm64.tar.gz \
-  --managed-server-jar packages/managed-agent-server/target/qwen-managed-agent-server-0.1.0-alpha.jar \
+  --managed-server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
   --managed-jre-home /verified/java-21-home \
   --out-dir /output/managed-local
 ```

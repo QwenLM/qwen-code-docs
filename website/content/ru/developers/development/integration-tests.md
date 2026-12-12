@@ -128,10 +128,16 @@ npm run lint:fix
 
 ## Непрерывная интеграция
 
-Чтобы гарантировать, что интеграционные тесты запускаются всегда, в файле `.github/workflows/e2e.yml` определён рабочий процесс GitHub Actions. Этот рабочий процесс автоматически запускает интеграционные тесты для pull request'ов в ветку `main` или когда pull request добавляется в очередь слияния.
+Выделенный [рабочий процесс E2E Tests](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/e2e.yml) (`.github/workflows/e2e.yml`) запускается при пушах в `main` и `feat/e2e/**` (за исключением путей, содержащих только документацию, и несвязанных путей пакетов), по ночному расписанию (`04:00 UTC`) и через ручной запуск (`workflow_dispatch`). Он не запускается для pull request'ов и записей очереди слияния.
 
-Рабочий процесс запускает тесты в различных средах изоляции (sandboxing), чтобы Qwen Code был протестирован в каждой из них:
+Его Linux E2E матрица (`e2e-test-linux`) охватывает два режима песочницы:
 
-- `sandbox:none`: Запускает тесты без какой-либо изоляции.
+- `sandbox:none`: Запускает тесты без песочницы.
 - `sandbox:docker`: Запускает тесты в контейнере Docker.
-- `sandbox:podman`: Запускает тесты в контейнере Podman.
+
+Podman (`sandbox:podman`) не входит в CI матрицу; для локальных запусков с Podman см. раздел [Матрица песочниц](#sandbox-matrix) выше. В дополнение к Linux матрице песочниц, `.github/workflows/e2e.yml` запускает macOS E2E (`e2e-test-macos`) и OpenTUI интерактивный E2E (`e2e-interactive-opentui`), а также дополнительные ночные и ручные запуски (`isolated-nightly`, `web-shell-browser-regression` и экспериментальные варианты `agent-loop` на `sandbox:none` и OpenTUI).
+
+Для pull request'ов и записей очереди слияния проверки интеграции находятся в [основном рабочем процессе CI](https://github.com/QwenLM/qwen-code/blob/main/.github/workflows/ci.yml) (`.github/workflows/ci.yml`):
+
+- **Integration Tests (no-AK, No Sandbox)**: Обязательная проверка, запускающая набор интеграционных тестов без учётных данных для non-draft pull request'ов и записей очереди слияния, когда CI не пропущен.
+- **Integration Tests (CLI, No Sandbox)**: Запускает набор интеграционных тестов CLI только для записей `merge_group`.

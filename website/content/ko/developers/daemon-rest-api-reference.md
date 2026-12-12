@@ -4,7 +4,7 @@
 
 ## OpenAPI
 
-선별된 25개 오퍼레이션 계약은 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json)으로 제공됩니다. 해당 URL을 OpenAPI 호환 렌더러, 클라이언트 생성기 또는 유효성 검사 도구에 가져오세요. 체크인된 JSON은 아래에 인덱싱된 오퍼레이션에 대한 이식 가능한 인터페이스 계약이며, CI에서 가이드, 프로토콜 제목 및 등록된 라우트에 대해 유효성 검사가 수행됩니다.
+선별된 26개 오퍼레이션 계약은 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json)으로 제공됩니다. 해당 URL을 OpenAPI 호환 렌더러, 클라이언트 생성기 또는 유효성 검사 도구에 가져오세요. 체크인된 JSON은 아래에 인덱싱된 오퍼레이션에 대한 이식 가능한 인터페이스 계약이며, CI에서 가이드, 프로토콜 제목 및 등록된 라우트에 대해 유효성 검사가 수행됩니다.
 
 이 인덱스는 데몬 REST 인터페이스의 선별된 핵심 하위 집합을 다루며, 전체를 포함하지는 않습니다. 여기에는 퍼스트파티 Web Shell 라우트, 조건부 내부 인터페이스 및 기타 공개이지만 핵심이 아닌 라우트(파일 변경, 워크스페이스 등록, 세션 구성 및 생성, 워크스페이스 MCP, skill, 제공자 등)가 제외되어 있습니다. 이러한 인터페이스는 자체 capability 태그로 표시되며, [HTTP 프로토콜 레퍼런스](./qwen-serve-protocol.md)에는 세션, 워크스페이스 상태 및 파일 인터페이스가 문서화되어 있고, MCP 서버 관리, 인증 제공자 및 디바이스 플로우 로그인은 [데몬 인증 및 보안 참고 사항](./daemon/12-auth-security.md)에서 다룹니다. 이들은 이 계약의 범위를 벗어나지만 지원 중단된 것은 아닙니다.
 
@@ -26,6 +26,7 @@
 | Operation                                                                         | Capability          | Scope                | TypeScript SDK                       |
 | --------------------------------------------------------------------------------- | ------------------- | -------------------- | ------------------------------------ |
 | [`POST /session`](./qwen-serve-protocol.md#post-session)                          | `session_create`    | `selected-runtime`   | `DaemonClient.createOrAttachSession` |
+| [`POST /sessions/catalog`](./qwen-serve-protocol.md#post-sessionscatalog)         | `session_catalog_batch` | `persisted-workspace` | `DaemonClient.listSessionsCatalog`   |
 | [`POST /session/:id/load`](./qwen-serve-protocol.md#post-sessionidload)           | `session_load`      | `selected-runtime`   | `DaemonClient.loadSession`           |
 | [`POST /session/:id/resume`](./qwen-serve-protocol.md#post-sessionidresume)       | `session_resume`    | `selected-runtime`   | `DaemonClient.resumeSession`         |
 | [`POST /session/:id/heartbeat`](./qwen-serve-protocol.md#post-sessionidheartbeat) | `client_heartbeat`  | `live-session-owner` | `DaemonClient.heartbeat`             |
@@ -72,7 +73,7 @@
 
 ## 추가 문서화 API
 
-위의 25개 오퍼레이션은 안정적인 OpenAPI 통합 계약입니다. 다음 오퍼레이션은 전용 프로토콜 섹션이 있는 HTTP 라우트의 인덱스를 완성합니다. 이들은 문서화된 v1 인터페이스이지만, 조건부, 관리용 또는 주로 퍼스트파티 클라이언트를 지원하기 때문에 해당 간결한 OpenAPI 계약 범위를 벗어납니다. 나열된 모든 capability를 프리플라이트하고, 누락된 capability는 사용 불가 라우트로 취급하세요. 그룹화된 행은 소유권과 SDK 패밀리를 공유하는 경우 여러 오퍼레이션을 포함할 수 있습니다.
+위의 26개 오퍼레이션은 안정적인 OpenAPI 통합 계약입니다. 다음 오퍼레이션은 전용 프로토콜 섹션이 있는 HTTP 라우트의 인덱스를 완성합니다. 이들은 문서화된 v1 인터페이스이지만, 조건부, 관리용 또는 주로 퍼스트파티 클라이언트를 지원하기 때문에 해당 간결한 OpenAPI 계약 범위를 벗어납니다. 나열된 모든 capability를 프리플라이트하고, 누락된 capability는 사용 불가 라우트로 취급하세요. 그룹화된 행은 소유권과 SDK 패밀리를 공유하는 경우 여러 오퍼레이션을 포함할 수 있습니다.
 
 | 영역 | 오퍼레이션 | Capability 및 scope | TypeScript SDK |
 | --- | --- | --- | --- |

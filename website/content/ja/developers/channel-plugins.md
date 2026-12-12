@@ -241,3 +241,4 @@ protected override async pushProactive(
 - **プラグインの例** (`packages/channels/plugin-example/`) — 最小限の WebSocket ベースのアダプター。良い出発点となります。
 - **Telegram** (`packages/channels/telegram/`) — フル機能: 画像、ファイル、フォーマット、タイピングインジケーター
 - **DingTalk** (`packages/channels/dingtalk/`) — リッチテキスト処理を備えたストリームベース
+- **Microsoft Teams** (`packages/channels/msteams/`) — SDK 認証 Webhook、プライベート/グループテキストおよびスレッド返信。永続化を所有するアプリケーション向けに、待機ホスト受け入れとガードされた配信も公開します。スタンドアロンおよびホスト型のコントラクトについては、[パッケージガイド](../../packages/channels/msteams/README.md)を参照してください。

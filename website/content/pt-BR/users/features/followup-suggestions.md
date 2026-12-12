@@ -21,9 +21,33 @@ A sugestão é gerada enviando o histórico da conversa ao modelo, que prevê o 
 | `Tab`          | Aceitar a sugestão e preenchê-la na entrada      |
 | `Enter`        | Aceitar a sugestão e preenchê-la na entrada      |
 | `Right Arrow`  | Aceitar a sugestão e preenchê-la na entrada      |
-| Qualquer digitação | Descartar a sugestão e digitar normalmente    |
+| Qualquer digitação    | Descartar a dica embutida e digitar normalmente (chips de múltiplas opções permanecem visíveis até o envio) |
 
 `Enter` preenche a entrada em vez de enviar, portanto, aceitar um comando slash sugerido (ex.: `/clear`) nunca é executado automaticamente — você mesmo o envia com um segundo `Enter`.
+
+## Chips de acompanhamento clicáveis
+
+Na Web Shell, defina `ui.followupSuggestionCount` como `2` ou `3` para exibir uma lista clicável de opções de acompanhamento logo abaixo da resposta mais recente do assistente, em vez da dica embutida única, ordenadas da mais provável para a menos provável:
+
+- Clicar em um chip envia aquele acompanhamento imediatamente, mantendo intacto qualquer texto de rascunho e anexos existentes.
+- Os chips substituem a dica de texto fantasma embutida (e, em dispositivos touch, o único chip de preenchimento tocável) para aquele turno — um turno produz uma face ou outra, nunca ambas.
+- A lista de acompanhamentos permanece visível até você enviar um prompt ou trocar de sessão (ao contrário da dica embutida única, digitar não oculta os chips), e registra o acompanhamento clicado no histórico de prompts.
+- Cada chip tem de 2 a 80 caracteres sem limite de contagem de palavras; comandos slash (`/`) e shell (`!`) nunca são emitidos como chips clicáveis, para que um único clique não possa executar um comando automaticamente.
+- `1` (o padrão) mantém a sugestão embutida única (ou o único chip de preenchimento tocável em touch).
+
+O valor é limitado a `1`–`3`; um valor fracionário é arredondado para baixo.
+
+### Em dispositivos touch
+
+Celulares e tablets usam o composer de textarea simples com controles de sugestão específicos para touch. Lá, a sugestão aparece como um único chip tocável acima da entrada, mostrando o texto sugerido com um ícone de inserção; a linha de edição não carrega nenhuma tecla específica de acompanhamento:
+
+- Toque no chip para preencher a sugestão na entrada, depois edite ou envie você mesmo — a mesma semântica de preencher-não-enviar do Tab no desktop.
+- Toque no botão de dispensar do chip para ignorar a sugestão; dispensar nunca move o foco para a entrada nem abre o teclado.
+- Para uma sugestão de texto comum, Send com entrada vazia a envia diretamente; digitar um prefixo comum e tocar em Send completa e envia.
+- Para um comando slash completado pelo modelo, o primeiro Send aceita o comando em um rascunho editável pelo mesmo caminho de aceitação do chip ou →, sem enviá-lo. Após inspecionar ou editar o resultado, o segundo Send o envia. Um comando que já corresponde exatamente ao rascunho mantém o caminho normal de um único Send; sugestões antigas são limpas na aceitação ou na troca de sessão, em vez de serem ativadas em outra sessão.
+- O chip é ocultado assim que você começa a digitar.
+- A entrada mantém seu placeholder comum enquanto o chip é exibido, então o texto da sugestão aparece apenas uma vez; no desktop, ela continua aparecendo como placeholder e texto fantasma. No editor expandido em tela cheia, a sugestão aparece como placeholder dessa textarea enquanto seu rascunho está vazio.
+- No layout touch avançado, a linha de edição também oferece teclas de cursor: cima/baixo movem entre as linhas que você vê na tela (incluindo linhas com quebra suave), mantêm sua coluna em linhas curtas e rolam rascunhos longos para manter o cursor visível; direita move um caractere inteiro — nunca dividindo um emoji — ou aceita a sugestão visível quando ainda há texto a adicionar, exatamente como a seta direita no desktop; uma tecla slash insere `/` sem sair do teclado de letras. Elas pausam enquanto uma composição IME está ativa.
 
 ## Quando as Sugestões Aparecem
 
@@ -53,7 +77,7 @@ Como a geração no lado do daemon ocorre para cada cliente conectado à sessão
 
 As sugestões são descartadas automaticamente quando:
 
-- Você começa a digitar
+- Você começa a digitar (apenas dica embutida única; chips clicáveis permanecem visíveis até o envio ou troca de sessão)
 - Um novo turno do modelo começa
 - A sugestão é aceita
 
@@ -89,8 +113,9 @@ Estas configurações podem ser definidas em `settings.json`:
 
 | Configuração                     | Tipo    | Padrão | Descrição                                                                         |
 | -------------------------------- | ------- | ------ | --------------------------------------------------------------------------------- |
-| `ui.enableFollowupSuggestions`   | boolean | `true` | Habilitar ou desabilitar sugestões de acompanhamento                              |
-| `ui.enableCacheSharing`          | boolean | `true` | Usar consultas bifurcadas com cache para reduzir custo (experimental)             |
+| `ui.enableFollowupSuggestions`   | boolean | `true`  | Habilitar ou desabilitar sugestões de acompanhamento                               |
+| `ui.followupSuggestionCount`     | number  | `1`     | Número de opções de acompanhamento na Web Shell (`1` embutido, `2`–`3` chips)        |
+| `ui.enableCacheSharing`          | boolean | `true`  | Usar consultas bifurcadas com cache para reduzir custo (experimental)              |
 | `ui.enableSpeculation`           | boolean | `false` | Executar sugestões especulativamente antes do envio (experimental)                |
 | `fastModel`                      | string  | `""`   | Modelo para sugestões de prompt e execução especulativa                           |
 

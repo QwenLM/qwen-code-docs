@@ -14,7 +14,7 @@ Qwen Code / any MCP client
 
 このチェックアウトは今後の CUA 0.27.0 リリースを説明するものです。以下のインストールコマンドはそのネイティブ GitHub Release (`cua-driver-rs-v0.27.0`) と対応する npm パッケージの公開を必要とします。これらのソースをマージしても公開にはなりません。公開前は、[ローカル開発セットアップ](https://github.com/QwenLM/qwen-code/blob/890cb0349a259761a571da889f4fe1cccc6ed108/packages/node-repl/README.md#local-development-and-environment)を使用してリポジトリビルドをテストしてください。
 
-Node.js 22 以降と npm が必要です。リリースが公開されたら、MCP サーバーを登録し、Qwen Code を再起動してください。
+Node.js 22 以降と npm が必要です。リリースが公開されたら、ユーザー設定に MCP サーバーを登録してください。
 
 ```bash
 qwen mcp add --scope user node-repl npx -y @qwen-code/node-repl-mcp@0.27.0
@@ -86,6 +86,6 @@ npx -y @qwen-code/node-repl-mcp@0.27.0 desktop-relay install
 
 `qwen-cua-driver mcp` は同じ 19 個のネイティブ Computer Use 操作を直接公開します。アプリ呼び出しは `app` を使用し、デスクトップ対応の呼び出しは `scope:"desktop"` を使用します。`key_down/key_up` はデスクトップ専用です。高度なネイティブツールはホストのオプトイン `CUA_DRIVER_EXTRA_TOOLS=1` を通じて引き続き利用可能です。
 
-サーバーが利用できない場合は、`qwen mcp list` を確認し、追加後にクライアントを再起動してください。キャプチャが失敗した場合は、現在のデスクトップセッションと OS 権限を確認してください。ネイティブダウンロードが失敗した場合は、正確なリリースバージョン/チェックサムアセットを確認するか、`QWEN_CUA_SDK_NATIVE_DIR` を通じてローカルでビルドした一致するペイロードを提供してください。ロックされたデスクトップは GUI 受け入れ証拠を提供できません。
+サーバーが利用できない場合は、使用したいセッションで `/mcp` を開いてください。通常のインタラクティブセッションは再起動せずに登録を反映します。同じプロジェクトから `qwen mcp list` が接続できるのにそのセッションでサーバーがない場合は、[MCP サーバーの承認とセッション制限](./mcp.md#server-approval-and-session-restrictions) を確認してください。キャプチャが失敗した場合は、現在のデスクトップセッションと OS 権限を確認してください。ネイティブダウンロードが失敗した場合は、正確なリリースバージョン/チェックサムアセットを確認するか、`QWEN_CUA_SDK_NATIVE_DIR` を通じてローカルでビルドした一致するペイロードを提供してください。ロックされたデスクトップは GUI 受け入れ証拠を提供できません。
 
 [MCP サーバー](./mcp.md)、[承認モード](./approval-mode.md)、[サンドボックス化](./sandbox.md) を参照してください。
