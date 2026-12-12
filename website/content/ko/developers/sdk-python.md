@@ -159,7 +159,7 @@ with query_sync(
 | `continue_session`         | `bool`                                                     | 최신 CLI 세션을 계속합니다.                                                                                          |
 | `session_id`               | UUID 문자열                                                 | 알려진 id로 세션을 시작하거나 연관시킵니다.                                                                               |
 | `timeout`                  | 매핑                                                        | 초 단위의 타임아웃.                                                                                               |
-| `stderr`                   | callable                                                   | CLI stderr 라인을 받습니다.                                                                                          |
+| `stderr`                   | synchronous callable                                       | CLI stderr 라인을 받습니다.                                                                                          |
 
 요청에서 `resume`, `continue_session`, `session_id` 중 하나만 사용하세요.
 이 세션 옵션들을 조합하면 SDK가 `ValidationError`를 발생시킵니다.
@@ -202,8 +202,20 @@ CLI가 `can_use_tool` 제어 요청을 방출하면, SDK는 이를
 - 타임아웃 폴백: 거부
 - 콜백 예외: 오류 메시지와 함께 거부로 변환
 - 콜백 컨텍스트: `cancel_event`, `suggestions`, `blocked_path`
-- 콜백 계약: `can_use_tool`은 3개의 위치 인수를 가진 async여야 하며,
-  `stderr`는 1개의 위치 문자열 인수를 받아야 합니다
+- 콜백 계약: `can_use_tool`은 async callable이어야 합니다. 즉, `async def`
+  함수이거나 `(tool_name, tool_input, context)`를 받아들이는 async `__call__`
+  메서드를 가진 인스턴스여야 합니다. `functools.partial`로 래핑될 수 있으며,
+  검증은 바인딩 후 남은 인수를 확인합니다. `stderr`는 하나의 위치 문자열 인수를
+  받아들이는 동기 callable이어야 합니다. async-generator 함수와
+  async-generator callable 인스턴스는 거부됩니다. 두 콜백 모두 추가
+  keyword-only 인수를 요구해서는 안 됩니다. 검사 가능한 데코레이팅된 콜백은
+  SDK가 호출하는 래퍼에 대해 검사됩니다. `stderr` 래퍼에 검사 가능한
+  시그니처가 없는 경우, 검증은 첫 번째 검사 가능한 래핑된 콜백을 대신 확인하며
+  partial의 바인딩된 인수를 유지합니다. stderr 콜백이 awaitable이나
+  async generator를 반환하면, SDK는 원본 라인을 표준 오류에 기록합니다.
+  결과를 await하거나 반복하지 않으며, 네이티브 코루틴 객체를 닫습니다.
+  이미 예약된 작업이나 future는 호출자가 소유합니다. SDK는 이를 취소하지 않으며,
+  독립적으로 계속 실행될 수 있습니다. 일반 동기 반환 값은 무시됩니다.
 
 예시:
 

@@ -7,6 +7,25 @@ das APIs HTTP/SSE do daemon e renderizar uma transcrição no lado do cliente.
 Integrações nativas de TUI local, canal e IDE mantêm seus caminhos padrão
 existentes por enquanto.
 
+## Terminologia da interface
+
+Esta atualização de terminologia cobre o heading do workspace na sidebar e os rótulos de criação/gerenciamento de workspace, as ações comuns de criação de sessão (incluindo a visão geral do workspace e a ação compartilhada de linha do workspace Managed), o heading Recent e o escopo Memory do workspace. Nessas superfícies, os rótulos usam **Workspaces / 工作区**, **New session / 新建会话** e **Recent / 最近**;
+uma única entrada baseada em diretório usa **Workspace / 工作区**. O escopo Memory usa **Workspace / 工作区级**, mantendo o sufixo chinês de nível de escopo.
+
+Esta não é uma migração de terminologia em todo o produto. A documentação existente das páginas de agente gerenciado e dos diálogos de registro (incluindo 工作空间), a aba **Tasks / 任务** de origem de sessão, dicas de execução de workspace, dicas de host offline e outros textos de ajuda de sessão mantêm sua redação atual. Rótulos de Agent, Skills, Workflow, MCP e escopo de aprovação estão fora desta atualização. Tarefas agendadas, itens de todo, execuções de agente/ferramenta, projetos de serviços externos e Git worktrees mantêm seus significados de domínio. O grupo **No-workspace sessions / 无工作区会话** mantém seu nome e posicionamento; sua nomenclatura e hierarquia são trabalhos de acompanhamento separados.
+
+As chaves de tradução existentes, campos de SDK/API, identificadores armazenados, chaves de configuração e lógica de runtime permanecem inalterados. Valores DOM derivados de rótulos mudam, incluindo `aria-label` de diálogos, `data-web-shell-dialog-title` e nomes acessíveis de botões. A automação que casa com o texto antigo deve atualizar seus seletores; por exemplo, o título do diálogo agora é **Add workspace**, não **Add Workspace**. O trigger da sidebar, o heading do diálogo e o botão de submit não-navegação todos usam **Add workspace**; delimite seletores de diálogo baseados em texto de escopo para `[data-web-shell-dialog]` para distingui-los do trigger de fundo. O heading Recent e seu nome de região continuam compartilhando a mesma chave de tradução; um rótulo de região descritivo separado está fora desta atualização apenas de cópia.
+
+## Cabeçalhos de categoria da sidebar
+
+Pinned, Workspaces, No-workspace sessions e Recent são categorias peer recolhíveis. Seus cabeçalhos ativos na sidebar usam a mesma altura, espaçamento, texto silenciado e chevron de expansão ao final, incluindo regras de revelação no hover e foco de teclado. No-workspace sessions mantém sua preferência de expansão salva independente e comportamento de busca. Seu cabeçalho nas configurações de Archived mantém a apresentação de entrada de workspace.
+
+Comparação no Chromium com respostas simuladas do daemon (hover na categoria recolhida No-workspace sessions):
+
+| Antes                                                                      | Depois                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Cabeçalho de entrada de Workspace](../../assets/sidebar-category-header-before.png) | ![Cabeçalho de categoria peer](../../assets/sidebar-category-header-after.png) |
+
 ## Contrato de UI Compartilhado
 
 Use as exportações de UI do daemon do SDK TypeScript como limite comum:
@@ -61,6 +80,12 @@ O provider cria ou anexa uma sessão do daemon, assina o SSE, mantém o último
 id de evento no `DaemonSessionClient` e reconecta o stream por padrão.
 Chamadores podem desativar isso com `autoReconnect={false}` para testes ou
 gerenciamento personalizado de conexão.
+
+### Excluindo sessões selecionadas
+
+O Session Overview suporta a exclusão de mais de 100 sessões selecionadas. Ele agrupa a seleção por workspace proprietário e envia requisições sequenciais de no máximo 100 IDs de sessão através do cliente de cada workspace. Exclusões bem-sucedidas são contabilizadas mesmo se uma requisição posterior falhar, incluindo a limpeza de uma sessão atual excluída, enquanto a falha é mostrada no overview.
+
+O tamanho do lote segue a validação compartilhada de requisição de 100 IDs do daemon para exclusão e arquivamento de sessões, incluindo rotas qualificadas por workspace. Durante a exclusão, falhas por sessão e por requisição são retidas entre lotes e workspaces, independentemente da ordem. Uma requisição rejeitada interrompe os lotes restantes em seu workspace; outros grupos de workspace ainda são processados.
 
 ### Removendo anexos do compositor
 

@@ -12,7 +12,7 @@
 | OpenTelemetry span 插桩          | `server.ts` `daemonTelemetryMiddleware`        | 到达遥测中间件的已分类守护进程 API 请求被包裹在 `withDaemonRequestSpan` 中；属性包括规范 route、解析后的 workspace hash、sessionId、clientId 和状态码。权限路由有专属的 span。Prompt 生命周期被端到端追踪。配置位于 `settings.json` 的 `telemetry` 中。                               |
 | OpenTelemetry daemon 性能指标           | `telemetry/*event-loop-lag*`, `daemon-metrics` | daemon 和 ACP 子进程的事件循环延迟 gauge，以及 daemon 与子进程管道消息字节数的 histogram。                                                                                                                                                                                 |
 | `DaemonLogger` 结构化文件日志         | `serve/daemon-logger.ts`                       | 追加到稳定的、按大小轮转的 `daemon.log`。在活跃、正在录制且已采样的 OTel span 下发出的 Caller `info` / `warn` / `error` 记录包含 `trace_id` 和 `span_id`；文件记录还包含 `runId` 和 PID。启动时打印选定的稳定/回退路径；完整状态暴露健康状态、问题和文件拷贝丢失计数器。                                                                                                    |
-| 按请求的访问日志中间件           | `server/access-log.ts`                         | 在每个请求后记录 method/path、status、duration、session 和第一个原始 client ID。60-token 突发 / 每秒 2 个的桶将超额流量聚合为五个固定状态计数器。保留 health、heartbeat 和成功的 SSE 排除。                                                                                                   |
+| 按请求的访问日志中间件           | `server/access-log.ts`                         | 在每个请求后记录 method/path、status、duration、session 和第一个原始 client ID，聚合的 `304` 重新验证除外（参见下方 `304` 轮询说明）。60-token 突发 / 每秒 2 个的桶将超额流量聚合为五个固定状态计数器。保留 health、heartbeat 和成功的 SSE 排除。                                                                                                   |
 | `/health`                                   | `server.ts` 路由                              | 存活探针；`?deep=1` 返回扩展详情。                                                                                                                                                                                                                                       |
 | `/capabilities`                             | `server.ts` 路由                              | 预检功能发现。参见 [`11-capabilities-versioning.md`](./11-capabilities-versioning.md)。                                                                                                                                                                                      |
 | `/workspace/preflight`                      | 路由 -> `DaemonStatusProvider`                | 结构化就绪单元（readiness cells）：Node 版本、CLI 入口、ripgrep、git、npm，以及子进程存活后的 ACP 级别单元。                                                                                                                                                                       |
@@ -148,11 +148,28 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 
 `level` 为 `normal` / `soft` / `hard` / `critical`，根据 `ratio` 分类——取 `rssRatio`（RSS 相对于检测到的 cgroup/主机内存，即 OOM killer 监控的指标）和 `heapRatio`（V8 堆已用相对于此进程的 `heap_size_limit`——整个堆，而不仅是 `--max-old-space-size` 命名的老年代）中更严重的一个。`source` 表示是哪一个产生的。在采取行动前请检查 `source`：`unknown` 表示 daemon 无法测量两侧的值，因此此处的 `normal` 表示缺少读数，而非健康的证据。只有当分子和分母都可用时才会报告对应的一侧，因此 `source` 也能区分零值 `rssBytes` / `heapUsedBytes` 和真实值。
 
+在 `hard` 或 `critical` 压力下，现有的指标采样器会通过子进程的条件关闭保护，按最旧优先的顺序释放符合条件的 detached-retention 条目。已附加的会话和已报告的后台工作仍受保护。`--memory-pressure-mode off` 会禁用压力问题和此回收机制，同时保持读数可用；没有 detached-retention 标记的 prompt 已稳定保留不受影响。
+
 **`rssRatio` 的准确性取决于其分母，而 `limits.memory.availableMemorySource` 决定其可信度。** 在 cgroup 下（`constrained`）它正是 OOM killer 执行的限制，因此 ratio 含义明确。在裸机上（`host`）它是整台机器的大小，而 daemon 实际上在_机器_内存耗尽时才会死亡——这取决于机器上的所有其他进程。一个在 64 GB 主机上占用 20% 的 daemon，旁边有一个 55 GB 的邻居，会一直报告 `level: normal, source: rss` 直到被杀死。在 `source: 'host'` 下，将 `rssRatio` 视为实际压力的**下界**。这与阈值未校准是两个问题：没有任何阈值选择能修正测量对象错误的分母。
 
-还有两点**不**覆盖的内容。它仅监控 daemon **根**进程，因此如果 `qwen --acp` 子进程才是增长的，daemon 可能全程报告 `normal`——请同时查看 `runtime.memory.children`，它汇总了活跃子进程自身的 RSS（并通过 `sampled` 说明实际有多少子进程报告了数据）。而且没有任何自动修复措施：离开 `normal` 会触发 `daemon_memory_pressure` 警告，但不会改变任何行为。
+还有两点**不**覆盖的内容。它仅监控 daemon **根**进程，因此如果 `qwen --acp` 子进程才是增长的，daemon 可能全程报告 `normal`——请同时查看 `runtime.memory.children`，它汇总了活跃子进程自身的 RSS（并通过 `sampled` 说明实际有多少子进程报告了数据）。而且压力上升会触发 `daemon_memory_pressure` 警告，这与上述有界的 detached-retention 回收是独立的；没有通用的堆缩减机制。
 
 在 `--memory-pressure-mode off` 下，上述所有数据仍会被报告，但不会触发 issue，因此顶层 `status` 保持原本的值。在校准阈值与实际工作负载时使用 `off`，或者如果你根据 `status` 进行告警且不希望未校准的信号影响它。
+
+### 12. 为什么 Hosted Turn 到达模型的速度很慢？
+
+使用 `QWEN_SERVE_DEBUG=1` 启动 Hosted Harness。它会为每个 prompt 写入一行 `qwen serve debug: Hosted Turn timing {...}`，在第一个模型事件时，或在 Turn 结束但没有模型事件时：
+
+- `receivedAt`：work poll 接收到 prompt 的时间，以 epoch 毫秒计。该行中的其他所有时间都是相对于它的毫秒数。推送请求从其路由开始。
+- `marks`：`route`、`ready`（MCP 和 Hooks）、`admitted`（输入已提交，接下来发送 202）、`inputCommitted`（用户消息）、`modelSetup`、`configLoaded`、`configInitialized`、`authReady`、`requestPrepared`、`modelStarted`（恢复快照已提交，接下来调用 provider），然后是 `firstEvent` 或 `ended`。Turn 未到达的 mark 会缺失。
+- `store`：Session Store 调用的 Turn 已启动，每个都有其开始时间 `at` 和到响应头的 `ms`。仍在进行的调用没有 `ms`。列表在写入该行时结束，因此 Turn 后续的调用不在其中。
+- `loopBusyMs` 和 `loopUtilization`：从 `route` 开始事件循环有多忙，涵盖所有 Session。
+
+每个占用冷启动槽位的 create 或 load 在释放槽位时会写入一行 `qwen serve debug: Hosted cold open timing {...}`，无论打开是否成功。它具有相同的字段但没有 `promptId`，并添加了 `status`，即路由回复的 HTTP 状态。其 `receivedAt` 是路由开始的时间。其 marks 为 `slot`、`writer`（获取到 writer）、`journal`（journal 读回）、`recovered`（journal 已重放且 activation 已安装）、`sessionDiagnostics` 和 `executionDiagnostics`（模型使用和执行诊断已恢复，当 store 支持时）以及 `ended`。
+
+每 5 秒一行 `qwen serve debug: Hosted event loop delay {...}` 给出自上一行以来的延迟。它包含 20 毫秒的采样间隔，因此空闲进程报告约 20。其 `utilization` 是同一间隔内的事件循环利用率。
+
+要查看 store 调用在 Java 处理之前等待了多长时间，请在控制平面上启用 Tomcat 访问日志，使用类似 `%{begin:msec}t %D %m %U` 的模式，并将其开始时间与 `receivedAt + at` 进行比较。主机的时钟必须同步。
 
 ## 流程
 
@@ -201,6 +218,9 @@ flowchart TD
 - **已接受的 prompt、continuation 和 cancellation 变更具有生命周期日志。** `prompt enqueued`、`continuation enqueued` 和 `cancel sent` 包含 `sessionId`、适用时的 `promptId` 以及提供时的 `clientId`；prompt 内容不会被记录。为每个独立的控制器使用不同的稳定 client ID。故意共享 ID 的控制器在这些记录中是无法区分的。
 - **DaemonLogger 保留策略基于大小，而非基于时间。** 活动文件和四个归档按每个系列限制；活跃的 fallback 所有者永远不会被删除。
 - **访问摘要有意的丢失统计。** WARN 级别的 `access logs suppressed` 表示从 stderr 和文件中省略的单独访问记录；它不表示丢弃的 HTTP 请求。
+- **稳态 `304` 轮询是聚合的，而非丢失的。** `304` 响应按路由计数而非按请求记录。60 秒窗口从第一个被计数的 `304` 开始；窗口过期后，下一个 `304` 会为每个路由发出一条 INFO `access polls aggregated`，包含 `polls`、`status=304` 以及自窗口第一个被计数 `304` 以来的经过时间 `windowMs`，然后属于新窗口。最多跟踪 32 个路由键；饱和时的新键会将最少轮询的键驱逐到单个 `(other routes)` 溢出中，而已跟踪的键继续递增。被截断的键携带 `routeOriginalBytes`。`304` 不消耗速率限制令牌，也不计入抑制，因此此摘要是流量缩减，而非上述的丢失统计；它确实会释放已经待处理的 `access logs suppressed` 摘要（来自任一预算），每个消耗自己的令牌，而释放拒绝摘要永远不会消耗操作员令牌。所有其他状态，包括其他 3xx，保留其按请求记录。窗口由下一个 `304` 或优雅关闭封印刷新，永远不会由计时器刷新。参见 [Access-Log 304 Poll Aggregation](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-access-log-304-aggregation.md)。
+- **常规访问记录在健康的稳定 sink 上仅存在于文件中。** 访问日志通过 `{ accessLog: true }` 按调用选择加入，因此记录相同 `request completed` 文本的不相关调用方仍会镜像；策略读取的是该标志，而非消息。选择加入的 INFO 记录在 logger 不是 `stable`、报告任何问题（健康状态为 `degraded`）或在 `close()` 后停止接受文件记录时会到达 stderr。WARN/ERROR 访问记录（status >= 400）以及所有其他 `info` / `warn` / `error` 记录在所有模式下都保留其 stderr 副本，因此外部监督器捕获对于生命周期和故障仍然有用，而稳态轮询不再使其增长；`raw`、启动和文件丢弃摘要记录仍仅存在于文件中，与之前一样。文件记录不变，包括其 trace 字段。参见 [Daemon Access-Log stderr Mirror Policy](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-daemon-access-log-stderr-mirror.md)。
+- **访问记录丢失窗口是有界的，而非消除的。** 只有被抑制的访问记录携带丢弃点回退：当运行中的 daemon 拒绝或丢失其文件副本（队列溢出、sink 中毒、追加或轮转失败）时，该记录会重新发送到 stderr，恢复的副本可能在排在其后面的记录之后到达。`raw()` 不传递回退，因此丢弃的 ACP 子进程 stderr 行或文件丢弃摘要会计入 `droppedRecords` 并丢失；bridge 的 stderr 转发器在将每个子进程行交给 `raw()` 之前自己将其写入 `process.stderr`，因此子进程 stderr 无论此策略如何都会到达外部捕获。问题是针对本次运行累积的，因此一次故障会恢复该 daemon 余生中的镜像。在进程退出时仍在队列中的记录——SIGKILL，或有界关闭 drain 过期后的 `process.exit()`——会从两个 sink 中丢失，这与保留了其同步 stderr 副本的记录不同。stderr 本身也可能失败（EPIPE、关闭的描述符、满的捕获卷）；被抑制的记录不再因抛出异常的发送时 stderr 写入而丢失其文件副本，但文件副本丢失且回退 stderr 写入也失败的记录会从两个 sink 中丢失。
 - **外部 logrotate 不得修改活动系列。** 使用读取/拷贝并在替换后重新打开稳定路径名的发送器。
 - **OpenTelemetry span 包含按请求关联的信息。** 通过 bearer 认证、速率限制和 body 解析的分类守护进程 API 请求携带规范 route、sessionId、clientId 以及（唯一解析时）`qwen-code.workspace.hash` 属性。被较早中间件门控拒绝的请求没有这些请求 span。
 - **HTTP 指标是守护进程全局的。** OpenTelemetry HTTP 请求指标和 Web Shell 状态指标环不包含工作区维度。成功的 session SSE 连接有请求 span，但不包含在普通请求计数/持续时间指标中，因为其生命周期不是请求延迟；失败的 SSE 握手正常计数。

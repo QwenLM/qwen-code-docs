@@ -42,6 +42,11 @@ PR을 제출하기 전에 `npm run preflight`를 실행하여 모든 자동 검�
 
 사용자 대상 변경사항(예: 새 명령어, 수정된 플래그, 동작 변경)을 도입하는 PR은 `/docs` 디렉토리의 관련 문서도 업데이트해야 합니다.
 
+새로 작성하거나 업데이트한 설계 문서는 같은 디렉토리와 PR에 완전한 영어(` <name>.md`) 및
+간체 중국어(` <name>.zh-CN.md`) 버전을 모두 포함해야 합니다.
+구조, 결정사항, 제약사항, 수용 기준을 일관되게 유지하고 상호 언어 링크를 추가하세요.
+설계 문서 요구사항은 [English](https://github.com/QwenLM/qwen-code/blob/main/docs/design/README.md) 또는 [간체 중국어](https://github.com/QwenLM/qwen-code/blob/main/docs/design/README.zh-CN.md)를 참조하세요.
+
 #### 6. 명확한 커밋 메시지와 좋은 PR 설명 작성
 
 PR은 명확하고 설명적인 제목과 변경사항에 대한 자세한 설명을 가져야 합니다. 커밋 메시지에 [Conventional Commits](https://www.conventionalcommits.org/) 표준을 따르세요.
@@ -50,6 +55,77 @@ PR은 명확하고 설명적인 제목과 변경사항에 대한 자세한 설�
 - **나쁜 PR 제목:** `Made some changes`
 
 PR 설명에서 변경사항의 "why"를 설명하고 관련 이슈에 연결하세요(예: `Fixes #123`).
+
+#### 7. 리뷰 요청 전 병합 게이트 충족
+
+자동 리뷰에 미해결 **Critical** 발견이 없고 심층 검증이 **`merge-ready`** 를 보고하면 PR이 병합됩니다. 여기에 녹색 CI와 유지관리자 승인이 필요합니다. 두 결과 모두 프로젝트와 함께 제공되는 skill에서 나옵니다. `/review`는 CLI에 포함되어 있고, `/verify-pr`은 `.qwen/skills/verify-pr/`에 있습니다.
+
+심층 검증은 실행 가능한 변경에 적용됩니다. 변경된 모든 파일(이름 변경의 이전 경로 포함)이 소문자 확장자 `.md`, `.txt`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg` 중 하나로 끝나고, 변경된 경로가 어떤 깊이에도 `.qwen/`, `.github/workflows/`, `scripts/` 디렉토리를 포함하지 않을 때만 PR이 `n/a`로 처리되어 검증 라운드가 필요 없습니다. 자동 라운드는 이러한 PR에 댓글을 달지 않습니다. ` @qwen-code /verify` 댓글이 답니다.
+
+**이 저장소에 쓰기 권한이 있다면**, CI가 둘 다 자동으로 생성합니다. 리뷰 봇이 PR에서 자동으로 실행되고, 브랜치가 이 저장소에 있고 draft가 아닌 PR의 모든 push에서 심층 검증 라운드가 실행됩니다. 로컬에서 실행할 필요가 없습니다.
+
+**fork에서 기여하는 경우**, 검증 레인은 쓰기 권한이 있는 사람만 후원할 수 있으므로 모든 라운드가 유지관리자를 기다립니다. 리뷰를 요청하기 전에 두 skill을 직접 실행하는 것이 병합되는 가장 빠른 방법입니다. 봇 왕복을 기다리지 않고 자신의 루프에서 발견을 수정합니다.
+
+clone에 CLI를 설치, 빌드, 시작하세요:
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+그런 다음 세션에서 skill을 호출하세요:
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review`는 Critical 및 Suggestion 발견을 보고합니다. 모든 Critical을 수정하고 남은 것이 없을 때까지 다시 실행하세요.
+- `/verify-pr`은 `tmp/pr<n>-verify-<ts>/report.md`와 판정(`merge-ready`, `findings`, `blocked`, `inconclusive`)을 작성합니다. `merge-ready`를 목표로 하세요.
+- `QwenLM/qwen-code`를 가리키는 `upstream` remote를 유지하고 `/verify-pr`에 `--repo`를 전달하세요. fork 레이아웃에서 `origin`은 당신의 fork이며, 같은 PR 번호가 다른 PR입니다.
+
+`/verify-pr`은 인증 없는 컨테이너와 두 개의 별도 체크아웃이 필요합니다. 스크립트를 제공하는 신뢰된 체크아웃과 실행할 PR head의 깨끗한 clone입니다. [로컬 컨테이너 레시피](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)를 따르세요. 이 설정이 없으면 유지관리자에게 검증을 요청하세요.
+
+기본적으로 로컬 `/verify-pr` 실행은 보고서를 디스크에 보관합니다(`--publish`는 유지관리자 경로입니다). 판정과 보고서 요약을 PR 설명에 붙여넣어 리뷰어가 변경이 이미 실행되었음을 볼 수 있도록 하세요. `/review`는 별개입니다. `--comment`를 전달하거나 `review.comment` 설정을 활성화하면 PR에 게시합니다.
+
+<details>
+<summary>중국어 설명</summary>
+
+**7. 리뷰 요청 전 병합 게이트 충족**
+
+PR이 병합되려면 자동 리뷰에 미해결 **Critical** 발견이 없어야 하고, 심층 검증에서 **`merge-ready`** 가 나와야 하며, CI가 모두 통과하고 유지관리자의 승인을 받아야 합니다. 이 두 결과는 모두 프로젝트와 함께 제공되는 skill에서 나옵니다. `/review`는 CLI에 내장되어 있고, `/verify-pr`은 `.qwen/skills/verify-pr/`에 있습니다.
+
+심층 검증은 실행할 수 있는 변경에만 적용됩니다. 변경된 모든 파일(이름 변경된 파일의 이전 경로 포함)이 소문자 확장자 `.md`, `.txt`, `.png`, `.jpg`, `.jpeg`, `.gif` 또는 `.svg` 중 하나로 끝나고, 변경된 경로가 어떤 깊이에서도 `.qwen/`, `.github/workflows/` 또는 `scripts/` 디렉토리를 포함하지 않을 때만 PR이 `n/a`로 처리되어 추가 검증 라운드가 필요 없습니다. 자동 라운드는 이러한 PR에 댓글을 달지 않습니다. ` @qwen-code /verify` 댓글이 달린 라운드는 답니다.
+
+**이 저장소에 쓰기 권한이 있다면**, CI가 두 결과를 모두 자동으로 생성합니다. 리뷰 봇이 PR에서 자동으로 실행되며, 브랜치가 이 저장소에 있고 PR이 draft가 아닌 경우 모든 push에서 심층 검증 라운드가 자동으로 실행됩니다. 로컬에서 실행할 필요가 없습니다.
+
+**fork에서 기여하는 경우**, 검증 레인은 쓰기 권한이 있는 사람만 시작할 수 있으므로 모든 라운드에서 유지관리자를 기다려야 합니다. 리뷰를 요청하기 전에 두 skill을 직접 실행하는 것이 가장 빠른 병합 방법입니다. 봇 왕복을 기다리지 않고 자체 루프에서 발견을 수정합니다.
+
+clone에 CLI를 설치, 빌드, 시작하세요:
+
+```bash
+corepack pnpm install --frozen-lockfile
+npm run build
+npm start
+```
+
+그런 다음 세션에서 skill을 호출하세요:
+
+```text
+/review <pr-number>
+/verify-pr <pr-number> --repo QwenLM/qwen-code
+```
+
+- `/review`는 Critical 및 Suggestion 발견을 보고합니다. 모든 Critical을 수정하고 남은 것이 없을 때까지 다시 실행하세요.
+- `/verify-pr`은 `tmp/pr<n>-verify-<ts>/report.md`와 판정(`merge-ready`, `findings`, `blocked`, `inconclusive`)을 작성합니다. `merge-ready`를 목표로 하세요.
+- `QwenLM/qwen-code`를 가리키는 `upstream` remote를 유지하고 `/verify-pr`에 `--repo`를 전달하세요. fork 레이아웃에서 `origin`은 당신의 fork이며, 같은 PR 번호는 다른 PR입니다.
+
+`/verify-pr`은 인증 없는 컨테이너와 두 개의 별도 체크아웃이 필요합니다. 스크립트를 제공하는 신뢰된 체크아웃과 실행할 PR head의 깨끗한 clone입니다. [로컬 컨테이너 레시피](https://github.com/QwenLM/qwen-code/blob/main/.qwen/skills/verify-pr/SKILL.md#local-container-recipe-docker--model-proxy)를 따르세요. 이 설정이 없으면 유지관리자에게 검증을 요청하세요.
+
+기본적으로 로컬 `/verify-pr` 실행은 보고서를 디스크에 보관합니다(`--publish`는 유지관리자 경로입니다). 판정과 보고서 요약을 PR 설명에 붙여넣어 리뷰어가 변경이 이미 실행되었음을 볼 수 있도록 하세요. `/review`는 별개입니다. `--comment`를 전달하거나 `review.comment` 설정을 활성화하면 PR에 게시합니다.
+
+</details>
 
 ## 개발 환경 설정 및 워크플로우
 
@@ -76,7 +152,7 @@ cd qwen-code
 `package.json`에 정의된 의존성과 루트 의존성을 설치하려면:
 
 ```bash
-npm install
+corepack pnpm install --frozen-lockfile
 ```
 
 전체 프로젝트(모든 패키지)를 빌드하려면:
@@ -145,7 +221,7 @@ npm run preflight
 
 이 명령은 프로젝트의 `package.json`에 정의된 대로 ESLint, Prettier, 모든 테스트 및 기타 검사를 실행합니다.
 
-_Tip_
+_ProTip_
 
 클론 후 git precommit hook 파일을 생성하여 커밋이 항상 깔끔한지 확인하세요.
 
@@ -294,7 +370,7 @@ CLI의 React 기반 UI를 디버그하려면 React DevTools를 사용할 수 있
 
 ```
 npm run clean
-npm install
+corepack pnpm install --frozen-lockfile
 npm run auth
 npm run prerelease:dev
 npm publish --workspaces

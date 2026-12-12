@@ -85,6 +85,12 @@ Workspaces créés par l'application ou des projets locaux explicitement import�
 la même origine navigateur authentifiée ;
 vous n'avez pas besoin d'une deuxième commande démon ou page navigateur.
 
+L'application unifiée supporte actuellement la page en boucle locale. L'entrée
+Mobile access / Local Control existante du shell complet n'est pas intégrée au
+démarrage Managed : un écouteur LAN apparié ne peut pas ouvrir cette page unifiée. Le partage
+Mobile nécessite une intégration séparée ; le démon ordinaire conserve son comportement
+Local Control existant.
+
 Dans **Ajouter un workspace**, choisissez **Local (daemon)** ou **Managed (Managed Agent)**
 avant de soumettre. Le choix par défaut est le service de la conversation en cours.
 Les lignes de workspace et **Nouvelle tâche** affichent ce service, et les nouvelles tâches héritent du
@@ -107,6 +113,16 @@ Le Harness utilise la configuration de modèle Qwen normale et les identifiants 
 Configurez un modèle en utilisant la configuration CLI Qwen habituelle avant d'envoyer votre premier
 prompt. Files et Shell utilisent le mode d'approbation `default` ; l'UI Managed demande
 l'approbation avant une action qui la nécessite.
+
+Une Managed Session avec capacité shell propose également **Terminal**. Le navigateur obtient
+un ticket à usage unique et se connecte par la même porte d'entrée locale authentifiée.
+C'est un shell humain, pas un outil de modèle : un opérateur autorisé peut exécuter
+des commandes arbitraires en tant que compte OS du serveur sans approbation modèle
+par commande. Le worker local n'a pas d'isolation conteneur, donc le lanceur est
+réservé aux opérateurs auxquels vous faites confiance avec ce compte. Ce lanceur local active
+toujours Terminal et ne fournit aucun opt-out. Le contrôle local restant est qui peut atteindre
+la page affichée et son bearer token, pas si Terminal est activé. L'approbation shell
+pour les actions de modèle n'est pas une autorisation de terminal.
 
 Après un redémarrage, continuer une Session existante peut attendre que son bail
 d'écriture SQL précédent expire (60 secondes par défaut). Conservez le répertoire de données original
@@ -260,7 +276,5 @@ assets ni ne contourne l'environnement de release de production.
 
 Voir le [design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) bilingue pour
 les limites de propriété et les critères de validation, et la
-[référence serveur Java](../../packages/managed-agent-server/README.md) pour
-les déploiements MySQL orientés opérateur., et la
-[référence serveur Java](../../packages/managed-agent-server/README.md) pour
+[référence serveur Java](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md) pour
 les déploiements MySQL orientés opérateur.

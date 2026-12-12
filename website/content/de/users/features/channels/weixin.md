@@ -6,8 +6,29 @@ Diese Anleitung beschreibt die Einrichtung eines Qwen Code-Kanals auf WeChat üb
 
 - Ein WeChat-Konto, das QR-Codes scannen kann (mobile App)
 - Zugriff auf die iLink Bot-Plattform (die offizielle Bot-API von WeChat)
+- Das WeChat ClawBot-Plugin muss auf diesem Konto aktiviert sein. Die folgende Anmeldung autorisiert den Bot; das Plugin ist das, was Ihnen eine Konversation gibt, in der Sie mit ihm sprechen können. Siehe [Wohin Nachrichten gesendet werden](#where-to-send-messages) – dies ist der Schritt, der bei Erst-Einrichtungen am häufigsten übersehen wird.
 
-## Einrichtung
+## Einrichtung in der WebShell
+
+Die Browser-Oberfläche wickelt den gesamten Ablauf ab, einschließlich der QR-Anmeldung – kein Terminal und keine manuell bearbeitete Einstellungsdatei.
+
+1. Öffnen Sie **Channel settings** und wählen Sie **WeChat** aus den verfügbaren Plattformen.
+2. Im Credentials-Bereich des Editors zeigt das WeChat-Kontopanel an, ob Sie angemeldet sind. Klicken Sie auf **Log in with QR code**.
+3. Scannen Sie den angezeigten QR-Code mit WeChat und bestätigen Sie auf Ihrem Telefon. Das Panel wechselt von "Scan the QR code" zu "Scanned" zu "WeChat connected", und der Daemon speichert die Anmeldedaten für Sie.
+4. Füllen Sie Kanalname, Workspace und Zugriffsrichtlinie aus, dann **Save**. Lassen Sie die Allowlist leer und genehmigen Sie Absender stattdessen unter **Pending requests** – siehe [Wer darf damit sprechen](#who-is-allowed-to-talk-to-it).
+5. Starten Sie den Kanal von seiner Karte aus.
+6. Senden Sie eine Nachricht in der 微信ClawBot-Konversation – [Wohin Nachrichten gesendet werden](#where-to-send-messages).
+
+Das Panel bietet auch **Log in again** und **Log out**. Wenn der QR-Code abläuft, klicken Sie auf **Refresh QR code**. Wenn der Encoder keinen QR-Code darstellen kann, zeigt das Panel stattdessen die Login-URL als Link an.
+
+Zwei wichtige Punkte:
+
+- Das Konto wird **von jedem WeChat-Kanal auf diesem Daemon gemeinsam genutzt**. Erneutes Anmelden ersetzt es. Bereits laufende Kanäle behalten das vorherige Konto, bis Sie sie neu starten.
+- Zum Speichern eines Kanals ist keine Anmeldung erforderlich. Sie können ihn vorab konfigurieren, aber zum Starten ist ein angemeldetes Konto erforderlich.
+
+Wenn das Panel meldet, dass der Daemon die WeChat-Anmeldung nicht unterstützt, aktualisieren Sie den Daemon oder verwenden Sie den untenstehenden Terminal-Weg.
+
+## Einrichtung über das Terminal
 
 ### 1. Anmeldung per QR-Code
 
@@ -51,7 +72,30 @@ qwen channel start my-weixin
 qwen channel start
 ```
 
-Öffnen Sie WeChat und senden Sie eine Nachricht an den Bot. Sie sollten während der Verarbeitung durch den Agenten eine Eingabeanzeige ("...") sehen, gefolgt von der Antwort.
+Senden Sie ihm dann eine Nachricht – im nächsten Abschnitt erfahren Sie, welche Konversation dafür zu verwenden ist.
+
+## Wohin Nachrichten gesendet werden
+
+**Verwenden Sie die Konversation "微信ClawBot", nicht eine Direktnachricht an ein WeChat-Konto.**
+
+Das Scannen des QR-Codes autorisiert einen Bot für Ihr Konto; es verwandelt dieses Konto nicht in einen Bot. Nachdem das Plugin aktiv ist, erscheint eine separate Konversation namens **微信ClawBot** in der Chatliste des Kontos, das den Code gescannt hat. Öffnen Sie diese Konversation und senden Sie Ihre Nachricht dorthin. Sie sollten eine Eingabeanzeige ("...") sehen, während der Agent verarbeitet, gefolgt von der Antwort.
+
+Zwei Konsequenzen, die Sie vor dem Testen kennen sollten:
+
+- **Eine Direktnachricht an das scannende Konto erreicht den Kanal niemals.** Sie kommt in WeChat auf Ihrem Telefon als gewöhnlicher Chat an, und der Kanal sieht gar nichts – kein Fehler, keine Logzeile, keine Pairing-Anfrage. Jede Diagnose sieht gesund aus, während nichts passiert.
+- **Der Bot ist an das Konto gebunden, das gescannt hat.** Eine andere Person kann ihn nicht erreichen, indem sie dieses Konto anschreibt, und der Bot kann keine Konversation von selbst beginnen: Sie senden immer die erste Nachricht.
+
+Wenn die 微信ClawBot-Konversation fehlt, ist das Plugin noch nicht aktiv. Gemäß WeChats [ClawBot-Dokumentation](https://developers.weixin.qq.com/doc/aispeech/knowledge/openapi/Clawbotrelated.html) wird das Plugin in den Einstellungen von WeChat auf dem Konto verwaltet, das den Code gescannt hat, und es erfordert eine aktuelle WeChat-Version mit installiertem OpenClaw auf dem Gerät. Konsultieren Sie diese Seite für die aktuellen Versionsanforderungen und Bindungsschritte, anstatt einer hier zitierten Versionsnummer.
+
+## Wer darf damit sprechen
+
+Unter der Standardrichtlinie `privatePolicy: "pairing"` wird die erste Nachricht eines unbekannten Absenders **nicht an den Agenten weitergeleitet**: Der Kanal zeichnet eine Pairing-Anfrage auf, antwortet mit einem 8-stelligen Pairing-Code und verwirft die Nachricht selbst. Es kommt also eine Antwort an – nur keine Antwort auf das, was Sie gefragt haben. Genehmigen Sie die Anfrage und **senden Sie eine weitere Nachricht**; die Genehmigung spielt die verworfene Nachricht nicht erneut ab.
+
+In der 微信ClawBot-Konversation sind Sie der einzige Absender, die Anfrage, die Sie genehmigen, ist also die, die Ihre eigene erste Nachricht erzeugt hat. Siehe [DM Pairing](./overview#dm-pairing) für den vollständigen Ablauf, einschließlich der Genehmigung per Code vom Terminal aus.
+
+`allowedUsers` genehmigt Absender vorab, sodass sie das Pairing überspringen. Es gleicht die **Plattform-Benutzer-ID** ab, die wie `oAbCd… @im.wechat` aussieht – nicht ein WeChat-Name oder Handle. Ein Eintrag, der nicht übereinstimmt, wird stillschweigend ignoriert, sodass ein hier eingegebenes Handle konfiguriert aussieht, aber niemals wirksam wird.
+
+Der einfachste Weg ist, **`allowedUsers` leer zu lassen** und Personen unter **Pending requests** im Kanal-Editor zu genehmigen. Eine Genehmigung wird persistiert, übersteht also Neustarts. Wenn Sie das Feld vorab füllen möchten, lesen Sie die echte ID aus einer Pairing-Anfrage, anstatt sie zu raten.
 
 ## Bilder und Dateien
 
@@ -96,9 +140,15 @@ Ihre WeChat-Anmeldesitzung ist abgelaufen. Stoppen Sie den Kanal und führen Sie
 
 ### Bot antwortet nicht
 
-- Überprüfen Sie die Terminalausgabe auf Fehler
-- Stellen Sie sicher, dass der Kanal läuft (`qwen channel start my-weixin`)
-- Wenn Sie `privatePolicy: "allowlist"` verwenden, stellen Sie sicher, dass Ihre WeChat-Benutzer-ID in `allowedUsers` enthalten ist
+Arbeiten Sie diese der Reihe nach ab – die ersten beiden erzeugen nirgends einen Fehler, sodass das Prüfen von Logs allein sie nicht findet:
+
+1. **In welche Konversation haben Sie gesendet?** Es muss 微信ClawBot sein, nicht eine Direktnachricht an ein WeChat-Konto. Siehe [Wohin Nachrichten gesendet werden](#where-to-send-messages).
+2. **Haben Sie eine Pairing-Anfrage genehmigt und dann eine neue Nachricht gesendet?** Die Nachricht, die die Anfrage ausgelöst hat, wird verworfen, und die Genehmigung bringt sie nicht zurück.
+3. Stellen Sie sicher, dass der Kanal läuft (`qwen channel status` oder `qwen channel start my-weixin`).
+4. Überprüfen Sie die Terminalausgabe auf Fehler. `[weixin] Poll error` deutet auf die Upstream-Verbindung hin; `Session expired (errcode -14)` bedeutet, dass Sie sich erneut anmelden müssen.
+5. Wenn Sie `allowedUsers` vorab gefüllt haben, bestätigen Sie, dass der Eintrag eine Plattform-Benutzer-ID ist (`oAbCd… @im.wechat`) und kein WeChat-Handle. Ein nicht übereinstimmender Eintrag wird ohne Warnung ignoriert.
+
+**"Nichts angekommen" von "angekommen und abgelehnt" unterscheiden.** Der Kanal protokolliert eingehende Entscheidungen in `<channel>-<hash>-channel-events.jsonl` unter seinem State-Verzeichnis (`~/.qwen/channels/<workspace-scope>/`). Wenn diese Datei nicht existiert, hat keine Nachricht den Kanal jemals erreicht – die Ursache liegt davor, fast immer die Konversation, an die Sie gesendet haben. Wenn sie existiert und `"outcome":"skipped"` mit `"reason":"sender_pairing_required"` enthält, ist die Nachricht angekommen und wartet auf Genehmigung, und das `actor`-Feld des Eintrags ist die genaue Plattform-Benutzer-ID, die zu genehmigen oder zur Allowlist hinzuzufügen ist.
 
 ### Bilder funktionieren nicht
 

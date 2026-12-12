@@ -377,16 +377,17 @@ qwen mcp add firecrawl \
 
 ### SerpApi
 
-由 SerpApi 提供的官方托管 MCP 服务器，通过单一工具提供来自 Google、百度、Bing 等搜索引擎的实时结构化搜索结果。搜索查询及其参数将发送至 SerpApi。
+SerpApi 提供的官方托管 MCP 服务器，提供来自 Google、Bing、百度及其他搜索引擎的实时结构化搜索结果，以及页面提取、网站地图映射和爬取功能。搜索查询、其参数以及你要求它读取的 URL 会被发送至 SerpApi。
 
 - **文档：** https://serpapi.com/integrations/mcp
 - **费用：** 付费（提供免费计划）
 - **获取 API Key：** https://serpapi.com/manage-api-key
-- **适用场景：** 从多种搜索引擎中获取结构化结果
+- **适用场景：** 从多种搜索引擎中获取结构化结果，以及网页提取
 
 #### 可用工具
 
 - `search` — 网络搜索，可选择将结果以 Markdown 返回
+- `extract` — 提取单个网页、映射网站的 URL，或爬取并提取多个页面
 
 #### 设置
 
@@ -414,7 +415,7 @@ qwen mcp add serpapi \
 }
 ```
 
-将 `${SERPAPI_API_KEY}` 替换为你的实际 API key，或者将其设置为环境变量。该 key 仅在搜索时需要。没有有效的 API key，服务器仍会连接并列出其工具，但 `search` 会返回错误。
+将 `${SERPAPI_API_KEY}` 替换为你的实际 API key，或者将其设置为环境变量。没有有效的 API key，服务器仍会连接并列出其工具，但 `search` 和 `extract` 会返回错误。
 
 ---
 
@@ -518,5 +519,103 @@ qwen mcp add you -t http "https://api.you.com/mcp?profile=free"
 ```
 
 将 `${YDC_API_KEY}` 替换为你的实际 You.com API key，或者将其设置为环境变量。
+
+---
+
+### SpecStream
+
+SpecStream 提供的托管 MCP 服务器，支持网络搜索、页面阅读和多步研究。搜索查询、你要求它读取的 URL 以及研究问题会被发送至 SpecStream。
+
+- **文档：** https://specstream.ai/docs/mcp
+- **费用：** 付费（按调用次数从预付费余额扣费；新账户可获得 $10 额度）
+- **获取 API Key：** https://specstream.ai/workspace（Agents & API）
+- **适用场景：** 每个结果都附带来源 URL 和发布日期的网络搜索，以及将页面或 PDF 作为 Markdown 阅读
+
+#### 可用工具
+
+- `search_web` — 网络搜索
+- `read_pages` — 以 Markdown 或文本形式阅读最多 20 个页面或文档
+- `research_price`、`start_research`、`get_research` — 获取报价、启动和阅读多步研究报告
+
+该服务器还提供 SpecStream 账户中保存的列表和监控工具。
+
+#### 设置
+
+**方法 1：CLI 命令（远程 MCP）**
+
+```bash
+qwen mcp add specstream \
+  -t http \
+  "https://api.specstream.ai/mcp" \
+  -H "Authorization: Bearer ${SPECSTREAM_API_KEY}"
+```
+
+**方法 2：`settings.json`（远程 MCP）**
+
+```json
+{
+  "mcpServers": {
+    "specstream": {
+      "httpUrl": "https://api.specstream.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPECSTREAM_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+将 `${SPECSTREAM_API_KEY}` 替换为你的实际 API key，或者将其设置为环境变量。
+
+---
+
+### SearchApi
+
+SearchApi 的托管 MCP 服务器，提供来自 Google（网页、地图、购物、航班、酒店、新闻、学术、趋势）、Amazon、YouTube、Reddit、GitHub 等网站的实时结构化搜索结果。搜索查询及其参数会发送至 SearchApi。
+
+- **文档：** https://www.searchapi.io/integrations/mcp
+- **费用：** 付费（新账户获得 100 次免费请求）
+- **获取 API Key：** https://www.searchapi.io/mcp_integrations（在 https://www.searchapi.io 注册后，创建集成并复制其 MCP token；常规 SearchApi API key 在此不被接受）
+- **适用场景：** 来自 Google 垂直搜索和特定网站搜索（购物、旅行、视频、论坛、代码）的结构化结果，工具集按集成选择
+
+#### 可用工具
+
+工具按捆绑包提供，你在创建集成时选择，因此服务器列出的工具取决于该选择。捆绑包包括：
+
+- 网页搜索 — Google 和 Seznam 网页搜索，以及解析 Google 的重定向链接
+- 新闻搜索 — Google News、DuckDuckGo News、Naver News 和 Baidu News
+- Google 地图、Google 旅行、Google 购物、Google 学术和 Google 趋势 — 对应的 Google 服务
+- YouTube、Reddit、GitHub、Hacker News 和 Wikipedia — 搜索，以及视频字幕、帖子和评论、仓库和文章
+- Amazon、Walmart、eBay 及其他购物网站 — 产品搜索和详情
+
+文档页面列出了所有捆绑包和工具。
+
+#### 设置
+
+**方法 1：CLI 命令（远程 MCP）**
+
+```bash
+qwen mcp add searchapi \
+  -t http \
+  "https://www.searchapi.io/mcp" \
+  -H "X-MCP-Token: ${SEARCHAPI_MCP_TOKEN}"
+```
+
+**方法 2：`settings.json`（远程 MCP）**
+
+```json
+{
+  "mcpServers": {
+    "searchapi": {
+      "httpUrl": "https://www.searchapi.io/mcp",
+      "headers": {
+        "X-MCP-Token": "${SEARCHAPI_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+将 `${SEARCHAPI_MCP_TOKEN}` 替换为你的集成的 MCP token，或者将其设置为环境变量。token 放在 `X-MCP-Token` header 中，而不是 `Authorization` 中，SearchApi 将后者保留用于 OAuth。
 
 ---

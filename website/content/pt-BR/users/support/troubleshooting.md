@@ -102,12 +102,32 @@ O limite de anexo permanece em 8 MiB. Se um upload expirar ou o daemon reiniciar
 - **A rolagem do trackpad no tmux altera o histórico de prompts em vez de rolar a conversa**
   - **Problema:** Em uma sessão do tmux, a rolagem do trackpad ou da roda do mouse pode percorrer os prompts anteriores, de forma semelhante a pressionar `Up Arrow` ou `Down Arrow`.
   - **Causa:** O tmux pode traduzir gestos da roda do mouse em sequências simples de teclas de seta. Essas sequências são indistinguíveis de pressionamentos reais de teclas de seta no momento em que o qwen-code as recebe.
-  - **Solução:** Se o modo de leitor de tela estiver desativado, certifique-se de que `ui.useTerminalBuffer` esteja habilitado; em seguida, use `Shift+Up` / `Shift+Down` ou a roda do mouse quando o tmux encaminhar eventos da roda para o aplicativo (requer `ui.mouseTracking`). Se preferir o scrollback do host, ajuste as associações de mouse do seu tmux para eventos da roda.
+  - **Solução:** Se o modo de leitor de tela estiver desativado, certifique-se de que `ui.useTerminalBuffer` esteja habilitado; em seguida, use `Shift+Up` / `Shift+Down` ou a roda do mouse quando o tmux encaminhar eventos da roda para o aplicativo (requer `ui.mouseTracking`). Para passar `Up Arrow` / `Down Arrow` diretamente para a viewport quando o compositor estiver vazio, defina `ui.arrowKeysScrollTranscript` como `true`; o histórico de entrada passa a ser acessível com `Ctrl+P` / `Ctrl+N`. Se preferir o scrollback do host, ajuste as associações de mouse do seu tmux para eventos da roda.
+
+- **Saída em streaming pisca ou apresenta rasgos no Windows Terminal ou tmux**
+  - **Problema:** Enquanto uma resposta é transmitida em streaming, a tela pode ser redesenhada em rajadas visíveis, especialmente quando o conteúdo excede a altura da viewport.
+  - **Causa:** O Ink pode limpar e redesenhar a tela inteira para um frame excedente. Ele emite marcadores de atualização sincronizada (DECSET 2026) ao redor do redesenho para que terminais compatíveis possam pintá-lo como uma unidade. Versões mais antigas do Windows Terminal e o Console clássico do Windows (conhost) não têm suporte para esses marcadores.
+  - **Solução:** Use o Windows Terminal 1.24 ou posterior e tente a mesma sessão novamente. Se você usa tmux, use a versão 3.7 ou posterior com um terminal externo que suporte atualizações sincronizadas. Se a oscilação persistir, tente a mesma sessão fora do tmux e informe as versões do seu terminal e tmux. Consulte a [implementação do Windows Terminal](https://github.com/microsoft/terminal/pull/18826) e as [notas de lançamento do tmux 3.7](https://github.com/tmux/tmux/blob/3.7/CHANGES#L279-L280).
+  - **Substituições de ambiente:** `QWEN_CODE_FORCE_SYNCHRONIZED_OUTPUT=1` e `QWEN_CODE_DISABLE_SYNCHRONIZED_OUTPUT=1` controlam o wrapper adicional do Qwen Code. O Ink emite seus próprios marcadores em sessões interativas, e o Qwen Code ignora seu wrapper no modo de leitor de tela.
 
 - **O clique direito não faz nada, links não abrem ou o texto não pode ser selecionado no terminal**
   - **Problema:** Menus de contexto nativos do botão direito, cliques em hyperlinks OSC 8 e a seleção de texto nativa do terminal param de funcionar enquanto o Qwen Code está em execução.
   - **Causa:** Quando `ui.mouseTracking` está habilitado (o padrão), o Qwen Code captura todos os eventos do mouse via rastreamento de mouse SGR para alimentar a seleção de texto no aplicativo, o clique para posicionar o cursor, o hover em linhas, a alternância de itens do histórico e a rolagem da viewport. O terminal encaminha cada evento do mouse para o aplicativo em vez de tratá-lo nativamente. O Qwen Code fornece suas próprias substituições enquanto o rastreamento está ativo: um clique simples abre um hyperlink http(s) OSC 8, e o clique direito em um link ou seleção de texto abre um menu de contexto no aplicativo.
   - **Solução:** Se preferir o tratamento nativo do terminal, defina `"ui.mouseTracking": false` no seu `settings.json`. Isso desativa toda a interação com mouse no aplicativo, incluindo a abertura de links e o menu de contexto no aplicativo. No Histórico Virtualizado (`ui.useTerminalBuffer: true`, o padrão), a roda do mouse não irá mais rolar a transcrição — use `Shift+↑/↓`, `PgUp/PgDn` ou `Ctrl+Home/End` em vez disso. Para também restaurar o scrollback nativo do terminal, defina `"ui.useTerminalBuffer": false`. Requer reinicialização.
+
+- **A tela pisca ou apresenta rasgos em um terminal baseado em web (por exemplo, Alibaba Cloud Workbench)**
+  - **Problema:** Ao executar o Qwen Code dentro de um terminal baseado em navegador (por exemplo, Alibaba Cloud Workbench), a saída da TUI pisca ou apresenta rasgos continuamente.
+  - **Causa:** Com o padrão `ui.useTerminalBuffer: true` (Histórico Virtualizado), o Qwen Code renderiza a conversa em uma viewport própria do aplicativo usando redesenhos ANSI de tela cheia. Terminais web de alta latência frequentemente não conseguem aplicar esses redesenhos com rapidez suficiente, o que se manifesta como oscilação ou rasgos. Esses terminais normalmente reportam `TERM=xterm` em um TTY sem `COLORTERM` ou `TERM_PROGRAM`, então o Qwen Code ainda não consegue distingui-los automaticamente de terminais comuns.
+  - **Solução:** Defina `"ui.useTerminalBuffer": false` no seu `settings.json` e reinicie. Isso volta a renderização para saída apenas por acréscimo e o buffer de scrollback nativo do terminal, que terminais web lidam bem. Opcionalmente, defina também `"ui.mouseTracking": false` para restaurar menus nativos de clique direito e links clicáveis.
+    - Exemplo:
+      ```json
+      {
+        "ui": {
+          "useTerminalBuffer": false
+        }
+      }
+      ```
+    - **Observação:** `ui.renderMode` controla apenas o modo de exibição de Markdown e não afeta a oscilação. Enquanto `ui.useTerminalBuffer` estiver desativado, as teclas de rolagem da viewport do aplicativo (`Shift+↑/↓`, `PgUp`/`PgDn`, `Ctrl+Home/End`) não se aplicam — use o scrollback do próprio terminal.
 
 ## IDE Companion não está conectando
 

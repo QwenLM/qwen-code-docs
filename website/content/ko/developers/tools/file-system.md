@@ -62,6 +62,8 @@ Jupyter 노트북(`.ipynb`)의 경우, `read_file`는 노트북 JSON을 파싱�
 
 `notebook_edit`는 Jupyter 노트북(`.ipynb`) 파일을 셀 수준에서 안전하게 편집합니다. 노트북 셀을 변경할 때 `edit`이나 `write_file` 대신 사용하세요.
 
+일반적인 직접 모드 세션에서 Qwen Code는 기본적으로 이 도구를 온디맨드로 로드합니다. 모델은 `tool_search`로 스키마를 검토하고(예: `select:notebook_edit`) `tool_call`을 통해 호출합니다. 시작 시 선언하려면 `tools.visible`에 `notebook_edit`를 추가하세요.
+
 - **도구 이름:** `notebook_edit`
 - **표시 이름:** NotebookEdit
 - **파일:** `notebook-edit.ts`

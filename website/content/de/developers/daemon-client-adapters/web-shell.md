@@ -6,6 +6,53 @@ Web-Chat- und Web-Terminal-Clients sollten `qwen serve` über die
 Daemon-HTTP/SSE-APIs konsumieren und ein clientseitiges Transkript rendern. Native lokale TUI-,
 Channel- und IDE-Integrationen behalten vorerst ihre bestehenden Standardpfade.
 
+## Interface-Terminologie
+
+Dieses Terminologie-Update deckt die Sidebar-Workspace-Überschrift und
+Workspace-Erstellungs-/Verwaltungs-Labels, gewöhnliche Session-Erstellungsaktionen (einschließlich der
+Workspace-Übersicht und der geteilten Managed-Workspace-Zeilenaktion), die Recent-Überschrift
+und den Workspace-Memory-Geltungsbereich ab. Auf diesen Oberflächen verwenden die Labels
+**Workspaces / 工作区**, **New session / 新建会话** und **Recent / 最近**;
+ein einzelner verzeichnisbasierter Eintrag verwendet **Workspace / 工作区**. Der Memory-Geltungsbereich
+verwendet **Workspace / 工作区级** und behält das chinesische Geltungsbereichs-Suffix.
+
+Dies ist keine produktweite Terminologie-Migration. Bestehender Managed-Agent-Seitentext
+und Registrierungsdialogtext (einschließlich 工作空间), der Session-Source-Tab
+**Tasks / 任务**, Workspace-Ausführungshinweise, Offline-Host-Hinweise und anderer
+Session-Hilfstext behalten ihre bestehende Formulierung. Agent-, Skills-, Workflow-, MCP-
+und Genehmigungsbereichs-Labels liegen außerhalb dieses Updates. Geplante Aufgaben, Todo-Einträge,
+Agent/Tool-Ausführungen, Projekte externer Dienste und Git-Worktrees behalten
+ihre Fachbedeutungen. Die Gruppe **No-workspace sessions / 无工作区会话**
+behält ihren Namen und ihre Platzierung; ihre Benennung und Hierarchie sind separate nachgelagerte
+Arbeiten.
+
+Bestehende Übersetzungs-Keys, SDK/API-Felder, gespeicherte Identifikatoren, Konfigurations-
+Keys und Runtime-Logik bleiben unverändert. Label-abgeleitete DOM-Werte ändern sich
+jedoch, einschließlich Dialog-`aria-label`, `data-web-shell-dialog-title` und Button-
+Zugänglichkeitsnamen. Automatisierungen, die auf den alten Text passen, müssen ihre Selektoren aktualisieren;
+beispielsweise lautet der Dialog-Titel jetzt **Add workspace** und nicht **Add Workspace**.
+Der Sidebar-Trigger, die Dialog-Überschrift und der Nicht-Browse-Senden-Button verwenden alle
+**Add workspace**; bereichsbasierte Dialog-Selektoren sind auf
+`[data-web-shell-dialog]` zu beschränken, um sie vom Hintergrund-Trigger zu unterscheiden.
+Die Recent-Überschrift und ihr Regionenname teilen sich weiterhin den gleichen Übersetzungs-
+Key; ein separates beschreibendes Regionen-Label liegt außerhalb dieses reinen Text-Updates.
+
+## Sidebar-Kategorie-Header
+
+Pinned, Workspaces, No-workspace sessions und Recent sind gleichrangige einklappbare
+Kategorien. Ihre aktiven Sidebar-Header verwenden die gleiche Höhe, Abstände, gedämpften
+Text und den nachgestellten Erweiterungs-Chevron, einschließlich Hover- und Tastaturfokus-
+Einblendregeln. No-workspace sessions behält seine unabhängige gespeicherte Erweiterungs-
+Einstellung und sein Suchverhalten. Sein Header in den Archived-Einstellungen behält die
+Workspace-Eintrags-Darstellung.
+
+Chromium-Vergleich mit simulierten Daemon-Antworten (Hover über die eingeklappte
+Kategorie No-workspace sessions):
+
+| Before                                                                     | After                                                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Workspace-entry header](../../assets/sidebar-category-header-before.png) | ![Peer category header](../../assets/sidebar-category-header-after.png) |
+
 ## Gemeinsamer UI-Vertrag
 
 Verwende die TypeScript-SDK-Daemon-UI-Exports als gemeinsame Grenze:
@@ -59,6 +106,20 @@ function Transcript() {
 Der Provider erstellt oder hängt eine Daemon-Session an, abonniert SSE, speichert die letzte Event-ID
 auf dem `DaemonSessionClient` und verbindet den Stream standardmäßig erneut. Caller können dies
 mit `autoReconnect={false}` für Tests oder benutzerdefiniertes Verbindungsmanagement deaktivieren.
+
+### Ausgewählte Sessions löschen
+
+Die Session-Übersicht unterstützt das Löschen von mehr als 100 ausgewählten Sessions. Sie gruppiert
+die Auswahl nach besitzendem Workspace und sendet sequenzielle Anfragen mit jeweils höchens
+100 Session-IDs über den Client jedes Workspaces. Erfolgreiche Löschungen werden
+berücksichtigt, auch wenn eine spätere Anfrage fehlschlägt, einschließlich der Bereinigung einer gelöschten aktuellen
+Session, während der Fehlschlag in der Übersicht angezeigt wird.
+
+Die Batch-Größe folgt der gemeinsamen 100-ID-Anfragevalidierung des Daemons für
+Session-Löschung und -Archivierung, einschließlich Workspace-qualifizierter Routen. Während
+der Löschung werden pro-Session- und Anfragefehler über Batches und
+Workspaces hinweg beibehalten, unabhängig von ihrer Reihenfolge. Eine abgelehnte Anfrage stoppt die verbleibenden
+Batches in ihrem Workspace; andere Workspace-Gruppen werden weiterhin verarbeitet.
 
 ### Composer-Anhänge entfernen
 

@@ -61,6 +61,8 @@ As células do notebook podem então ser editadas com `notebook_edit`. O modelo 
 
 `notebook_edit` edita arquivos de notebook Jupyter (`.ipynb`) com segurança no nível da célula. Use-o em vez de `edit` ou `write_file` ao alterar células do notebook.
 
+Em uma sessão direta padrão, o Qwen Code carrega esta ferramenta sob demanda por padrão. O modelo revisa seu esquema com `tool_search` (por exemplo, `select:notebook_edit`) e a invoca através de `tool_call`. Adicione `notebook_edit` a `tools.visible` para declará-la na inicialização.
+
 - **Nome da ferramenta:** `notebook_edit`
 - **Nome de exibição:** NotebookEdit
 - **Arquivo:** `notebook-edit.ts`

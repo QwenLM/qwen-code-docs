@@ -62,6 +62,8 @@ Normale Planungsanfragen wechseln nicht automatisch den Modus. Wenn du den Read-
 
 Wenn du den Plan-Modus mit `/plan exit` verlässt, wird dein vorheriger Approval-Modus automatisch wiederhergestellt (wenn du z. B. vor dem Wechsel in den Plan-Modus im Auto-Edit-Modus warst, kehrst du zu Auto-Edit zurück).
 
+Shell- und Monitor-Befehle behalten die ausgewählte Ausführungsgenehmigungsrichtlinie bei, während Plan aktiv ist. Befehle, die als zustandsändernd klassifiziert werden, sind weiterhin blockiert. Für Befehle, deren Read-only-Status unbekannt ist, überspringt YOLO die zusätzliche Bestätigung und Auto verwendet seinen normalen Classifier und das manuelle Fallback. Default und Auto-Edit erfordern weiterhin eine einmalige Bestätigung. Explizite Deny-Regeln und Anfragen, die eine Benutzerentscheidung erfordern, bleiben durchgesetzt; die finale Plan-Genehmigung wird nicht automatisch akzeptiert.
+
 **Eine neue Sitzung im Plan-Modus starten**
 
 Um eine neue Sitzung im Plan-Modus zu starten, verwende `/approval-mode` und wähle dann `plan`
@@ -118,11 +120,13 @@ Der Ask Permissions-Modus ist der Standardweg, um mit Qwen Code zu arbeiten. In 
 
 **Ask Permissions-Modus während einer Sitzung aktivieren**
 
-Du kannst während einer Sitzung mit **Shift+Tab** (oder **Tab** unter Windows) in den Ask Permissions-Modus wechseln, um durch die Berechtigungsmodi zu zyklisieren. Wenn du dich in einem anderen Modus befindest, führt das Drücken von **Shift+Tab** (oder **Tab** unter Windows) schließlich zurück zum Ask Permissions-Modus, was durch das Fehlen eines Modus-Indikators am unteren Rand des Terminals angezeigt wird.
+Du kannst während einer Sitzung mit **Shift+Tab** (oder **Tab** unter Windows) in den Ask Permissions-Modus wechseln, um durch die Berechtigungsmodi zu zyklisieren. Wenn du dich in einem anderen Modus befindest, führt das Drücken von **Shift+Tab** (oder **Tab** unter Windows) schließlich zurück zum Ask Permissions-Modus, angezeigt als `⏸ Ask permissions` am unteren Rand des Terminals.
 
 **Eine neue Sitzung im Ask Permissions-Modus starten**
 
-Der Ask Permissions-Modus ist der Anfangsmodus, wenn du Qwen Code startest. Wenn du die Modi gewechselt hast und zum Ask Permissions-Modus zurückkehren möchtest, verwende:
+Standard-Sessions in vertrauenswürdigen Ordnern sind standardmäßig im Auto-Modus. Der eingebaute Standard ist der Ask Permissions-Modus in nicht vertrauenswürdigen Ordnern und bei Verwendung von `--bare` oder `--safe-mode`.
+
+Um [den Ask Permissions-Modus als Standard festzulegen](#configure-ask-permissions-mode-as-default), setze `tools.approvalMode` auf `"default"` in `~/.qwen/settings.json` für dein Benutzerkonto oder in `.qwen/settings.json` für das aktuelle Projekt. Um ihn für einen einzelnen Start auszuwählen, übergebe `--approval-mode default`. Um die aktuelle Sitzung zu wechseln, verwende:
 
 ```
 /approval-mode default
@@ -130,7 +134,13 @@ Der Ask Permissions-Modus ist der Anfangsmodus, wenn du Qwen Code startest. Wenn
 
 **"Headless"-Abfragen im Ask Permissions-Modus ausführen**
 
-Beim Ausführen von Headless-Befehlen ist der Ask Permissions-Modus das Standardverhalten. Du kannst ihn explizit angeben mit:
+Headless-Runs verwenden dieselben Startup-Standards. Bei Standard-Headless-Runs mit Texteingabe schließen Auto und Ask Permissions standardmäßig die Tools shell, monitor, `edit` und `write_file` aus.
+
+Eine explizite Allow-Regel in `permissions.allow` oder `--allowed-tools` kann ein Tool verfügbar halten. Der ausgewählte Genehmigungsmodus und die Berechtigungsregeln bestimmen dann, welche Aufrufe ausgeführt werden können. Beispielsweise kann eine pfadbasierte Allow-Regel `edit` verfügbar halten, und der Auto-Modus kann weiterhin gewöhnliche Workspace-Bearbeitungen außerhalb dieser Regel genehmigen.
+
+Mit sowohl `--input-format stream-json` als auch `--output-format stream-json` kann der Host über das Protokoll auf Genehmigungsanfragen antworten.
+
+Um explizit im Ask Permissions-Modus auszuführen:
 
 ```
 qwen --prompt "Analyze this code for potential bugs"
@@ -156,8 +166,9 @@ Du kannst jede vorgeschlagene Änderung überprüfen und einzeln genehmigen oder
 
 ### Ask Permissions-Modus als Standard konfigurieren
 
-```bash
-// .qwen/settings.json
+Füge dies zu `~/.qwen/settings.json` für dein Benutzer-Standard hinzu oder zu `.qwen/settings.json` für das aktuelle Projekt.
+
+```json
 {
   "tools": {
     "approvalMode": "default"
@@ -206,7 +217,7 @@ Siehe [auto-mode.md](./auto-mode.md) für die vollständige Referenz (Hints-Konf
 
 - **Lange autonome Sitzungen**: Wenn der Ask Permissions-Modus zu oft unterbricht, aber YOLO zu riskant ist.
 - **Vertrauenswürdige Projekte**: Interne Codebasen, bei denen der Agent weiterarbeiten soll, aber du dennoch eine Sicherheitsbarriere für destruktive Shell-Befehle und ausgehende Netzwerkaufrufe möchtest.
-- **Headless-/geplante Ausführungen**: Wenn Auto-Edit nicht ausreicht (der Agent auch Shell-Befehle ausführen muss), du aber Sicherheit bei `rm -rf /`, `curl ... | sh`, Credential-Exfiltration usw. möchtest.
+- **Headless-/geplante Ausführungen**: Für Texteingabe-Runs, die Shell-Befehle benötigen, halte das Shell-Tool explizit verfügbar, beispielsweise mit einer befehlsspezifischen Allow-Regel. Der Auto-Modus wendet dann seine normalen Genehmigungsregeln auf jeden Aufruf an.
 
 ### Wie du den Auto-Modus verwendest
 
@@ -247,7 +258,7 @@ Du kannst das Urteil des Classifiers über Natural-Language-Hints in der setting
 - **Harte Regeln bleiben in Kraft**: `permissions.deny`-Regeln blockieren Aktionen, bevor der Classifier überhaupt ausgeführt wird.
 - **Zu weit gefasste Allow-Regeln werden im Auto-Modus entfernt**: z. B. `permissions.allow: ["Bash"]` (jeden Shell-Befehl erlauben) umgeht den Classifier; das Aktivieren des Auto-Modus deaktiviert solche Regeln vorübergehend, damit der Classifier seine Arbeit tun kann. Die Regeln werden wiederhergestellt, wenn du den Auto-Modus verlässt. Einstellungen auf der Festplatte werden niemals geändert.
 - **Fail-closed**: Wenn die Classifier-API nicht erreichbar ist, wird die Aktion blockiert und nicht erlaubt. Nach zwei aufeinanderfolgenden nicht verfügbaren Aufrufen fällt der nächste Tool-Aufruf auf die manuelle Genehmigung zurück.
-- **Loop-Guard**: Nach drei aufeinanderfolgenden Policy-Blockierungen fällt auch der nächste Aufruf auf die manuelle Genehmigung zurück, damit der Agent nicht in einem Sackgassen-Ansatz stecken bleibt.
+- **Loop-Guard**: Nach drei aufeinanderfolgenden Blockierungen – Classifier-Policy-Blockierungen und deterministische Destruktiv-Befehls-Blockierungen zählen beide – fällt auch der Aufruf, der die dritte Blockierung erreicht, auf die manuelle Genehmigung zurück, damit der Agent nicht in einem Sackgassen-Ansatz stecken bleibt.
 
 ### Beispiel
 
@@ -364,6 +375,6 @@ Plan Mode → Ask Permissions Mode → Auto-Edit Mode → Auto Mode → YOLO Mod
 ### Empfehlungen zur Modusnutzung
 
 1. **Neu in der Codebasis**: Starte mit dem **Plan-Modus** zur sicheren Exploration
-2. **Tägliche Entwicklungsaufgaben**: Verwende **Auto-Accept Edits** (Standardmodus), effizient und sicher
+2. **Tägliche Entwicklungsaufgaben**: Verwende **Auto-Accept Edits**, effizient und sicher
 3. **Automatisierte Skripte**: Verwende den **YOLO-Modus** in kontrollierten Umgebungen für vollständige Automatisierung
 4. **Komplexes Refactoring**: Verwende zuerst den **Plan-Modus** für die detaillierte Planung und wechsle dann zum entsprechenden Modus für die Ausführung

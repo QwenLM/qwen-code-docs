@@ -105,6 +105,26 @@ Das Attachment-Limit bleibt bei 8 MiB. Wenn ein Upload abläuft oder der Daemon 
   - **Ursache:** tmux kann Radgesten in einfache Pfeiltasten-Sequenzen übersetzen. Diese Sequenzen sind für qwen-code nicht mehr von echten Pfeiltastendrücken zu unterscheiden.
   - **Lösung:** Wenn der Screen-Reader-Modus deaktiviert ist, stelle sicher, dass `ui.useTerminalBuffer` aktiviert ist; verwende dann `Shift+Up` / `Shift+Down` oder das Mausrad, wenn tmux Mausrad-Ereignisse an die App weiterleitet (erfordert `ui.mouseTracking`). Um einfache `Pfeil nach oben` / `Pfeil nach unten` an den Viewport weiterzugeben, während der Composer leer ist, setze `ui.arrowKeysScrollTranscript` auf `true`; die Eingabe-Historie ist dann über `Strg+P` / `Strg+N` erreichbar. Wenn du den Host-Scrollback bevorzugst, passe deine tmux-Maus-Bindings für Mausrad-Ereignisse an.
 
+- **Streaming-Ausgabe flackert oder reißt im Windows Terminal oder tmux**
+  - **Problem:** Während eine Antwort gestreamt wird, kann der Bildschirm in sichtbaren Schüben neu gezeichnet werden, besonders wenn der Inhalt die Viewport-Höhe überschreitet.
+  - **Ursache:** Ink kann bei einem überlaufenden Frame den gesamten Bildschirm löschen und neu zeichnen. Es emittiert synchronisierte Update-Marker (DECSET 2026) um die Neuzeichnung, sodass kompatible Terminals sie als Einheit darstellen können. Ältere Windows-Terminal-Versionen und die klassische Windows-Konsole (conhost) unterstützen diese Marker nicht.
+  - **Lösung:** Verwende Windows Terminal 1.24 oder höher und versuche dieselbe Session erneut. Wenn du tmux verwendest, nutze 3.7 oder höher mit einem äußeren Terminal, das synchronisierte Updates unterstützt. Wenn das Flackern weiterhin auftritt, teste dieselbe Session außerhalb von tmux und gib deine Terminal- und tmux-Versionen an. Siehe die [Windows-Terminal-Implementierung](https://github.com/microsoft/terminal/pull/18826) und die [tmux 3.7 Release Notes](https://github.com/tmux/tmux/blob/3.7/CHANGES#L279-L280).
+  - **Umgebungs-Overrides:** `QWEN_CODE_FORCE_SYNCHRONIZED_OUTPUT=1` und `QWEN_CODE_DISABLE_SYNCHRONIZED_OUTPUT=1` steuern den zusätzlichen Wrapper von Qwen Code. Ink emittiert in interaktiven Sessions seine eigenen Marker, und Qwen Code überspringt seinen Wrapper im Screen-Reader-Modus.
+
+- **Bildschirm flackert oder reißt in einem webbasierten Terminal (z. B. Alibaba Cloud Workbench)**
+  - **Problem:** Wenn Qwen Code in einem browserbasierten Terminal ausgeführt wird (z. B. Alibaba Cloud Workbench), flackert oder reißt die TUI-Ausgabe kontinuierlich.
+  - **Ursache:** Mit dem Standardwert `ui.useTerminalBuffer: true` (Virtualized History) rendert Qwen Code die Konversation in einem App-eigenen Viewport mit Vollbild-ANSI-Neuzeichnungen. Hochlatenz-Webterminals können diese Neuzeichnungen oft nicht schnell genug anwenden, was sich als Flackern oder Reißen bemerkbar macht. Solche Terminals melden typischerweise `TERM=xterm` auf einer TTY ohne `COLORTERM` oder `TERM_PROGRAM`, sodass Qwen Code sie derzeit noch nicht automatisch von gewöhnlichen Terminals unterscheiden kann.
+  - **Lösung:** Setze `"ui.useTerminalBuffer": false` in deiner `settings.json` und starte neu. Dies schaltet das Rendering zurück auf Append-Only-Ausgabe und den nativen Scrollback-Buffer des Terminals, was Webterminals gut handhaben können. Optional kannst du auch `"ui.mouseTracking": false` setzen, um native Rechtsklick-Menüs und anklickbare Links wiederherzustellen.
+    - Beispiel:
+      ```json
+      {
+        "ui": {
+          "useTerminalBuffer": false
+        }
+      }
+      ```
+    - **Hinweis:** `ui.renderMode` steuert nur den Markdown-Anzeigemodus und beeinflusst nicht das Flackern. Während `ui.useTerminalBuffer` deaktiviert ist, gelten die In-App-Viewport-Scrolltasten (`Shift+↑/↓`, `PgUp`/`PgDn`, `Strg+Home/End`) nicht – verwende stattdessen den eigenen Scrollback des Terminals.
+
 - **Rechtsklick funktioniert nicht, Links öffnen sich nicht oder Text kann im Terminal nicht ausgewählt werden**
   - **Problem:** Native Rechtsklick-Kontextmenüs, OSC-8-Hyperlink-Klicks und die native Textauswahl des Terminals funktionieren nicht, während Qwen Code läuft.
   - **Ursache:** Wenn `ui.mouseTracking` aktiviert ist (Standard), erfasst Qwen Code alle Mausereignisse über SGR-Maus-Tracking, um die In-App-Textauswahl, Klick-zum-Positionieren, Zeilen-Hover, History-Item-Toggling und Viewport-Scrolling zu ermöglichen. Das Terminal leitet jedes Mausereignis an die App weiter, anstatt es nativ zu verarbeiten. Qwen Code liefert eigene Ersetzungen, während das Tracking aktiv ist: Ein einfacher Klick öffnet einen http(s) OSC 8-Hyperlink, und ein Rechtsklick auf einen Link oder eine Textauswahl öffnet ein In-App-Kontextmenü.

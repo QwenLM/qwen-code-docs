@@ -109,7 +109,7 @@ export const CONDITIONAL_SERVE_FEATURES: ReadonlyMap<
 
 基盤: `health`, `daemon_status`, `capabilities`.
 
-セッション: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (conditional), **`session_shell_command`** (conditional), `session_language`, **`user_language_sync`** (conditional), `session_rewind`, `session_hooks`, `session_branch`.
+セッション: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_events_multiplex`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_delete_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (conditional), **`session_shell_command`** (conditional), `session_language`, **`user_language_sync`** (conditional), `session_rewind`, `session_hooks`, `session_branch`.
 
 ストリーミング: `slow_client_warning`, `typed_event_schema`.
 
@@ -120,6 +120,8 @@ export const CONDITIONAL_SERVE_FEATURES: ReadonlyMap<
 ワークスペースの読み取り専用スナップショット: `workspace_mcp`, `workspace_skills`, `workspace_providers`, `workspace_acp_status`, `workspace_env`, `workspace_preflight`, `workspace_hooks`, `workspace_extensions`.
 
 拡張機能管理: `extension_management_v2` は、グローバルな `/extensions/*` カタログ/ミューテーション/オペレーションの契約と、ワークスペースアクティベーションの投影を追加します。これは公開されている `workspace_extensions` 互換性サーフェスおよび `workspace_qualified_rest_core` とは別物です。
+
+`local_extension_atomic_update_v1` は、期待されるインストールバージョンを持つ信頼されたローカル ZIP 用の `POST /extensions/:extensionId/update-local` を追加します。`extension_local_path_install` とは独立に検出します。
 
 ローカル拡張機能のインストール: `extension_local_path_install` は、両方の拡張機能インストールルートの既存の `source` フィールドにおいて、デーモンホスト上の絶対パスを許可します。プライマリワークスペースの互換性ルートもこれをサポートするため、`extension_management_v2` とは分離されています。また、クライアントは古いデーモンにローカルパスを送信してはなりません。
 

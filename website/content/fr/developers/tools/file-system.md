@@ -61,6 +61,8 @@ Les cellules du notebook peuvent ensuite être éditées avec `notebook_edit`. L
 
 `notebook_edit` édite les fichiers de notebook Jupyter (`.ipynb`) en toute sécurité au niveau de la cellule. Utilisez-le à la place de `edit` ou `write_file` lorsque vous modifiez des cellules de notebook.
 
+Dans une session standard en mode direct, Qwen Code charge cet outil à la demande par défaut. Le modèle consulte son schéma avec `tool_search` (par exemple, `select:notebook_edit`) et l'invoque via `tool_call`. Ajoutez `notebook_edit` à `tools.visible` pour le déclarer au démarrage.
+
 - **Tool name :** `notebook_edit`
 - **Display name :** NotebookEdit
 - **File :** `notebook-edit.ts`
@@ -223,6 +225,7 @@ grep_search(pattern="function", glob="*.js", limit=10)
   - Si `old_string` est vide et que `file_path` n'existe pas, crée un nouveau fichier avec `new_string` comme contenu.
   - Si `old_string` est fourni, il lit le `file_path` et tente de trouver exactement une occurrence sauf si `replace_all` est vrai.
   - Si la correspondance est unique (ou que `replace_all` est vrai), il remplace le texte par `new_string`.
+  - Pour les correspondances floues par ligne, le comptage et le remplacement utilisent les mêmes occurrences complètes du texte sélectionné sur disque aux limites de lignes. Les suffixes et préfixes indentés de lignes plus longues sont exclus ; les éditions de sous-chaînes littérales conservent leur comportement existant.
   - **Fiabilité améliorée (Correction d'édition en plusieurs étapes) :** Pour améliorer considérablement le taux de réussite des modifications, en particulier lorsque le `old_string` fourni par le modèle n'est pas parfaitement précis, l'outil intègre un mécanisme de correction d'édition en plusieurs étapes.
     - Si le `old_string` initial n'est pas trouvé ou correspond à plusieurs emplacements, l'outil peut utiliser le modèle Qwen pour affiner itérativement `old_string` (et potentiellement `new_string`).
     - Ce processus d'auto-correction tente d'identifier le segment unique que le modèle avait l'intention de modifier, rendant l'opération `edit` plus robuste même avec un contexte initial légèrement imparfait.

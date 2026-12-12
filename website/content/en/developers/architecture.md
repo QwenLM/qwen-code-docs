@@ -142,7 +142,7 @@ responsibilities are:
 
 The bridge can use a real `qwen --acp` child process in production or an
 in-memory channel in tests. See the
-[`@qwen-code/acp-bridge` README](../../packages/acp-bridge/README.md) for its
+[`@qwen-code/acp-bridge` README](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md) for its
 public entry points.
 
 ### SDK and UI adapters
@@ -222,8 +222,8 @@ owner of live agent execution.
 
 - [Daemon developer documentation](./daemon/00-index.md)
 - [`qwen serve` HTTP protocol](./qwen-serve-protocol.md)
-- [TypeScript SDK](../../packages/sdk-typescript/README.md)
-- [ACP bridge](../../packages/acp-bridge/README.md)
+- [TypeScript SDK](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [ACP bridge](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [Channel plugin developer guide](./channel-plugins.md)
 - [Tool development](./tools/introduction.md)
 - [Integration testing](./development/integration-tests.md)

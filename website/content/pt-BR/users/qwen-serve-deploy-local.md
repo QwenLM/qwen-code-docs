@@ -1,8 +1,8 @@
-# Modelos de inicialização local para `qwen serve` (v0.16-alpha)
+# Modelos de inicialização local para `qwen serve`
 
-Modelos de referência para executar `qwen serve` como um processo em segundo plano de longa duração em uma estação de trabalho de desenvolvedor. Acompanha os [limites conhecidos da v0.16-alpha](./qwen-serve.md#v016-alpha-known-limits) — apenas local, usuário único, traga seu próprio bearer token. Implantações em contêiner / multihost / com TLS front-end são adiadas para a v0.16.x.
+Modelos de referência para executar `qwen serve` como um processo em segundo plano de longa duração em uma estação de trabalho de desenvolvedor. Para uso local comum em segundo plano, comece com os comandos de ciclo de vida integrados `qwen daemon start` no [guia principal](./qwen-serve.md#inspect-and-control-a-local-daemon). Use estes modelos quando precisar de supervisão por gerenciador de serviço, inicialização após reinicialização ou uma configuração de log personalizada. Revise as [notas de implantação e segurança](./qwen-serve.md#deployment-and-security-notes) antes de expor o listener além do loopback.
 
-> **Público‑alvo**: desenvolvedores que estão testando o produto internamente e desejam que o daemon permaneça ativo após reinicializações, com logs armazenados em algum local durável e uma estratégia limpa de `restart-on-failure`. Se você precisa apenas do daemon durante uma única sessão de shell, o `qwen serve` simples (em primeiro plano, Ctrl‑C para parar) é suficiente.
+> **Público‑alvo**: desenvolvedores que querem o daemon ativo após reinicializações, com logs indo para algum local durável e uma história limpa de `restart-on-failure`. Se você precisa do daemon apenas durante uma única sessão de shell, o `qwen serve` simples (em primeiro plano, Ctrl‑C para parar) funciona; se você precisa apenas de um processo local desacoplado, `qwen daemon start` é mais simples.
 
 ## Gerar um bearer token (uma vez)
 
@@ -12,7 +12,7 @@ chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-O caminho / nome do arquivo é de sua escolha; a v0.16‑alpha não gera nem localiza automaticamente um arquivo de token (adiado para v0.16.x). Consulte a seção [Autenticação](./qwen-serve.md#authentication) do guia do usuário para a configuração BYO canônica.
+O caminho e o nome do arquivo acima são exemplos para estes modelos de gerenciador de serviço, não um local embutido que o Qwen Code descobre automaticamente. Daemons iniciados via `qwen daemon start` podem, em vez disso, optar pelo sidecar integrado `--save-token` e pelo comando `qwen daemon token`; veja [Inspecionar e controlar um daemon local](./qwen-serve.md#inspect-and-control-a-local-daemon). Os modelos de systemd e launchd abaixo ainda passam o token explicitamente porque invocam `qwen serve` diretamente. Veja [Autenticação](./qwen-serve.md#authentication) para as regras de seleção de token.
 
 > **Mantenha este `export` no escopo apenas da sessão atual do shell.** Não o adicione ao `~/.bashrc` / `~/.zshrc` — uma exportação em nível de perfil expõe o bearer token a todo processo iniciado a partir desse shell (subprocessos da IDE, depuradores de navegador, scripts `npm` de projetos não relacionados). Para configurações de longa duração, use os mecanismos `EnvironmentFile=` do systemd / `EnvironmentVariables` do launchd descritos abaixo — ambos limitam o token apenas ao processo do daemon.
 
@@ -42,8 +42,8 @@ em vez de restaurar o runtime removido.
 O isolamento de runtime cobre cwd, overlay de ambiente, limite de sistema de
 arquivos/confiança, serviços de workspace, bridge, estado de lease de Voice, worker
 de canal e o limite de recursos ACP/MCP. A produção tenta pré-aquecer o filho ACP
-primário e tenta novamente no primeiro uso após falha; secundários confiáveis iniciam
-o seu sob demanda, e secundários não confiáveis não iniciam ACP.
+primário confiável para compatibilidade; secundários confiáveis iniciam no primeiro
+comando com suporte de runtime ou Session, e secundários não confiáveis não iniciam ACP.
 Autenticação, limites de taxa HTTP, admissão do listener e de Voice, admissão total
 de sessões, métricas, desligamento e o raio de falha do processo permanecem globais
 ao daemon. Execute daemons separados quando esses limites de nível de processo
@@ -245,13 +245,12 @@ As semânticas de reinicialização dos gerenciadores de serviço diferem entre 
 
 Dentro de **um único tempo de vida do processo do daemon**, as desconexões de cliente são recuperadas via retomada SSE `Last‑Event‑ID` conforme a seção [Modelo de durabilidade](./qwen-serve.md#durability-model) do guia do usuário — o anel de replay está na memória.
 
-Uma **reinicialização** do daemon descarta todas as sessões na memória; os clientes se reconectam e começam do zero. A durabilidade entre reinicializações do conteúdo da sessão (prompts, chamadas de ferramentas, histórico de conversas) **NÃO** está na v0.16‑alpha.
+Uma **reinicialização** do daemon interrompe todas as sessões ao vivo em andamento e limpa o anel de replay em memória. O conteúdo de sessão persistido permanece no disco e pode ser carregado no novo processo do daemon, sujeito às mesmas regras de vinculação de workspace. Veja [Carregando e retomando uma sessão persistida](./qwen-serve.md#loading-and-resuming-a-persisted-session) para as rotas de recuperação disponíveis.
 
-## Fora do escopo (adiado para v0.16.x ou posterior)
+## Escopo e orientação relacionada de implantação
 
-- **Implantação em contêiner** — Dockerfile, docker‑compose, manifestos Kubernetes, nginx + proxy reverso TLS, isolamento de token em múltiplas instâncias. Adiado para v0.16.x assim que um piloto empresarial for comprometido; a documentação, caso contrário, se deterioraria por ninguém validar.
-- **Federação entre hosts / coordenação de múltiplos daemons em um único host** — um daemon pode hospedar vários runtimes de workspace registrados, mas daemons não se coordenam. Chaveamento de token por caminho de instância + limpeza de tokens obsoletos são adiados para v0.16.x.
-- **Armazenamento geral de tokens do daemon** — o Local Control usa pairing tokens revogáveis pertencentes ao daemon, mas o armazenamento de tokens de runtime de longa duração permanece como BYO-token. A infraestrutura persistente de armazenamento de tokens é adiada para a v0.16.x.
-- **Serviço nativo do Windows** (nssm, wrapper do Service Control Manager) — por enquanto use [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) e siga a seção systemd acima.
+- **Contêineres e proxies reversos** — esta página fornece apenas modelos de gerenciador de serviço local. Para requisitos de listener, origem do navegador e certificado, veja [Web Shell remoto e acesso por telefone](./qwen-serve.md#remote-web-shell-and-phone-access) e [HTTPS / TLS](./qwen-serve.md#https--tls-for-mobile--cross-device-access). Implantações multi-tenant requerem um orquestrador externo com daemons separados para principais de segurança independentes.
+- **Federação entre hosts / coordenação de múltiplos daemons** — um daemon pode hospedar múltiplos runtimes de workspace registrados, mas daemons não coordenam estado de sessão entre si.
+- **Serviço nativo do Windows** (`nssm`, wrapper do Service Control Manager) — por enquanto use [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) e siga a seção do systemd acima.
 
-Consulte o aviso [limites conhecidos da v0.16‑alpha](./qwen-serve.md#v016-alpha-known-limits) no guia do usuário principal para a lista completa de recursos adiados, e [#4175](https://github.com/QwenLM/qwen-code/issues/4175) para a issue de acompanhamento do lançamento da v0.16‑alpha.
+Veja as [notas de implantação e segurança](./qwen-serve.md#deployment-and-security-notes) e [Autenticação](./qwen-serve.md#authentication) no guia do usuário principal para o modelo de segurança atual e opções de token.

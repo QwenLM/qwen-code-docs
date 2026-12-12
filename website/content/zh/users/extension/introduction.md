@@ -1,6 +1,6 @@
 # Qwen Code 扩展
 
-Qwen Code 扩展将提示词、MCP 服务器、子代理、技能和自定义指令打包成熟悉且用户友好的格式。通过扩展，你可以扩展 Qwen Code 的能力，并与他人共享这些能力。它们被设计为易于安装和共享。
+Qwen Code 扩展将提示词、MCP 服务器、子代理、skill 和自定义指令打包成熟悉且用户友好的格式。通过扩展，你可以扩展 Qwen Code 的能力，并与他人共享这些能力。它们被设计为易于安装和共享。
 
 来自 [Gemini CLI Extensions Gallery](https://geminicli.com/extensions/)、[Claude Code Marketplace](https://claudemarketplaces.com/)、Qoder 以及可移植的 [Agent Plugins v1](./agent-plugins.md) 格式的扩展和插件可以直接安装到 Qwen Code 中。这种跨平台兼容性让你能够访问丰富的扩展和插件生态，极大地扩展 Qwen Code 的功能，而无需扩展作者维护单独的版本。
 
@@ -66,7 +66,7 @@ Claude 插件在安装过程中会自动转换为 Qwen Code 格式：
 
 - `claude-plugin.json` 转换为 `qwen-extension.json`
 - 代理配置转换为 Qwen 子代理格式
-- 技能配置转换为 Qwen 技能格式
+- skill 配置转换为 Qwen skill 格式
 - 工具映射会自动处理
 
 你可以使用 `/extensions explore` 命令快速浏览不同市场的可用扩展：
@@ -302,9 +302,9 @@ qwen extensions update --all
 - `mcpServers`：要配置的 MCP 服务器映射。键是服务器名称，值是服务器配置。这些服务器将在启动时加载，就像在 [`settings.json` 文件](../configuration/settings.md) 中配置的 MCP 服务器一样。如果扩展和 `settings.json` 文件都配置了同名的 MCP 服务器，则以 `settings.json` 文件中定义的服务器为准。
   - 注意，除了 `trust` 之外，所有 MCP 服务器配置选项均受支持。
 - `channels`：自定义通道适配器的映射。键是通道类型名称，值包含 `entry`（编译后的 JS 入口点的路径）和可选的 `displayName`。入口点必须导出一个符合 `ChannelPlugin` 接口的 `plugin` 对象。请参阅 [通道插件](../features/channels/plugins) 以获取完整指南。
-- `contextFileName`：包含扩展上下文的文件名。用于从扩展目录加载上下文。如果未使用此属性但扩展目录中存在 `QWEN.md` 文件，则将加载该文件。
+- `contextFileName` 接受一个文件名或有序文件名列表，用于从扩展目录加载上下文。当此字段省略或为空时，原生扩展会依次加载 `QWEN.md` 和 `AGENTS.md`（如果这些文件存在于扩展根目录）。非空的选择会替换这些默认值。
 - `commands`：包含自定义指令的目录（默认值：`commands`）。指令是定义提示词的 `.md` 文件。
-- `skills`：包含自定义技能的目录（默认值：`skills`）。技能会自动发现，并通过 `/skills` 命令可用。
+- `skills`：包含自定义 skill 的目录（默认值：`skills`）。skill 会自动发现，并通过 `/skills` 命令可用。
 - `agents`：包含自定义子代理的目录（默认值：`agents`）。子代理是定义专门的 AI 助手的 `.yaml` 或 `.md` 文件。
 - `workflows`：一个目录，或包含 workflow 脚本的目录和 `.js` 文件列表（默认值：`workflows`）。请参阅[自定义工作流](#自定义工作流)。
 - `settings`：扩展所需的设置数组。安装时，系统会提示用户为这些设置提供值。这些值会安全存储，并作为环境变量传递给 MCP 服务器。
@@ -330,12 +330,13 @@ qwen extensions settings set <extension-name> <setting-name> [--scope user|works
 qwen extensions settings list <extension-name>
 ```
 
-设置可以在两个级别进行配置：
+设置可以在三个级别进行配置，扩展还可以声明一个非敏感的默认值：
 
 - **用户级别**（默认）：设置适用于所有项目（`~/.qwen/.env`）
 - **工作区级别**：设置仅适用于当前项目（`.qwen/.env`）
+- **声明的默认值**：扩展可以在工作区的 `.qwen/extensions.json` 中声明一个非敏感的默认值。它在 `qwen extensions settings list` 中显示为 `(workspace default)`，位于用户级别之上、工作区级别之下，对于 `sensitive: true` 的设置会被忽略。
 
-工作区设置优先于用户设置。敏感设置会安全存储，绝不会以明文形式显示。
+工作区设置优先于声明的默认值，声明的默认值优先于用户设置。敏感设置会安全存储，绝不会以明文形式显示。
 
 当 Qwen Code 启动时，它会加载所有扩展并合并其配置。如果存在任何冲突，则以工作区配置为准。
 
@@ -363,9 +364,9 @@ qwen extensions settings list <extension-name>
 - `/deploy` - 在帮助中显示为 `[gcp] Custom command from deploy.md`
 - `/gcs:sync` - 在帮助中显示为 `[gcp] Custom command from sync.md`
 
-### 自定义技能
+### 自定义 skill
 
-扩展可以通过在扩展目录内的 `skills/` 子目录中放置技能文件来提供自定义技能。每个技能应包含一个带有 YAML 前置元数据的 `SKILL.md` 文件，定义技能的名称和描述。
+扩展可以通过在扩展目录内的 `skills/` 子目录中放置技能文件来提供自定义 skill。每个 skill 应包含一个带有 YAML 前置元数据的 `SKILL.md` 文件，定义 skill 的名称和描述。
 
 **示例**
 
@@ -377,11 +378,11 @@ qwen extensions settings list <extension-name>
         └── SKILL.md   # frontmatter: name: pdf-processor
 ```
 
-提供一个技能，注册为 `gcp:pdf-processor` —— 即扩展的 `name`、一个冒号、然后是 `SKILL.md` 作者所起的名称。使用 `/gcp:pdf-processor` 运行它；`/skills` 会列出它并以扩展的显示名称标注，当清单未声明显示名称时回退到 `name`。
+提供一个 skill，注册为 `gcp:pdf-processor` —— 即扩展的 `name`、一个冒号、然后是 `SKILL.md` 作者所起的名称。使用 `/gcp:pdf-processor` 运行它；`/skills` 会列出它并以扩展的显示名称标注，当清单未声明显示名称时回退到 `name`。
 
-与扩展的自定义指令不同（自定义指令按文件名命名——如上述的 `/deploy` 和 `/gcs:sync`，仅在冲突时添加前缀——参见下文冲突解决），扩展技能始终携带其所有者：两个扩展都附带 `pdf-processor` 会给你两个技能，而不是一个遮蔽另一个。前缀在技能加载时添加，因此 `SKILL.md` 中的 `name` 永远不会在磁盘上被改写。
+与扩展的自定义指令不同（自定义指令按文件名命名——如上述的 `/deploy` 和 `/gcs:sync`，仅在冲突时添加前缀——参见下文冲突解决），扩展 skill 始终携带其所有者：两个扩展都附带 `pdf-processor` 会给你两个技能，而不是一个遮蔽另一个。前缀在技能加载时添加，因此 `SKILL.md` 中的 `name` 永远不会在磁盘上被改写。
 
-以技能名称为参数的设置对两种拼写的处理是不对称的：`skills.disabled` 在任一名称下都会阻止技能，而 `skills.enabled` 仅在带前缀的名称下将其启用。请参阅[扩展技能](../features/skills.md#extension-skills)。
+以 skill 名称为参数的设置对两种拼写的处理是不对称的：`skills.disabled` 在任一名称下都会阻止 skill，而 `skills.enabled` 仅在带前缀的名称下将其启用。请参阅[扩展 skill](../features/skills.md#extension-skills)。
 
 ### 自定义子代理
 

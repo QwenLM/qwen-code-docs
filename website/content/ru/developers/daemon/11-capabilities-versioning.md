@@ -109,7 +109,7 @@ export const CONDITIONAL_SERVE_FEATURES: ReadonlyMap<
 
 Базовые: `health`, `daemon_status`, `capabilities`.
 
-Сессии: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (условный), **`session_shell_command`** (условный), `session_language`, **`user_language_sync`** (условный), `session_rewind`, `session_hooks`, `session_branch`.
+Сессии: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_events_multiplex`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_delete_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (условный), **`session_shell_command`** (условный), `session_language`, **`user_language_sync`** (условный), `session_rewind`, `session_hooks`, `session_branch`.
 
 Стриминг: `slow_client_warning`, `typed_event_schema`.
 
@@ -120,6 +120,8 @@ export const CONDITIONAL_SERVE_FEATURES: ReadonlyMap<
 Read-only снимки рабочего пространства: `workspace_mcp`, `workspace_skills`, `workspace_providers`, `workspace_acp_status`, `workspace_env`, `workspace_preflight`, `workspace_hooks`, `workspace_extensions`.
 
 Управление расширениями: `extension_management_v2` добавляет глобальный контракт каталога/мутации/операций `/extensions/*` и проекцию активации рабочего пространства. Он отделён от опубликованной поверхности совместимости `workspace_extensions` и от `workspace_qualified_rest_core`.
+
+`local_extension_atomic_update_v1` добавляет `POST /extensions/:extensionId/update-local` для доверенного локального ZIP с ожидаемой установленной версией. Обнаруживайте его независимо от `extension_local_path_install`.
 
 Локальная установка расширений: `extension_local_path_install` разрешает абсолютный путь на хосте демона в существующем поле `source` обоих маршрутов установки расширений. Он отделён от `extension_management_v2`, поскольку маршрут совместимости основного рабочего пространства также поддерживает его, и клиенты не должны отправлять локальные пути старым демонам.
 

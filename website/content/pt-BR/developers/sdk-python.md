@@ -1,4 +1,4 @@
-## Python SDK
+# Python SDK
 
 ## `qwen-code-sdk`
 
@@ -198,7 +198,7 @@ Quando a CLI emite uma requisição de controle `can_use_tool`, o SDK a roteia a
 - Fallback de timeout: negar
 - Exceções no callback: convertidas em negação com mensagem de erro
 - Contexto do callback: `cancel_event`, `suggestions` e `blocked_path`
-- Contrato do callback: `can_use_tool` deve ser assíncrono com 3 argumentos posicionais; `stderr` deve aceitar 1 argumento string posicional
+- Contrato do callback: `can_use_tool` deve ser uma callable assíncrona: uma função `async def` ou uma instância com um método `__call__` assíncrono aceitando `(tool_name, tool_input, context)`. Pode ser envolvida em `functools.partial`; a validação verifica os argumentos restantes após o binding. `stderr` deve ser uma callable síncrona aceitando um argumento string posicional; funções geradoras assíncronas e instâncias callable geradoras assíncronas são rejeitadas. Nenhum callback pode exigir argumentos keyword-only adicionais. Um callback decorado inspecionável é verificado contra o wrapper que o SDK chama. Quando um wrapper de `stderr` não tem assinatura inspecionável, a validação verifica o primeiro callback envolto inspecionável em vez disso, retendo quaisquer argumentos vinculados do partial. Se um callback de stderr retornar um awaitable ou gerador assíncrono, o SDK escreve a linha original no erro padrão. Não aguarda nem itera o resultado, e fecha objetos de corrotina nativos. Tasks ou futures já agendadas permanecem de propriedade do chamador: o SDK não as cancela, e podem continuar independentemente. Valores de retorno síncronos ordinários são ignorados.
 
 Exemplo:
 

@@ -273,5 +273,5 @@ assets or bypass the production release environment.
 
 See the bilingual [design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) for
 ownership boundaries and validation criteria, and the
-[Java server reference](../../packages/managed-agent-server/README.md) for
+[Java server reference](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md) for
 operator-oriented MySQL deployments.

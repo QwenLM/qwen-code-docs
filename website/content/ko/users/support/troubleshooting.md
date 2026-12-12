@@ -50,7 +50,7 @@
   - A: 캐시된 토큰 정보는 캐시된 토큰이 사용 중일 때만 표시됩니다. 이 기능은 API 키 사용자(예: Alibaba Cloud Model Studio API 키 또는 Google Cloud Vertex AI)에게 제공됩니다. `/stats` 명령어를 사용하여 총 토큰 사용량을 확인할 수 있습니다.
 
 - **Q: 커스터마이제이션(확장, hook, skill, MCP 서버 또는 서브에이전트)이 Qwen Code를 손상시키는 것 같습니다. 어떻게 격리하나요?**
-  - A: `--safe-mode` 플래그와 함께 Qwen Code를 시작하여 세션 동안 모든 커스터마이제이션을 비활성화하세요 — 컨텍스트 파일, hook, 확장, skill, MCP 서버, 커스텀 서브에이전트(내장 서브에이전트만 로드), 권한 규칙, 설정 기반 승인 모드 오버라이드, 메모리 기능 및 샌드박스 설정. 참고: CLI 플래그 `--yolo` 및 `--approval-mode`는 안전 모드에서도 계속 적용됩니다. 안전 모드에서 문제가 사라지면 커스터마이제이션을 하나씩 다시 활성화하여 원인을 찾으세요.
+  - A: `--safe-mode` 플래그와 함께 Qwen Code를 시작하여 세션 동안 모든 커스터마이제이션을 비활성화하세요 — 컨텍스트 파일, hook, 확장, skill, MCP 서버, 커스텀 서브에이전트(내장 서브에이전트만 로드), 권한 규칙, 설정 기반 승인 모드 오버라이드, 메모리 기능, 크로스 세션 메시징, LSP 및 샌드박스 설정. 참고: CLI 플래그 `--yolo` 및 `--approval-mode`는 안전 모드에서도 계속 적용됩니다. 안전 모드에서 문제가 사라지면 커스터마이제이션을 하나씩 다시 활성화하여 원인을 찾으세요.
     - 예시: `qwen --safe-mode`
     - 대안: CLI가 플래그를 받을 수 없는 경우 환경 변수 `QWEN_CODE_SAFE_MODE=true`를 설정하세요.
     - 참고: 여기서 "MCP 서버"는 `settings.json` / 프로젝트 `.mcp.json`에 구성된 서버를 의미합니다 — 안전 모드가 격리하려는 로컬/환경 상태입니다. 현재 호출을 위해 명시적으로 제공하는 MCP 서버(임베딩 ACP 클라이언트의 `session/new` `mcpServers` 또는 `--mcp-config`)는 로컬/환경 상태가 아니며 안전 모드에서도 계속 적용됩니다.
@@ -102,12 +102,33 @@
 - **tmux에서 트랙패드 스크롤링이 대화를 스크롤하는 대신 프롬프트 기록을 변경함**
   - **문제:** tmux 세션에서 트랙패드 또는 휠 스크롤링이 `Up Arrow` 또는 `Down Arrow`를 누르는 것과 유사하게 이전 프롬프트를 순환할 수 있습니다.
   - **원인:** tmux는 휠 제스처를 단순한 방향키 시퀀스로 변환할 수 있습니다. 이러한 시퀀스는 qwen-code가 받을 때 실제 방향키 누름과 구별할 수 없습니다.
-  - **해결 방법:** 스크린 리더 모드가 비활성화되어 있으면 `ui.useTerminalBuffer`가 활성화되어 있는지 확인한 후 `Shift+Up` / `Shift+Down`을 사용하거나 tmux가 휠 이벤트를 앱으로 전달할 때 마우스 휠을 사용하세요(`ui.mouseTracking` 필요). 호스트 스크롤백을 선호하는 경우 휠 이벤트에 대한 tmux 마우스 바인딩을 조정하세요.
+  - **해결 방법:** 스크린 리더 모드가 비활성화되어 있으면 `ui.useTerminalBuffer`가 활성화되어 있는지 확인한 후 `Shift+Up` / `Shift+Down`을 사용하거나 tmux가 휠 이벤트를 앱으로 전달할 때 마우스 휠을 사용하세요(`ui.mouseTracking` 필요). 컴포저가 비어 있을 때 일반 `Up Arrow` / `Down Arrow`를 뷰포트로 전달하려면 `ui.arrowKeysScrollTranscript`를 `true`로 설정하세요. 그러면 입력 기록은 `Ctrl+P` / `Ctrl+N`으로 접근할 수 있습니다. 호스트 스크롤백을 선호하는 경우 휠 이벤트에 대한 tmux 마우스 바인딩을 조정하세요.
+
+- **Windows Terminal 또는 tmux에서 스트리밍 출력이 깜빡이거나 찢어짐**
+  - **문제:** 응답이 스트리밍되는 동안 화면이 보이는 버스트로 다시 그려질 수 있습니다. 특히 콘텐츠가 뷰포트 높이를 초과할 때 그렇습니다.
+  - **원인:** Ink는 오버플로잉 프레임에 대해 전체 화면을 지우고 다시 그릴 수 있습니다. 다시 그리기 시 동기화된 업데이트 마커(DECSET 2026)를 내보내 호환되는 터미널이 이를 단위로 페인트할 수 있게 합니다. 이전 Windows Terminal 릴리스와 클래식 Windows 콘솔(conhost)은 이러한 마커를 지원하지 않습니다.
+  - **해결 방법:** Windows Terminal 1.24 이상을 사용하고 동일한 세션을 다시 시도하세요. tmux를 사용하는 경우 3.7 이상을 사용하고 동기화된 업데이트를 지원하는 외부 터미널을 사용하세요. 깜빡임이 지속되면 tmux 외부에서 동일한 세션을 시도하고 터미널 및 tmux 버전을 보고하세요. [Windows Terminal 구현](https://github.com/microsoft/terminal/pull/18826) 및 [tmux 3.7 릴리스 노트](https://github.com/tmux/tmux/blob/3.7/CHANGES#L279-L280)를 참조하세요.
+  - **환경 재정의:** `QWEN_CODE_FORCE_SYNCHRONIZED_OUTPUT=1` 및 `QWEN_CODE_DISABLE_SYNCHRONIZED_OUTPUT=1`은 Qwen Code의 추가 래퍼를 제어합니다. Ink는 대화형 세션에서 자체 마커를 내보내며, Qwen Code는 스크린 리더 모드에서 래퍼를 건너뜁니다.
 
 - **오른쪽 클릭이 작동하지 않고, 링크가 열리지 않으며, 터미널에서 텍스트를 선택할 수 없음**
   - **문제:** Qwen Code가 실행 중인 동안 네이티브 오른쪽 클릭 컨텍스트 메뉴, OSC 8 하이퍼링크 클릭 및 터미널 네이티브 텍스트 선택이 작동하지 않습니다.
   - **원인:** `ui.mouseTracking`이 활성화되어 있을 때(기본값), Qwen Code는 SGR 마우스 추적을 통해 모든 마우스 이벤트를 캡처하여 앱 내 텍스트 선택, 클릭으로 위치 이동, 행 호버, 기록 항목 토글 및 뷰포트 스크롤링을 구동합니다. 터미널은 모든 마우스 이벤트를 네이티브로 처리하지 않고 앱으로 전달합니다. Qwen Code는 추적이 켜져 있는 동안 자체 대체 기능을 제공합니다: 단일 클릭으로 http(s) OSC 8 하이퍼링크가 열리고, 링크나 텍스트 선택 영역에서 오른쪽 클릭하면 앱 내 컨텍스트 메뉴가 열립니다.
   - **해결 방법:** 터미널의 네이티브 처리를 선호하는 경우 `settings.json`에서 `"ui.mouseTracking": false`로 설정하세요. 이렇게 하면 앱 내 링크 열기 및 컨텍스트 메뉴를 포함한 모든 앱 내 마우스 상호작용이 꺼집니다. Virtualized History(`ui.useTerminalBuffer: true`, 기본값)에서는 휠이 더 이상 트랜스크립트를 스크롤하지 않습니다 — `Shift+↑/↓`, `PgUp/PgDn` 또는 `Ctrl+Home/End`를 대신 사용하세요. 네이티브 터미널 스크롤백도 복원하려면 `"ui.useTerminalBuffer": false`로 설정하세요. 재시작이 필요합니다.
+
+## 웹 기반 터미널(예: Alibaba Cloud Workbench)에서 화면 깜빡임 또는 찢어짐
+
+- **문제:** 브라우저 기반 터미널(예: Alibaba Cloud Workbench) 내부에서 Qwen Code를 실행할 때 TUI 출력이 지속적으로 깜빡이거나 찢어집니다.
+- **원인:** 기본값 `ui.useTerminalBuffer: true`(Virtualized History)에서 Qwen Code는 전체 화면 ANSI 다시 그리기를 사용하여 앱 소유 뷰포트에서 대화를 렌더링합니다. 지연 시간이 높은 웹 터미널은 종종 이러한 다시 그리기를 충분히 빠르게 적용할 수 없으며, 이는 깜빡임이나 찢어짐으로 나타납니다. 이러한 터미널은 일반적으로 `COLORTERM` 또는 `TERM_PROGRAM` 없는 TTY에서 `TERM=xterm`을 보고하므로, Qwen Code는 아직 자동으로 일반 터미널과 구별할 수 없습니다.
+- **해결 방법:** `settings.json`에서 `"ui.useTerminalBuffer": false`로 설정하고 재시작하세요. 이렇게 하면 렌더링이 추가 전용 출력과 터미널의 네이티브 스크롤백 버퍼로 전환되며, 웹 터미널이 이를 잘 처리합니다. 선택적으로 `"ui.mouseTracking": false`도 설정하여 네이티브 오른쪽 클릭 메뉴와 클릭 가능한 링크를 복원할 수 있습니다.
+  - 예시:
+    ```json
+    {
+      "ui": {
+        "useTerminalBuffer": false
+      }
+    }
+    ```
+  - **참고:** `ui.renderMode`는 Markdown 표시 모드만 제어하며 깜빡임에는 영향을 주지 않습니다. `ui.useTerminalBuffer`가 꺼져 있는 동안 앱 내 뷰포트 스크롤 키(`Shift+↑/↓`, `PgUp`/`PgDn`, `Ctrl+Home/End`)는 적용되지 않습니다 — 대신 터미널의 스크롤백을 사용하세요.
 
 ## IDE Companion이 연결되지 않음
 

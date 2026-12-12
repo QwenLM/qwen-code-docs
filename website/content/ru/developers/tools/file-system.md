@@ -61,6 +61,8 @@ Qwen Code предоставляет полный набор инструмен�
 
 `notebook_edit` безопасно редактирует файлы Jupyter notebook (`.ipynb`) на уровне ячеек. Используйте его вместо `edit` или `write_file` при изменении ячеек notebook.
 
+В стандартном сеансе прямого режима Qwen Code загружает этот инструмент по требованию. Модель просматривает его схему с помощью `tool_search` (например, `select:notebook_edit`) и вызывает через `tool_call`. Добавьте `notebook_edit` в `tools.visible`, чтобы объявить его при запуске.
+
 - **Имя инструмента:** `notebook_edit`
 - **Отображаемое имя:** NotebookEdit
 - **Файл:** `notebook-edit.ts`

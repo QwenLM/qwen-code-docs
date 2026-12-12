@@ -570,6 +570,25 @@ quelles sont les limitations de Qwen Code ?
 > - Posez des questions spécifiques pour obtenir des réponses détaillées
 > - Qwen Code peut expliquer des fonctionnalités complexes comme l'intégration MCP, les configurations d'entreprise et les workflows avancés
 
+## Réutiliser des workflows sauvegardés dans un monorepo
+
+Avec [`tools.workflowsEnabled`](./configuration/settings.md) activé, une session terminal locale, headless ou ACP directe peut utiliser des workflows sauvegardés depuis des répertoires parents fiables dans le même dépôt Git. Par exemple, lorsque vous démarrez Qwen Code dans `repo/packages/app`, un workflow nommé `review` est sélectionné dans cet ordre :
+
+```text
+repo/packages/app/.qwen/workflows/review.js
+repo/packages/.qwen/workflows/review.js
+repo/.qwen/workflows/review.js
+~/.qwen/workflows/review.js
+```
+
+La définition la plus proche l'emporte. La découverte des parents s'arrête à la racine Git la plus proche, y compris une racine de worktree ou de sous-module. Un répertoire en dehors d'un dépôt Git conserve ses propres workflows de projet et utilisateur. Les workflows d'extension conservent leurs noms qualifiés, tels que `gcp:review`.
+
+La confiance des dossiers suit les paramètres de l'opérateur ; les paramètres du workspace ne peuvent pas activer ou désactiver cette vérification d'ancêtre. Lorsque la confiance des dossiers est activée, la cible actuelle et chaque parent doivent être approuvés par les règles de confiance des dossiers sauvegardées. Approuver uniquement le répertoire courant n'accorde pas l'accès à ses parents ; un parent inconnu ou refusé arrête la recherche vers la racine. La confiance IDE seule n'accorde pas l'accès aux parents. Les modifications du fichier de confiance des dossiers prennent effet lors de la prochaine découverte ou recherche de script, donc une commande précédemment listée ne peut pas utiliser son chemin en cache pour lire un parent dont la confiance a été révoquée. Actualisez la liste des commandes ou démarrez une nouvelle session pour voir les commandes ajoutées ou supprimées. Lorsque la confiance des dossiers est désactivée, les sessions locales permettent la découverte des parents dans la limite Git. Sur les systèmes POSIX, ce mode désactivé exclut toujours les parents dont le répertoire, `.qwen` ou le répertoire de workflow est accessible en écriture par tout le monde. Les bits de permission Windows ne décrivent pas les ACL, donc cette vérification de permission POSIX ne s'applique pas.
+
+Les workflows parents nécessitent toujours l'approbation habituelle de workflow, qui identifie le script sélectionné. Les modifications de contenu invalident les approbations épinglées au digest du script. L'exécution d'un workflow parent conserve le répertoire de travail de la session, et la sauvegarde dans le scope du projet écrit dans le répertoire `.qwen/workflows/` de la session courante.
+
+Les enfants ACP gérés par le démon, Web Shell, les sessions hébergées et les sessions restreintes n'optent pas pour la découverte des parents. Les répertoires parents et leurs fichiers de workflow doivent être des répertoires et fichiers ordinaires ; les liens symboliques ne peuvent pas accorder l'accès à un workflow parent.
+
 ## Imposer des conclusions fondées sur des preuves
 
 Lorsque Qwen Code effectue un travail à haut enjeu — revue de code, dépannage d'incidents, audits ou investigation de données de production — une conclusion confiante mais erronée coûte plus cher qu'une absence de conclusion. Vous pouvez encoder la politique de vérification de votre équipe dans QWEN.md (voir [Memory](./features/memory.md)) afin qu'elle s'applique à chaque session, sans modifier les paramètres par défaut de qui que ce soit.
@@ -601,3 +620,7 @@ Voir [Où créer QWEN.md](./features/memory.md#where-to-create-qwenmd) pour savo
 > - Gardez les règles spécifiques et actionnables : « étayer chaque affirmation avec un résultat de requête » fonctionne mieux que « soyez prudent ».
 > - Gardez la politique courte — QWEN.md est suivi plus fidèlement lorsqu'il est concis (voir [Memory](./features/memory.md)).
 > - Adaptez les règles à votre stack : nommez les outils de requête, tableaux de bord ou commandes de logs que votre équipe considère comme des sources faisant autorité.
+
+## Suggérer un workflow pour un tour humain
+
+Utilisez `ultracode` ou le mot-clé `workflow` existant dans une soumission humaine prise en charge pour suggérer l'outil Workflow pour ce tour. Voir [workflow intent](./workflow-intent.md) ([chinois simplifié](https://github.com/QwenLM/qwen-code/blob/main/docs/users/workflow-intent.zh-CN.md)) pour les points d'entrée, l'opt-in SDK et les paramètres.

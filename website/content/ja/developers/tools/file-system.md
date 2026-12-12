@@ -61,6 +61,8 @@ Jupyter ノートブック（`.ipynb`）の場合、`read_file` はノートブ�
 
 `notebook_edit` は、Jupyter ノートブック（`.ipynb`）ファイルをセルレベルで安全に編集します。ノートブックのセルを変更する場合は、`edit` や `write_file` の代わりにこれを使用してください。
 
+標準的なダイレクトモードセッションでは、Qwen Code はデフォルトでこのツールをオンデマンドで読み込みます。モデルは `tool_search`（例: `select:notebook_edit`）でスキーマを確認し、`tool_call` を通じて呼び出します。起動時に宣言するには、`notebook_edit` を `tools.visible` に追加します。
+
 - **ツール名:** `notebook_edit`
 - **表示名:** NotebookEdit
 - **ファイル:** `notebook-edit.ts`
@@ -204,7 +206,7 @@ grep_search(pattern="function", glob="*.js", limit=10)
 
 ## 7. `edit` （Edit）
 
-`edit` は、ファイル内のテキストを置き換えます。デフォルトでは、`old_string` が一意の場所に一致する必要があります。すべての出現箇所を意図的に変更する場合は、`replace_all` を `true` に設定します。このツールは、正確でターゲットを絞った変更のために設計されており、`old_string` の周囲に十分なコンテキストが必要です。
+`edit` は、ファイル内のテキストを置き換えます。デフォルトでは、`old_string` が一意の場所に一致する必要があります。すべての出現箇所を意図的に変更する場合は、`replace_all` を `true` に設定します。このツールは、正確でターゲットを絞った変更のために設計されており、正しい場所を変更することを保証するために、`old_string` の周囲に十分なコンテキストが必要です。
 
 - **ツール名:** `edit`
 - **表示名:** Edit

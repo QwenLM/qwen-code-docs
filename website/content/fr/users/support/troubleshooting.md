@@ -103,12 +103,32 @@ La limite de pièces jointes reste à 8 MiB. Si un upload expire ou si le démon
 - **Le défilement du trackpad dans tmux modifie l'historique des invites au lieu de faire défiler la conversation**
   - **Problème :** Dans une session tmux, le défilement avec le trackpad ou la molette peut faire défiler les invites précédentes, de la même manière que d'appuyer sur `Up Arrow` ou `Down Arrow`.
   - **Cause :** tmux peut traduire les gestes de la molette en simples séquences de touches fléchées. Ces séquences sont indiscernables des véritables pressions sur les touches fléchées au moment où qwen-code les reçoit.
-  - **Solution :** Si le mode lecteur d'écran est désactivé, assurez-vous que `ui.useTerminalBuffer` est activé ; utilisez ensuite `Shift+Up` / `Shift+Down`, ou la molette de la souris lorsque tmux transmet les événements de la molette à l'application (nécessite `ui.mouseTracking`). Si vous préférez le scrollback de l'hôte, ajustez vos bindings de souris tmux pour les événements de la molette.
+  - **Solution :** Si le mode lecteur d'écran est désactivé, assurez-vous que `ui.useTerminalBuffer` est activé ; utilisez ensuite `Shift+Up` / `Shift+Down`, ou la molette de la souris lorsque tmux transmet les événements de la molette à l'application (nécessite `ui.mouseTracking`). Pour transmettre les simples touches `Up Arrow` / `Down Arrow` à la vue lorsque le composer est vide, définissez `ui.arrowKeysScrollTranscript` à `true` ; l'historique des saisies est alors accessible avec `Ctrl+P` / `Ctrl+N`. Si vous préférez le scrollback de l'hôte, ajustez vos bindings de souris tmux pour les événements de la molette.
 
 - **Le clic droit ne fait rien, les liens ne s'ouvrent pas, ou le texte ne peut pas être sélectionné dans le terminal**
   - **Problème :** Les menus contextuels natifs au clic droit, les clics sur les liens OSC 8 et la sélection de texte native du terminal cessent de fonctionner lorsque Qwen Code est en cours d'exécution.
   - **Cause :** Lorsque `ui.mouseTracking` est activé (par défaut), Qwen Code capture tous les événements de souris via le suivi de souris SGR pour alimenter la sélection de texte dans l'application, le clic pour positionner, le survol de ligne, le basculement des éléments d'historique et le défilement de la vue. Le terminal transmet tous les événements de souris à l'application au lieu de les gérer nativement. Qwen Code fournit ses propres replacements lorsque le suivi est activé : un simple clic ouvre un lien http(s) OSC 8, et un clic droit sur un lien ou une sélection de texte ouvre un menu contextuel dans l'application.
   - **Solution :** Définissez `"ui.mouseTracking": false` dans votre `settings.json`. Cela désactive toute interaction souris dans l'application, y compris l'ouverture de lien dans l'application et le menu contextuel. Dans l'historique virtualisé (`ui.useTerminalBuffer: true`, la valeur par défaut), la molette ne fera plus défiler la transcription — utilisez `Shift+↑/↓`, `PgUp/PgDn`, ou `Ctrl+Home/End` à la place. Pour restaurer également le scrollback natif du terminal, définissez `"ui.useTerminalBuffer": false`. Nécessite un redémarrage.
+
+- **Le flux de sortie scintille ou se déchire dans Windows Terminal ou tmux**
+  - **Problème :** Lorsqu'une réponse est diffusée en flux, l'écran peut se redessiner par à-coups visibles, en particulier lorsque le contenu dépasse la hauteur de la vue.
+  - **Cause :** Ink peut effacer et redessiner l'écran entier pour un frame débordant. Il émet des marqueurs de mise à jour synchronisée (DECSET 2026) autour du redessin afin que les terminaux compatibles puissent le peindre en une seule fois. Les anciennes versions de Windows Terminal et la Console Windows classique (conhost) ne prennent pas en charge ces marqueurs.
+  - **Solution :** Utilisez Windows Terminal 1.24 ou ultérieur et réessayez la même session. Si vous utilisez tmux, utilisez la version 3.7 ou ultérieure avec un terminal externe prenant en charge les mises à jour synchronisées. Si le scintillement persiste, essayez la même session en dehors de tmux et indiquez vos versions de terminal et de tmux. Consultez l'[implémentation Windows Terminal](https://github.com/microsoft/terminal/pull/18826) et les [notes de version de tmux 3.7](https://github.com/tmux/tmux/blob/3.7/CHANGES#L279-L280).
+  - **Surcouche d'environnement :** `QWEN_CODE_FORCE_SYNCHRONIZED_OUTPUT=1` et `QWEN_CODE_DISABLE_SYNCHRONIZED_OUTPUT=1` contrôlent la surcouche supplémentaire de Qwen Code. Ink émet ses propres marqueurs en sessions interactives, et Qwen Code ignore sa surcouche en mode lecteur d'écran.
+
+- **L'écran scintille ou se déchire dans un terminal web (par exemple Alibaba Cloud Workbench)**
+  - **Problème :** Lorsque Qwen Code s'exécute dans un terminal basé sur un navigateur (par exemple Alibaba Cloud Workbench), la sortie TUI scintille ou se déchire en continu.
+  - **Cause :** Avec le paramètre par défaut `ui.useTerminalBuffer: true` (Historique virtualisé), Qwen Code affiche la conversation dans une vue contrôlée par l'application en utilisant des rafraîchissements ANSI plein écran. Les terminaux web à haute latence ne peuvent souvent pas appliquer ces rafraîchissements assez rapidement, ce qui se manifeste par du scintillement ou des déchirures. Ces terminaux signalent généralement `TERM=xterm` sur un TTY sans `COLORTERM` ni `TERM_PROGRAM`, donc Qwen Code ne peut pas encore les distinguer automatiquement des terminaux ordinaires.
+  - **Solution :** Définissez `"ui.useTerminalBuffer": false` dans votre `settings.json` et redémarrez. Cela ramène le rendu à une sortie en ajout uniquement et au buffer de scrollback natif du terminal, ce que les terminaux web gèrent bien. Vous pouvez également définir `"ui.mouseTracking": false` pour restaurer les menus contextuels natifs au clic droit et les liens cliquables.
+    - Exemple :
+      ```json
+      {
+        "ui": {
+          "useTerminalBuffer": false
+        }
+      }
+      ```
+    - **Remarque :** `ui.renderMode` contrôle uniquement le mode d'affichage Markdown et n'affecte pas le scintillement. Lorsque `ui.useTerminalBuffer` est désactivé, les touches de défilement de la vue dans l'application (`Shift+↑/↓`, `PgUp`/`PgDn`, `Ctrl+Home/End`) ne s'appliquent pas — utilisez le scrollback natif du terminal à la place.
 
 ## IDE Companion ne se connecte pas
 

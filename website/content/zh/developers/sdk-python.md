@@ -160,7 +160,7 @@ with query_sync(
 | `continue_session`            | `bool`                                                      | 继续最近的 CLI 会话。                                                                        |
 | `session_id`                  | UUID 字符串                                                 | 使用已知 ID 启动或关联会话。                                                                 |
 | `timeout`                     | 映射                                                        | 超时设置（秒）。                                                                             |
-| `stderr`                      | callable                                                    | 接收 CLI 的 stderr 行。                                                                      |
+| `stderr`                      | 同步 callable                                                 | 接收 CLI 的 stderr 行。                                                                      |
 
 在一次请求中只能使用 `resume`、`continue_session` 或 `session_id` 中的一个。如果这些会话选项组合使用，SDK 会抛出 `ValidationError`。
 
@@ -199,7 +199,7 @@ options = {
 - 超时后的回退：拒绝
 - 回调异常：转换为拒绝，并附带错误消息
 - 回调上下文：`cancel_event`、`suggestions` 和 `blocked_path`
-- 回调约定：`can_use_tool` 必须是异步函数，接受 3 个位置参数；`stderr` 必须接受 1 个位置字符串参数
+- 回调约定：`can_use_tool` 必须是异步可调用对象：`async def` 函数或带有异步 `__call__` 方法并接受 `(tool_name, tool_input, context)` 的实例。它可以用 `functools.partial` 包装；验证会检查绑定后的剩余参数。`stderr` 必须是接受一个位置字符串参数的同步可调用对象；异步生成器函数和异步生成器可调用对象实例会被拒绝。两个回调都不能要求额外的仅关键字参数。可检查的已装饰回调会对照 SDK 调用的包装器进行检查。当 `stderr` 包装器没有可检查的签名时，验证会改为检查第一个可检查的被包装回调，保留任何 partial 的绑定参数。如果 stderr 回调返回可等待对象或异步生成器，SDK 会将原始行写入标准错误。它不会等待或迭代该结果，并会关闭原生协程对象。已调度的任务或 future 仍归调用方所有：SDK 不会取消它们，它们可以独立继续。普通的同步返回值会被忽略。
 
 示例：
 

@@ -50,7 +50,7 @@
   - 答：仅在使用缓存 token 时才会显示缓存 token 信息。此功能适用于 API key 用户（例如，阿里云百炼 API key 或 Google Cloud Vertex AI）。你仍然可以使用 `/stats` 命令查看总 token 使用情况。
 
 - **问：某个自定义项（扩展、hook、skill、MCP server 或 subagent）似乎破坏了 Qwen Code。我该如何隔离它？**
-  - 答：使用 `--safe-mode` 标志启动 Qwen Code，以在本次会话中禁用所有自定义项——上下文文件、hooks、extensions、skills、MCP servers、自定义 subagents（仅加载内置 subagents）、权限规则、来自设置的审批模式覆盖、内存功能、跨会话消息传递和沙盒设置。注意：CLI 标志 `--yolo` 和 `--approval-mode` 在安全模式下仍然生效。如果在安全模式下问题消失，请逐个重新启用你的自定义项以找出罪魁祸首。
+  - 答：使用 `--safe-mode` 标志启动 Qwen Code，以在本次会话中禁用所有自定义项——上下文文件、hooks、extensions、skills、MCP servers、自定义 subagents（仅加载内置 subagents）、权限规则、来自设置的审批模式覆盖、内存功能、跨会话消息传递、LSP 和沙盒设置。注意：CLI 标志 `--yolo` 和 `--approval-mode` 在安全模式下仍然生效。如果在安全模式下问题消失，请逐个重新启用你的自定义项以找出罪魁祸首。
     - 示例：`qwen --safe-mode`
     - 替代方案：如果 CLI 无法接受标志，请设置环境变量 `QWEN_CODE_SAFE_MODE=true`。
     - 注意：此处的"MCP servers"指在 `settings.json` / 项目 `.mcp.json` 中配置的服务器 —— 即本地、环境状态，正是安全模式旨在隔离的对象。你为当前调用显式提供的 MCP 服务器（嵌入 ACP 客户端的 `session/new` `mcpServers`，或 `--mcp-config`）不属于本地/环境状态，在安全模式下仍然有效。
@@ -109,6 +109,12 @@
   - **原因：** 当 `ui.mouseTracking` 启用（默认）时，Qwen Code 通过 SGR 鼠标跟踪捕获所有鼠标事件，以支持应用内文本选择、点击定位、行悬停、历史项切换和视口滚动。终端将每个鼠标事件转发给应用，而不是原生处理。Qwen Code 在跟踪开启时提供自己的替代行为：单击可打开 http(s) OSC 8 超链接，右键单击链接或文本选择可打开应用内上下文菜单。
   - **解决方案：** 如果你倾向于使用终端的原生处理方式，请在 `settings.json` 中设置 `"ui.mouseTracking": false`。这将关闭所有应用内鼠标交互，包括应用内链接打开和上下文菜单。在虚拟化历史记录（`ui.useTerminalBuffer: true`，默认）中，滚轮将不再滚动对话记录 —— 请使用 `Shift+↑/↓`、`PgUp/PgDn` 或 `Ctrl+Home/End` 代替。要同时恢复终端原生回滚，请设置 `"ui.useTerminalBuffer": false`。需要重启。
 
+- **问题：流式输出在 Windows Terminal 或 tmux 中闪烁或撕裂**
+  - **现象：** 当回复流式输出时，屏幕会以可见的块状方式重绘，尤其是当内容超过视口高度时。
+  - **原因：** Ink 会对溢出的帧清除并重绘整个屏幕。它在重绘周围发出同步更新标记（DECSET 2026），以便兼容的终端可以将其作为一个整体来绘制。较旧版本的 Windows Terminal 和经典 Windows 控制台（conhost）不支持这些标记。
+  - **解决方案：** 使用 Windows Terminal 1.24 或更高版本并重试同一会话。如果你使用 tmux，请使用 3.7 或更高版本，并确保外部终端支持同步更新。如果闪烁持续存在，请尝试在 tmux 外运行同一会话，并报告你的终端和 tmux 版本。请参阅 [Windows Terminal 实现](https://github.com/microsoft/terminal/pull/18826) 和 [tmux 3.7 发布说明](https://github.com/tmux/tmux/blob/3.7/CHANGES#L279-L280)。
+  - **环境覆盖：** `QWEN_CODE_FORCE_SYNCHRONIZED_OUTPUT=1` 和 `QWEN_CODE_DISABLE_SYNCHRONIZED_OUTPUT=1` 控制 Qwen Code 的额外包装器。Ink 在交互会话中会发出自己的标记，而 Qwen Code 在屏幕阅读器模式下会跳过其包装器。
+
 ## IDE Companion 无法连接
 
 - 确保 VS Code 仅打开了一个工作区文件夹。
@@ -164,3 +170,17 @@ Qwen Code 使用特定的退出码来指示终止原因。这对于脚本编写�
 ## 查找类似的现有 GitHub Issue 或创建新 Issue
 
 如果你遇到本_故障排除指南_中未涵盖的问题，请考虑在 Qwen Code [GitHub Issue 跟踪器](https://github.com/QwenLM/qwen-code/issues)中进行搜索。如果找不到与你的问题类似的 Issue，请考虑创建一个新的 GitHub Issue 并提供详细描述。同时也欢迎提交 Pull request！
+
+- **问题：基于 Web 的终端（例如阿里云 Workbench）中屏幕闪烁或撕裂**
+  - **现象：** 在基于浏览器的终端（例如阿里云 Workbench）中运行 Qwen Code 时，TUI 输出会持续闪烁或撕裂。
+  - **原因：** 使用默认的 `ui.useTerminalBuffer: true`（虚拟化历史记录）时，Qwen Code 在应用自有的视口中使用全屏 ANSI 重绘来渲染对话。高延迟的 Web 终端通常无法足够快地应用这些重绘，从而表现为闪烁或撕裂。这类终端通常在 TTY 上报告 `TERM=xterm`，而没有 `COLORTERM` 或 `TERM_PROGRAM`，因此 Qwen Code 目前还无法自动将它们与普通终端区分开来。
+  - **解决方案：** 在 `settings.json` 中设置 `"ui.useTerminalBuffer": false` 并重启。这将把渲染切换回仅追加输出模式和终端的原生滚动缓冲区，Web 终端可以很好地处理这种方式。可选地，还可以设置 `"ui.mouseTracking": false` 以恢复原生右键菜单和可点击链接。
+    - 示例：
+      ```json
+      {
+        "ui": {
+          "useTerminalBuffer": false
+        }
+      }
+      ```
+    - **注意：** `ui.renderMode` 仅控制 Markdown 显示模式，不影响闪烁。当 `ui.useTerminalBuffer` 关闭时，应用内的视口滚动键（`Shift+↑/↓`、`PgUp`/`PgDn`、`Ctrl+Home/End`）不适用 —— 请改用终端自身的滚动缓冲区。
