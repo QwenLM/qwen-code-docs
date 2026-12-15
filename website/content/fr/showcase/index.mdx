@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "Suivre le tout depuis Web Shell", description: "La page « PR watches », le tableau de suivi des PR, affiche l'état de chaque projet, le nombre de fois où il a poussé et les points qui attendent votre arbitrage. Un suivi lancé par la session en cours s'y reprend ou s'y arrête." },
     ],
   },
+  // === Démos du weekly du 5 novembre ===
+  {
+    id: "github-channel-repo-events",
+    title: "Les événements GitHub entrent en session",
+    description: "Commits, reviews et échecs de CI arrivent dans la session liée à cette PR, et l'IA enchaîne.",
+    category: "Nouveautés",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Un Channel relié à un dépôt GitHub pousse les nouveaux commits, les nouvelles reviews et les échecs de CI dans la session liée à cette PR : Qwen Code enchaîne. Avec plusieurs dépôts, la liste blanche et la liste noire choisissent le périmètre, et les événements hors sujet sont ignorés.",
+    steps: [
+      { title: "Relier un dépôt GitHub", description: "Renseignez l'adresse du dépôt dans l'éditeur de Channel : les droits d'accès et la fréquence des notifications se règlent au même endroit." },
+      { title: "Choisir les dépôts à recevoir", description: "La liste blanche ne reçoit que les dépôts listés ; la liste noire reçoit tous les dépôts sauf ceux listés." },
+      { title: "Les événements entrent dans la session", description: "Nouveaux commits, reviews et échecs de CI arrivent dans la session liée à cette PR, et l'IA enchaîne." },
+    ],
+  },
+  // === Démos du weekly du 19 novembre ===
+  {
+    id: "worktree-default-sessions",
+    title: "Chaque nouvelle session a son worktree",
+    description: "Chaque nouvelle session travaille dans sa propre copie : les tâches parallèles ne s'écrasent pas.",
+    category: "Développement",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Dans un espace Git de confiance, toute nouvelle session démarre par défaut dans un worktree indépendant : l'historique des commits est partagé, les fichiers se modifient chacun de leur côté. Les sessions parallèles ne s'écrasent pas, et vous codez en local pendant que l'IA travaille dans sa copie.",
+    steps: [
+      { title: "Une nouvelle session entre dans un worktree", description: "Dans les espaces Git de confiance, le worktree indépendant est actif par défaut pour les nouvelles sessions." },
+      { title: "Deux façons de récupérer le travail", description: "Dans le menu de branche, « Créer une branche ici » en fait une branche à part entière, « Transférer en local » ramène les modifications dans votre répertoire d'origine." },
+      { title: "Le désactiver si vous n'en voulez pas", description: "Réglez `worktree.defaultForNewSessions` sur false : les sessions travaillent directement sur la branche courante." },
+    ],
+  },
+  // === Démos du weekly du 26 novembre ===
+  {
+    id: "send-task-to-session",
+    title: "/send confie la tâche à une autre session",
+    description: "Tapez /send plus la tâche : une autre session l'exécute et le résultat revient ici.",
+    category: "Développement",
+    features: ["Mode Agent", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "Tapez `/send` suivi de la tâche dans Web Shell : une autre session prend le relais, et la session courante vous rapporte le résultat une fois le travail terminé. `--workspace` choisit le workspace, `--session-id` vise une session existante ; l'IA délègue aussi elle-même, y compris vers vos sessions ouvertes à la main.",
+    steps: [
+      { title: "Envoyer la tâche avec /send", description: "Tapez `/send` suivi de la tâche : une nouvelle session prend le relais.", command: "/send vérifie le test qui vient d'échouer" },
+      { title: "Viser un workspace ou une session existante", description: "Ajoutez `--workspace` pour choisir le workspace, ou `--session-id` pour viser une session déjà ouverte." },
+      { title: "Attendre le résultat", description: "Le panneau de droite montre la progression et les demandes de confirmation ; la tâche terminée, la session courante vous rapporte le résultat." },
+    ],
+  },
+  // === Démos du weekly du 3 décembre ===
+  {
+    id: "worktree-memory-share",
+    title: "La mémoire du worktree sert aussi chez vous",
+    description: "Commandes de test et conventions notées dans un worktree servent encore dans le workspace d'origine.",
+    category: "Développement",
+    features: ["Git", "Mode Agent"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "Une tâche lancée avec `--worktree` continue d'utiliser la mémoire de projet du workspace d'origine : les commandes de test et les conventions enregistrées en route vous suivent au retour. Les notes d'un ancien worktree s'importent avec `/memory migrate-worktree`, qui montre les fusions proposées et n'écrit qu'après votre confirmation.",
+    steps: [
+      { title: "Lancer la tâche avec --worktree", description: "Avec `--worktree`, le worktree indépendant utilise la mémoire de projet du workspace d'origine." },
+      { title: "Les nouvelles notes servent des deux côtés", description: "Les commandes de test et les conventions enregistrées dans le worktree restent disponibles dans le workspace d'origine." },
+      { title: "Importer la mémoire d'un ancien worktree", description: "Lancez `/memory migrate-worktree <ancien chemin>` : les fusions proposées s'affichent d'abord, et rien ne s'écrit avant votre confirmation.", command: "/memory migrate-worktree <ancien chemin>" },
+    ],
+  },
+  // === Démos du weekly du 10 décembre ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "Un résultat de tâche, jusqu'à 16 Channels",
+    description: "La tâche planifiée tourne une fois et son résultat arrive dans chaque Channel choisi, jusqu'à 16.",
+    category: "Productivité bureautique",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Choisissez les Channels de réception d'une tâche planifiée qui s'exécute toujours dans la même session : une exécution envoie la même réponse finale à 16 Channels au maximum. Chaque groupe sélectionné reçoit le même résultat.",
+    steps: [
+      { title: "Choisir les Channels de réception", description: "Modifiez la tâche planifiée qui tourne toujours dans la même session et choisissez ses Channels de réception, jusqu'à 16." },
+      { title: "Une exécution, tous les Channels servis", description: "La tâche terminée, la même réponse part dans tous les Channels choisis ; plusieurs tâches peuvent se regrouper en une seule." },
+      { title: "Lire le résultat d'envoi Channel par Channel", description: "Le résultat d'envoi se consulte Channel par Channel : un échec ne bloque pas les autres." },
+    ],
+  },
 ]
 
 

@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "Acompanhe pela página PR watches", description: "A página PR watches (monitoramento de PRs) do Web Shell mostra o estado de cada projeto, o número de pushes e o que precisa de decisão sua. Para o acompanhamento rodado pela sessão atual, dá para abrir a conversa de origem ou encerrar por ali mesmo." },
     ],
   },
+  // === Demos do weekly de 5 de novembro ===
+  {
+    id: "github-channel-repo-events",
+    title: "Eventos do GitHub chegam à sessão",
+    description: "Commits, reviews e falhas de CI chegam à sessão do PR, e a IA continua o trabalho.",
+    category: "Novidades",
+    features: ["Canais", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Vincule o canal a um repositório GitHub: novos commits, reviews e falhas de CI chegam automaticamente à sessão vinculada àquele PR, e o Qwen Code continua o trabalho. Com muitos repositórios, a whitelist recebe só os listados e a blacklist recebe todos, exceto os listados; o resto é pulado.",
+    steps: [
+      { title: "Vincule o repositório GitHub", description: "Informe o endereço do repositório no editor do canal; permissões e frequência das notificações se configuram ali." },
+      { title: "Escolha os repositórios", description: "A whitelist recebe só os repositórios listados; a blacklist recebe todos, exceto os listados." },
+      { title: "Deixe os eventos entrarem na sessão", description: "Novos commits, reviews e falhas de CI vão para a sessão vinculada àquele PR, e a IA continua o trabalho." },
+    ],
+  },
+  // === Demos do weekly de 19 de novembro ===
+  {
+    id: "worktree-default-sessions",
+    title: "Cada nova sessão ganha seu worktree",
+    description: "Cada nova sessão trabalha na própria cópia, então tarefas em paralelo não se sobrescrevem.",
+    category: "Desenvolvimento",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Em workspaces Git confiáveis, cada nova sessão trabalha por padrão em um worktree separado: outra cópia de trabalho do mesmo repositório, com histórico compartilhado e arquivos próprios. Várias sessões rodam em paralelo sem sobrescrever nada, e o código que você escreve no seu diretório não conflita com a cópia da IA.",
+    steps: [
+      { title: "Abra a sessão direto no worktree", description: "Em workspaces Git confiáveis, novas sessões já nascem trabalhando em um worktree separado." },
+      { title: "Recolha o resultado de dois jeitos", description: "No menu de branches, clique em \"Criar branch aqui\" para criar uma branch de verdade, ou em \"Transferir para o diretório local\" para levar as mudanças de volta." },
+      { title: "Desligue se preferir", description: "Defina `worktree.defaultForNewSessions` como false para trabalhar direto na branch atual." },
+    ],
+  },
+  // === Demos do weekly de 26 de novembro ===
+  {
+    id: "send-task-to-session",
+    title: "/send passa a tarefa para outra sessão",
+    description: "Digite /send mais a tarefa: outra sessão executa e o resultado volta para cá.",
+    category: "Desenvolvimento",
+    features: ["Modo Agent", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "No Web Shell, digite `/send` seguido da tarefa: uma nova sessão assume o trabalho, e a sessão atual traz o resultado quando ela termina; `--workspace` escolhe o workspace e `--session-id` aponta uma sessão existente. A IA também delega assim, inclusive para sessões que você abriu manualmente.",
+    steps: [
+      { title: "Digite /send para delegar", description: "Digite `/send` seguido da tarefa, e uma nova sessão assume o trabalho.", command: "/send verifica o teste que acabou de falhar" },
+      { title: "Escolha o destino", description: "Use `--workspace` para escolher o workspace ou `--session-id` para apontar uma sessão existente." },
+      { title: "Espere o resultado voltar", description: "Acompanhe o progresso e resolva as confirmações no painel direito; ao terminar, a sessão atual traz o resultado." },
+    ],
+  },
+  // === Demos do weekly de 3 de dezembro ===
+  {
+    id: "worktree-memory-share",
+    title: "A memória da worktree vale em casa também",
+    description: "Comandos de teste e convenções anotados na worktree seguem valendo no workspace original.",
+    category: "Desenvolvimento",
+    features: ["Git", "Modo Agent"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "Uma tarefa iniciada com `--worktree` usa a memória do projeto do workspace original, e os comandos de teste e convenções registrados nela seguem disponíveis ao voltar. A memória de worktrees antigas entra com `/memory migrate-worktree`, gravada só após sua confirmação.",
+    steps: [
+      { title: "Inicie a tarefa com --worktree", description: "Com `--worktree`, a tarefa roda no worktree separado usando a memória do projeto do workspace original." },
+      { title: "Use as anotações nos dois lados", description: "Comandos de teste e convenções registrados na worktree seguem valendo no workspace original." },
+      { title: "Importe a memória de worktrees antigas", description: "Rode `/memory migrate-worktree <caminho antigo>`: o Qwen Code mostra as sugestões de mesclagem e só grava após sua confirmação.", command: "/memory migrate-worktree <caminho antigo>" },
+    ],
+  },
+  // === Demos do weekly de 10 de dezembro ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "Um resultado de tarefa, até 16 canais",
+    description: "A tarefa agendada roda uma vez e o resultado chega a cada canal escolhido, até 16.",
+    category: "Produtividade no Escritório",
+    features: ["Canais", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Escolha os canais de destino de uma tarefa agendada que roda sempre na mesma sessão: uma execução envia a mesma resposta final para até 16 canais. Todos os grupos selecionados recebem o mesmo resultado.",
+    steps: [
+      { title: "Escolha os canais de destino", description: "Edite a tarefa agendada que roda sempre na mesma sessão e escolha até 16 canais." },
+      { title: "Envie tudo em uma execução", description: "Ao terminar, a mesma resposta vai para todos os canais escolhidos; várias tarefas podem virar uma só." },
+      { title: "Confira o envio por canal", description: "Cada canal mostra o próprio resultado de envio, e uma falha não bloqueia os outros." },
+    ],
+  },
 ]
 
 <VideoShowcaseIndex

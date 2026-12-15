@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "PR watches ページで追う", description: "Web Shell の「PR watches」ページでは、プロジェクトごとの見張り状態、push した回数、人の判断が要る項目を一覧できます。今の会話で動かしている見張りは、このページから元の会話に戻ったり、停止したりできます。" },
     ],
   },
+  // === 11月5日ウィークリーデモ ===
+  {
+    id: "github-channel-repo-events",
+    title: "GitHub の動きが自動でセッションへ",
+    description: "新しい commit、review、CI の失敗がその PR のセッションに届き、AI が続きを処理します。",
+    category: "新機能",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Channel に GitHub リポジトリを紐づけると、新しい commit、新しい review、CI の失敗がその PR に紐づいたセッションへ自動で届き、Qwen Code が続きを処理します。リポジトリが多いときはホワイトリストとブラックリストで範囲を選べ、無関係な動きはスキップされます。",
+    steps: [
+      { title: "GitHub リポジトリを紐づける", description: "Channel エディターにリポジトリのアドレスを入力し、権限と通知の頻度もここで設定します。" },
+      { title: "受け取るリポジトリを選ぶ", description: "ホワイトリストは列挙したリポジトリだけを受け取り、ブラックリストは列挙したリポジトリ以外をすべて受け取ります。" },
+      { title: "動きが自動でセッションに入る", description: "新しい commit、review、CI の失敗がその PR に紐づいたセッションへ届き、AI が続きを処理します。" },
+    ],
+  },
+  // === 11月19日ウィークリーデモ ===
+  {
+    id: "worktree-default-sessions",
+    title: "新しいセッションは専用 worktree で作業",
+    description: "新しいセッションはそれぞれ専用のコピーで動くので、並行タスクは互いに上書きしません。",
+    category: "開発",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "信頼済みの Git ワークスペースで新しいセッションを作ると、デフォルトで独立した worktree（同じリポジトリのもう 1 つの作業コピー）で作業し、commit 履歴は共通、ファイルは別々です。複数のセッションを並行しても互いに上書きせず、あなたがローカルで書くコードと AI が編集するコピーは衝突しません。",
+    steps: [
+      { title: "新しいセッションは自動で worktree に入る", description: "信頼済みの Git ワークスペースで新しいセッションを作ると、デフォルトで独立した worktree で作業します。" },
+      { title: "成果の受け取り方は 2 つ", description: "ブランチメニューの「ここでブランチを作成」で正式なブランチになり、「ローカルに引き継ぐ」で変更を元のディレクトリへ持ち帰れます。" },
+      { title: "不要ならオフにできる", description: "`worktree.defaultForNewSessions` を false にすると、現在のブランチでそのまま作業します。" },
+    ],
+  },
+  // === 11月26日ウィークリーデモ ===
+  {
+    id: "send-task-to-session",
+    title: "/send でタスクを別のセッションに渡す",
+    description: "/send にタスクを書いて送ると、別のセッションが実行し、結果がここに返ります。",
+    category: "開発",
+    features: ["Agent モード", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "Web Shell で `/send` に続けてタスクを書くと別のセッションが引き受け、完了後に今のセッションが結果を伝え、`--workspace` や `--session-id` で送り先を指定できます。AI も同じように作業を渡せ、あなたが手動で開いたセッションにも送れます。",
+    steps: [
+      { title: "/send でタスクを送る", description: "`/send` に続けてタスクを書くと、新しいセッションが引き受けます。", command: "/send さっき失敗したテストを調べて" },
+      { title: "ワークスペースや既存のセッションを指定する", description: "`--workspace` でワークスペースを選び、`--session-id` で既存のセッションを指定します。" },
+      { title: "結果が返るのを待つ", description: "右側のパネルで進捗を見て確認リクエストに対応し、完了後は今のセッションが結果を伝えます。" },
+    ],
+  },
+  // === 12月3日ウィークリーデモ ===
+  {
+    id: "worktree-memory-share",
+    title: "worktree のメモリは元でも使える",
+    description: "worktree で記録したテストコマンドや規約は、元のワークスペースでもそのまま使えます。",
+    category: "開発",
+    features: ["Git", "Agent モード"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "`--worktree` で起動したタスクは元のワークスペースのプロジェクトメモリを引き継ぎ、そこで記録したテストコマンドや規約は元のワークスペースでも使えます。古い worktree のメモリは `/memory migrate-worktree` で取り込め、統合候補を確認してから書き込まれます。",
+    steps: [
+      { title: "--worktree を付けてタスクを始める", description: "`--worktree` で起動すると、独立した worktree でも元のワークスペースのプロジェクトメモリを使えます。" },
+      { title: "新しく記録した内容は両方で使える", description: "worktree で記録したテストコマンドや規約は、元のワークスペースに戻っても使えます。" },
+      { title: "古い worktree のメモリを取り込む", description: "`/memory migrate-worktree <古いパス>` を実行すると統合候補が表示され、確認後に書き込まれます。", command: "/memory migrate-worktree <古いパス>" },
+    ],
+  },
+  // === 12月10日ウィークリーデモ ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "タスク結果を最大 16 の Channel へ",
+    description: "スケジュールタスクは 1 回の実行で、選んだすべての Channel（最大 16）に同じ結果を届けます。",
+    category: "オフィス効率化",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "毎回同じセッションで実行されるスケジュールタスクに、受信先の Channel を最大 16 まで選べます。1 回の実行で同じ最終返信がすべての Channel へ届き、選んだどのグループにも同じ結果が届きます。",
+    steps: [
+      { title: "スケジュールタスクの受信先 Channel を選ぶ", description: "毎回同じセッションで実行されるスケジュールタスクを編集し、受信先の Channel を最大 16 まで選びます。" },
+      { title: "1 回の実行ですべての Channel へ届く", description: "実行が終わると同じ返信が選択したすべての Channel へ送られ、複数のタスクを 1 つにまとめられます。" },
+      { title: "Channel ごとに送信結果を確認する", description: "送信結果は Channel ごとに確認でき、1 つの失敗は他の Channel に影響しません。" },
+    ],
+  },
 ]
 
 
