@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "Follow it from the PR watches page", description: "The `PR watches` page in Web Shell lists each project's watch status, how many pushes it has made and the items that need a human call. For a watch running out of your current session, this page is where you go back into that conversation or tell it to stop." },
     ],
   },
+  // === Nov 5 weekly demos ===
+  {
+    id: "github-channel-repo-events",
+    title: "GitHub events flow into sessions",
+    description: "New commits, reviews and CI failures reach the PR's session, and the AI picks them up.",
+    category: "What's New",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Bind a GitHub repository to a channel and new commits, new reviews and CI failures go straight to the session bound to that PR, where Qwen Code picks them up. With many repositories, a whitelist or blacklist sets the scope and unrelated events are skipped.",
+    steps: [
+      { title: "Bind a GitHub repository", description: "Enter the repository address in the channel editor, with permissions and notification frequency." },
+      { title: "Choose which repos come in", description: "A whitelist takes only the listed repositories; a blacklist excludes the ones you don't follow." },
+      { title: "Events reach the session", description: "New commits, reviews and CI failures go to the session bound to that PR, and the AI acts on them." },
+    ],
+  },
+  // === Nov 19 weekly demos ===
+  {
+    id: "worktree-default-sessions",
+    title: "New sessions get their own worktree",
+    description: "Each new session works in its own worktree, so parallel jobs never overwrite each other.",
+    category: "Development",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "New sessions in a trusted Git workspace work in their own worktree by default: commit history is shared, files are separate. Parallel sessions never overwrite each other, and your local edits stay clear of the AI's copy.",
+    steps: [
+      { title: "New sessions start in a worktree", description: "In a trusted Git workspace, a new session works in its own worktree by default." },
+      { title: "Collect the work two ways", description: "Click \"Create branch here\" in the branch menu for a regular branch, or \"Hand off to local\" to bring changes back." },
+      { title: "Turn it off if you prefer", description: "Set `worktree.defaultForNewSessions` to false and new sessions work on the current branch." },
+    ],
+  },
+  // === Nov 26 weekly demos ===
+  {
+    id: "send-task-to-session",
+    title: "/send hands a task to another session",
+    description: "Type /send plus a task; another session does it and reports back here.",
+    category: "Development",
+    features: ["Agent Mode", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "Type `/send` plus a task in Web Shell and another session picks it up, then your current session relays the result; `--workspace` or `--session-id` picks the destination. The AI delegates the same way, including to sessions you opened by hand.",
+    steps: [
+      { title: "Send the job with /send", description: "Type `/send` plus the task and a new session takes it on.", command: "/send check the test that just failed" },
+      { title: "Pick a workspace or an existing session", description: "Add `--workspace` to choose a workspace, or `--session-id` to target an existing session." },
+      { title: "Wait for the result", description: "Watch progress and answer confirmations in the right-side panel; the result comes back here." },
+    ],
+  },
+  // === Dec 3 weekly demos ===
+  {
+    id: "worktree-memory-share",
+    title: "Worktree memory works back home too",
+    description: "Test commands and conventions saved in a worktree keep working in the original workspace.",
+    category: "Development",
+    features: ["Git", "Agent Mode"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "A task started with `--worktree` keeps the original workspace's project memory, and test commands and conventions you save there work back in the original workspace. Import an older worktree's memory with `/memory migrate-worktree`; it writes only after you confirm.",
+    steps: [
+      { title: "Start the task with --worktree", description: "Launch with `--worktree` and the separate worktree keeps the original workspace's project memory." },
+      { title: "New notes work in both places", description: "Test commands and conventions saved in the worktree work back in the original workspace." },
+      { title: "Import an old worktree's memory", description: "Run `/memory migrate-worktree <old path>`, review the merge suggestions, then confirm to write.", command: "/memory migrate-worktree <old path>" },
+    ],
+  },
+  // === Dec 10 weekly demos ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "One task result, up to 16 channels",
+    description: "A scheduled task runs once and its result lands in every channel you picked, up to 16.",
+    category: "Office Productivity",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Pick the receiving channels for a scheduled task that runs in the same session each time. One run delivers the same final reply to up to 16 channels, so every group gets the same result.",
+    steps: [
+      { title: "Pick the receiving channels", description: "Edit a scheduled task that runs in the same session each time and select up to 16 channels." },
+      { title: "One run reaches every channel", description: "The finished reply goes to all selected channels; several tasks can merge into one." },
+      { title: "Check delivery per channel", description: "Each channel's delivery result shows separately, and one failure doesn't block the others." },
+    ],
+  },
 ]
 
 

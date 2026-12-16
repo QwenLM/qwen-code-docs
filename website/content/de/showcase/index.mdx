@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "Alle Watches in Web Shell verfolgen", description: "Die Seite „PR watches“ in Web Shell zeigt pro Projekt den Status der Watches, die Zahl der Pushes und die Punkte, die Sie selbst entscheiden müssen. Bei einem Watch aus Ihrer laufenden Sitzung springen Sie von dort in die Konversation oder beenden ihn." },
     ],
   },
+  // === 05.11. Weekly-Demos ===
+  {
+    id: "github-channel-repo-events",
+    title: "GitHub-Events laufen in die Sitzung",
+    description: "Neue Commits, Reviews und fehlgeschlagene CI erreichen die Sitzung, die an den PR gebunden ist.",
+    category: "Neue Funktionen",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Binden Sie ein GitHub-Repository an einen Channel: Neue Commits, neue Reviews und fehlgeschlagene CI gehen an die Sitzung, die an diesen PR gebunden ist, und Qwen Code arbeitet sie ab. Bei vielen Repositories grenzen Sie den Umfang mit Whitelist und Blacklist ein; alles andere überspringt Qwen Code.",
+    steps: [
+      { title: "GitHub-Repository anbinden", description: "Tragen Sie die Repository-Adresse im Channel-Editor ein und stellen Sie dort Berechtigungen und Benachrichtigungshäufigkeit ein." },
+      { title: "Repositories auswählen", description: "Die Whitelist nimmt nur die gelisteten Repositories, die Blacklist alle außer den gelisteten." },
+      { title: "Events laufen in die Sitzung", description: "Neue Commits, Reviews und fehlgeschlagene CI gehen an die Sitzung, die an diesen PR gebunden ist, und Qwen Code arbeitet weiter." },
+    ],
+  },
+  // === 19.11. Weekly-Demos ===
+  {
+    id: "worktree-default-sessions",
+    title: "Neue Sitzungen starten im eigenen Worktree",
+    description: "Jede neue Sitzung arbeitet in einer eigenen Kopie, parallele Aufgaben überschreiben einander nicht.",
+    category: "Entwicklung",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "In vertrauenswürdigen Git-Workspaces arbeiten neue Sitzungen standardmäßig in einem eigenen Worktree: Die Commit-Historie teilen sich alle Kopien, die Dateien ändert jede Sitzung für sich. Parallele Sitzungen überschreiben einander nicht, und Ihr lokales Schreiben kommt der KI-Kopie nicht in die Quere.",
+    steps: [
+      { title: "Neue Sitzung startet im Worktree", description: "In vertrauenswürdigen Git-Workspaces arbeitet jede neue Sitzung standardmäßig in einem eigenen Worktree." },
+      { title: "Ergebnis auf zwei Wegen zurückholen", description: "„Branch hier erstellen“ im Branch-Menü macht daraus einen regulären Branch, „An lokal übergeben“ bringt die Änderungen zurück in Ihr ursprüngliches Verzeichnis." },
+      { title: "Standard abschalten", description: "Setzen Sie `worktree.defaultForNewSessions` auf false, dann arbeiten neue Sitzungen direkt auf dem aktuellen Branch." },
+    ],
+  },
+  // === 26.11. Weekly-Demos ===
+  {
+    id: "send-task-to-session",
+    title: "/send gibt Aufgaben an andere Sitzungen",
+    description: "Eine zweite Sitzung übernimmt die Aufgabe, und Ihre aktuelle Sitzung meldet das Ergebnis zurück.",
+    category: "Entwicklung",
+    features: ["Agent-Modus", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "Tippen Sie in Web Shell `/send` plus Aufgabe: Eine neue Sitzung übernimmt sie, und Ihre aktuelle Sitzung meldet das Ergebnis zurück; mit `--workspace` oder `--session-id` bestimmen Sie das Ziel. Qwen Code verteilt Aufgaben selbst so und übergibt auch an Sitzungen, die Sie manuell geöffnet haben.",
+    steps: [
+      { title: "Aufgabe mit /send losschicken", description: "Tippen Sie `/send` plus Aufgabe, eine neue Sitzung übernimmt sie.", command: "/send prüfe den Test, der gerade fehlgeschlagen ist" },
+      { title: "Workspace oder bestehende Sitzung angeben", description: "Mit `--workspace` wählen Sie den Workspace, mit `--session-id` eine bestehende Sitzung." },
+      { title: "Auf das Ergebnis warten", description: "Im rechten Panel sehen Sie den Fortschritt und beantworten Rückfragen; danach meldet Ihre aktuelle Sitzung das Ergebnis." },
+    ],
+  },
+  // === 03.12. Weekly-Demos ===
+  {
+    id: "worktree-memory-share",
+    title: "Worktree-Wissen gilt auch im Home-Workspace",
+    description: "Testbefehle und Konventionen aus dem Worktree funktionieren weiter im ursprünglichen Workspace.",
+    category: "Entwicklung",
+    features: ["Git", "Agent-Modus"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "Eine Aufgabe, die Sie mit `--worktree` starten, nutzt das Projektgedächtnis des ursprünglichen Workspaces; neue Testbefehle und Konventionen verwenden Sie später auch dort. Wissen aus alten Worktrees importieren Sie mit `/memory migrate-worktree`: Qwen Code zeigt Merge-Vorschläge und schreibt erst nach Ihrer Bestätigung.",
+    steps: [
+      { title: "Aufgabe mit --worktree starten", description: "Starten Sie die Aufgabe mit `--worktree`, dann nutzt sie im eigenen Worktree das Projektgedächtnis des ursprünglichen Workspaces." },
+      { title: "Neues Wissen gilt auf beiden Seiten", description: "Testbefehle und Konventionen, die Sie im Worktree festhalten, nutzen Sie zurück im ursprünglichen Workspace weiter." },
+      { title: "Wissen aus alten Worktrees importieren", description: "Führen Sie `/memory migrate-worktree <alter Pfad>` aus, prüfen Sie die Merge-Vorschläge und bestätigen Sie das Schreiben.", command: "/memory migrate-worktree <alter Pfad>" },
+    ],
+  },
+  // === 10.12. Weekly-Demos ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "Ein Task-Ergebnis an bis zu 16 Channels",
+    description: "Die geplante Aufgabe läuft einmal, und ihr Ergebnis landet in jedem gewählten Channel, bis zu 16.",
+    category: "Office-Effizienz",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "Wählen Sie die Empfänger-Channels für eine geplante Aufgabe, die immer in derselben Sitzung läuft. Ein Lauf sendet dieselbe finale Antwort an bis zu 16 Channels, und jede ausgewählte Gruppe erhält dasselbe Ergebnis.",
+    steps: [
+      { title: "Empfänger-Channels auswählen", description: "Bearbeiten Sie die geplante Aufgabe, die immer in derselben Sitzung läuft, und wählen Sie bis zu 16 Empfänger-Channels." },
+      { title: "Ein Lauf erreicht alle Channels", description: "Nach dem Lauf geht dieselbe Antwort an alle ausgewählten Channels; mehrere Aufgaben legen Sie zu einer zusammen." },
+      { title: "Senden pro Channel prüfen", description: "Sie sehen das Ergebnis pro Channel einzeln, und ein Ausfall blockiert die anderen Channels nicht." },
+    ],
+  },
 ]
 
 

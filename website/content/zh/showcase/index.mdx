@@ -2668,6 +2668,91 @@ export const showcaseItems = [
       { title: "在 PR 监视页跟进", description: "Web Shell 的「PR 监视」页能看到各项目的监视状态、推送次数和需要人工决定的事项；由当前会话跑的监视，可以从这一页进入原对话或者发起停止。" },
     ],
   },
+  // === 11月5日周报演示 ===
+  {
+    id: "github-channel-repo-events",
+    title: "GitHub 动态自动进会话",
+    description: "GitHub 仓库的新动态自动推给绑着 PR 的会话，AI 接着处理。",
+    category: "功能更新",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "频道绑了 GitHub 仓库后，新 commit、新 review、CI 失败会自动推给绑着该 PR 的会话，Qwen Code 接着处理。仓库多还能用白名单、黑名单挑范围，无关动态直接跳过。",
+    steps: [
+      { title: "绑定 GitHub 仓库", description: "在频道编辑器里填仓库地址，权限和通知频率也在这里配。" },
+      { title: "挑要收的仓库", description: "白名单只收列出的仓库，黑名单排除不跟的。" },
+      { title: "动态自动进会话", description: "新 commit、评审、CI 失败自动推给绑着该 PR 的会话，AI 接着处理。" },
+    ],
+  },
+  // === 11月19日周报演示 ===
+  {
+    id: "worktree-default-sessions",
+    title: "新会话默认进独立工作树",
+    description: "新建会话默认进独立工作树，几个 AI 各改各的文件，互不覆盖。",
+    category: "编程开发",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "受信任的 Git 工作区里新建会话，默认在独立工作树里干活：提交历史相通，文件各改各的。多个会话并行互不覆盖，你本地写代码和 AI 改副本两头不冲突。",
+    steps: [
+      { title: "新建会话自动进工作树", description: "受信任的 Git 工作区里新建会话，默认就在独立工作树里干活。" },
+      { title: "干完活两种收法", description: "分支菜单点「在此创建分支」变正式分支，或点「移交到本地」带回原目录。" },
+      { title: "不想要可以关", description: "`worktree.defaultForNewSessions` 设为 false 即回到当前分支干活。" },
+    ],
+  },
+  // === 11月26日周报演示 ===
+  {
+    id: "send-task-to-session",
+    title: "/send 派活给另一条会话",
+    description: "输入 /send 把任务交给另一条会话，干完回来向你汇报。",
+    category: "编程开发",
+    features: ["Agent 模式", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "在 Web Shell 输入 `/send` 加任务，另开一条会话接手，干完当前会话转述结果；可用 `--workspace` 或 `--session-id` 指定去向。AI 自己也能这么派活，你手动开的会话它也能交过去。",
+    steps: [
+      { title: "输入 /send 派活", description: "输入 `/send` 加任务，新会话接手去干。", command: "/send 查一下刚才失败的测试" },
+      { title: "指定工作区或已有会话", description: "加 `--workspace` 选工作区，或 `--session-id` 指定已有会话。" },
+      { title: "等结果回来", description: "右侧面板看进度、处理确认请求，干完当前会话转述结果。" },
+    ],
+  },
+  // === 12月3日周报演示 ===
+  {
+    id: "worktree-memory-share",
+    title: "工作树记忆回原工作区接着用",
+    description: "工作树里新记的测试命令和约定，回原工作区接着用。",
+    category: "编程开发",
+    features: ["Git", "Agent 模式"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "用 `--worktree` 启动的任务沿用原工作区的项目记忆，新记下的测试命令和约定回原工作区接着用。旧工作树的记忆可用 `/memory migrate-worktree` 导入，确认后写入。",
+    steps: [
+      { title: "带 --worktree 启动任务", description: "用 `--worktree` 启动，独立工作树里沿用原工作区的项目记忆。" },
+      { title: "新记的经验两边通用", description: "工作树里新记的测试命令和约定，回原工作区接着用。" },
+      { title: "导入旧工作树的记忆", description: "运行 `/memory migrate-worktree <旧路径>`，先看合并建议，确认后写入。", command: "/memory migrate-worktree <旧路径>" },
+    ],
+  },
+  // === 12月10日周报演示 ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "定时任务结果一次发 16 个频道",
+    description: "定时任务跑一次，同一份结果发进最多 16 个频道。",
+    category: "办公提效",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "给在同一会话里运行的定时任务选好接收频道，一次运行把同一份回复发到最多 16 个频道，各个群都能收到同一份任务结果。",
+    steps: [
+      { title: "给定时任务选接收频道", description: "编辑在同一会话里运行的定时任务，选好接收频道，最多 16 个。" },
+      { title: "一次运行发到所有频道", description: "跑完同一份回复发进所有已选频道，多条任务可合成一条。" },
+      { title: "按频道查发送结果", description: "各频道发送结果分开看，一个失败不影响其他频道。" },
+    ],
+  },
 ]
 
 

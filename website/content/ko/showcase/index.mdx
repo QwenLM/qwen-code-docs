@@ -2041,7 +2041,72 @@ export const showcaseItems = [
     model: "qwen3.8-max",
     overview: "PR을 올리고 나면 실패한 검사, 새로 달린 리뷰 의견, 메인 브랜치와의 충돌을 하나씩 다시 들여다보고 손으로 고쳐야 했습니다. 이제 `/autofix-pr`를 실행해 이 일을 Qwen Code에 맡기면 로컬에서 정해진 주기로 살펴보고, 스스로 고쳐 확인까지 마친 다음 push하고 PR에 답까지 남깁니다.",
     steps: [{ title: "PR을 올리고 확인 시작", description: "본인 저장소에 PR을 하나 올리세요. 그다음 터미널이나 Web Shell에서 `/autofix-pr <PR 번호>`를 실행하면 이 PR을 맡아 주기적으로 상태를 확인합니다.", command: "/autofix-pr <PR 번호>" },{ title: "어디까지 고쳤는지 확인", description: "Qwen Code는 격리된 worktree에서 고치므로 지금 작성 중인 디렉터리는 건드리지 않습니다. `status`로 이 PR이 어디까지 왔는지 확인하고, 나중에 여는 세션에서는 `resume`으로 같은 작업을 다시 시작할 수 있습니다.", command: "/autofix-pr status\n/autofix-pr resume <PR 번호>" },{ title: "PR watches 페이지에서 확인과 중단", description: "Web Shell의 PR watches 페이지에서는 프로젝트별 실행 상태와 push 횟수와 사람이 직접 결정해야 할 항목을 확인할 수 있습니다. 지금 세션에서 돌린 것은 이 페이지에서 원래 대화로 들어가거나 멈출 수 있습니다." }],
-  }
+  },
+  // === 11월 5일 주간 리포트 데모 ===
+  {
+    id: "github-channel-repo-events",
+    title: "GitHub 소식이 세션으로 자동 전달",
+    description: "새 commit, review, CI 실패가 해당 PR 세션에 도착해 AI가 이어서 처리합니다.",
+    category: "기능 업데이트",
+    features: ["Channels", "GitHub"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01HhyTIFzowNI2vGtw_!!6000000004881-2-tps-1440-900.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "채널에 GitHub 저장소를 연결하면 새 commit, 새 review, CI 실패가 해당 PR에 연결된 세션으로 자동 전달되고 Qwen Code가 이어서 처리합니다. 저장소가 많으면 화이트리스트와 블랙리스트로 범위를 골라 관련 없는 소식은 건너뜁니다.",
+    steps: [{ title: "GitHub 저장소 연결", description: "채널 편집기에 저장소 주소를 넣고 권한과 알림 빈도도 여기서 설정하세요." },{ title: "받을 저장소 고르기", description: "화이트리스트는 나열한 저장소만 받고, 블랙리스트는 나열한 것 제외 전부 받습니다." },{ title: "소식이 세션으로 자동 전달", description: "새 commit, review, CI 실패가 해당 PR에 연결된 세션으로 자동 전달되어 AI가 이어서 처리합니다." }],
+  },
+  // === 11월 19일 주간 리포트 데모 ===
+  {
+    id: "worktree-default-sessions",
+    title: "새 세션은 기본으로 독립 worktree에서",
+    description: "새 세션마다 자기 복사본에서 작업하므로 병렬 작업이 서로 덮어쓰지 않습니다.",
+    category: "프로그래밍 개발",
+    features: ["Git", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/O1CN01Dzz4hbRKp6B7o1Mj_!!6000000003218-2-tps-3845-2160.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "신뢰된 Git 워크스페이스에서 만드는 새 세션은 기본으로 독립 worktree에서 작업합니다. 커밋 히스토리는 공유하고 파일은 각자 수정하므로, 여러 세션이 병렬로 돌아도 서로 덮어쓰지 않고 로컬 작성과 AI 수정도 충돌하지 않습니다.",
+    steps: [{ title: "새 세션은 자동으로 worktree 진입", description: "신뢰된 Git 워크스페이스에서 새 세션을 만들면 기본으로 독립 worktree에서 작업합니다." },{ title: "작업 후 두 가지 마무리", description: "브랜치 메뉴에서 「여기에 브랜치 만들기」를 누르면 정식 브랜치가 되고, 「로컬로 인계」를 누르면 변경을 원래 디렉터리로 가져옵니다." },{ title: "필요 없으면 끄기", description: "`worktree.defaultForNewSessions`를 false로 두면 현재 브랜치에서 바로 작업합니다." }],
+  },
+  // === 11월 26일 주간 리포트 데모 ===
+  {
+    id: "send-task-to-session",
+    title: "/send로 다른 세션에 작업 넘기기",
+    description: "/send로 넘긴 작업은 새 세션이 처리하고 현재 세션이 결과를 전합니다.",
+    category: "프로그래밍 개발",
+    features: ["Agent 모드", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/6000000005750/O1CN01Yks57Zh4ggC7mt7k_!!6000000005750-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/4f4_08-JGSjtCCkYhfUWD6GCnTcxIxM_lGl07QOlifM.mp4",
+    model: "qwen4-max",
+    overview: "Web Shell에서 `/send` 뒤에 작업을 적으면 새 세션이 이어받아 처리하고, 끝나면 현재 세션이 결과를 전해 줍니다. `--workspace`나 `--session-id`로 대상을 지정하며, AI도 같은 방식으로 일을 넘길 수 있어 직접 연 세션에도 맡깁니다.",
+    steps: [{ title: "/send 입력으로 작업 넘기기", description: "`/send` 뒤에 작업을 적으면 새 세션이 이어받아 처리합니다.", command: "/send 방금 실패한 테스트를 확인해 줘" },{ title: "워크스페이스나 기존 세션 지정", description: "`--workspace`로 워크스페이스를 고르거나 `--session-id`로 기존 세션을 지정하세요." },{ title: "결과 돌아오기 기다리기", description: "오른쪽 패널에서 진행 상황을 보고 확인 요청을 처리하면, 작업이 끝난 뒤 현재 세션이 결과를 전해 줍니다." }],
+  },
+  // === 12월 3일 주간 리포트 데모 ===
+  {
+    id: "worktree-memory-share",
+    title: "worktree 메모리는 원래 워크스페이스에서도",
+    description: "worktree에서 기록한 테스트 명령과 규칙은 원래 워크스페이스에서도 그대로 씁니다.",
+    category: "프로그래밍 개발",
+    features: ["Git", "Agent 모드"],
+    thumbnail: "https://img.alicdn.com/imgextra/i2/6000000001437/O1CN01gDDbhQzW1uJ7mt7k_!!6000000001437-0-tbvideo.jpg",
+    videoUrl: "https://cloud.video.taobao.com/vod/vaYd9gdFlKeQzTA-EwyOApr_u0CO1lk1E469xOW9hHk.mp4",
+    model: "qwen4-max",
+    overview: "`--worktree`로 시작한 작업은 원래 워크스페이스의 프로젝트 메모리를 그대로 쓰고, 새로 기록한 테스트 명령과 규칙도 원래 워크스페이스에서 이어서 씁니다. 예전 worktree의 메모리는 `/memory migrate-worktree`로 가져오며, 확인 후에 기록됩니다.",
+    steps: [{ title: "--worktree로 작업 시작", description: "`--worktree`로 시작하면 독립 worktree에서도 원래 워크스페이스의 프로젝트 메모리를 씁니다." },{ title: "새로 기록한 내용은 양쪽에서 사용", description: "worktree에서 새로 기록한 테스트 명령과 규칙은 원래 워크스페이스에서도 이어서 씁니다." },{ title: "예전 worktree의 메모리 가져오기", description: "`/memory migrate-worktree <이전 경로>`를 실행하면 병합 제안을 먼저 보여 주고, 확인 후 기록합니다.", command: "/memory migrate-worktree <이전 경로>" }],
+  },
+  // === 12월 10일 주간 리포트 데모 ===
+  {
+    id: "cron-multi-channel-delivery",
+    title: "작업 결과 하나를 최대 16개 Channel로",
+    description: "예약 작업이 한 번 돌면 결과가 고른 모든 Channel(최대 16개)에 도착합니다.",
+    category: "업무 생산성",
+    features: ["Channels", "Web Shell"],
+    thumbnail: "https://img.alicdn.com/imgextra/i4/O1CN01yxiADGHP6WL3OTaQ_!!6000000005786-2-tps-1672-942.png",
+    videoUrl: null,
+    model: "qwen4-max",
+    overview: "매번 같은 세션에서 실행되는 예약 작업에 수신 Channel을 고르면, 한 번 실행으로 같은 최종 답변을 최대 16개 Channel에 보냅니다. 선택한 모든 그룹이 같은 작업 결과를 받습니다.",
+    steps: [{ title: "예약 작업의 수신 Channel 고르기", description: "매번 같은 세션에서 실행되는 예약 작업을 편집해 수신 Channel을 최대 16개까지 고르세요." },{ title: "한 번 실행으로 모든 Channel에 전송", description: "실행이 끝나면 같은 최종 답변이 선택한 모든 Channel로 가고, 여러 작업을 하나로 합칠 수도 있습니다." },{ title: "Channel별 전송 결과 확인", description: "전송 결과는 Channel별로 따로 확인하며, 한 곳의 실패는 다른 Channel에 영향을 주지 않습니다." }],
+  },
 ];
 
 <VideoShowcaseIndex
