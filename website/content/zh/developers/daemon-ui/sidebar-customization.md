@@ -19,7 +19,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## 布局概览
 
-仅 Home 的宿主在一个列中显示品牌区、New session、workspaces、已归档会话和折叠控件。配置另一个可用的主入口或底部操作会在默认的 300px 次级列旁添加一个 56px 的图标栏。主入口位于图标栏中；底部操作和版本位于"更多"中。自定义渲染器仍保留在宽大的 Home 列中。没有公开的布局选项。
+仅 Home 的宿主在一个列中显示品牌区、New session、workspaces、已归档会话和折叠控件。配置另一个可用的主入口（内置或 `primaryNav.customItems`）或底部操作会在默认的 300px 次级列旁添加一个 56px 的图标栏。主入口位于图标栏中，当垂直空间不足时会自动折叠到"更多"中；Settings 直接位于图标栏底部，在"更多"和折叠控件之上；其余底部操作和版本位于"更多"中。自定义渲染器仍保留在宽大的 Home 列中。没有公开的布局选项。
 
 **破坏性变更：** 此前省略 `sidebar` 会隐藏侧边栏，并且在启用侧边栏时省略导航/底部项列表会暴露所有内置项。宿主现在必须传递 `sidebar={false}` 以保留以前的隐藏默认值，或显式列出所需的条目。独立 Web Shell 显式配置其完整菜单。`branding.hideWhenCompact` 现在默认为 `false`；将其设置为 `true` 以在紧凑抽屉中保留隐藏的品牌区。
 
@@ -69,8 +69,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Scheduled Tasks button
   | 'goals'; // 🎯 Goals button
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // close the custom panel and return to chat
+  compact: boolean; // whether the shell is currently in compact layout
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // stable unique host-defined id
+  label: string; // accessible name & rail tooltip / overflow label
+  icon: ReactNode; // 16-17px icon rendered in the rail and More menu
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // renders full-pane custom content in the main area
+  panelKey?: string; // optional shared mount key to preserve subtree/iframe state across custom entries
+  onClick?: () => void; // optional click handler
+  active?: boolean; // controlled active state for items without renderContent
+  disabled?: boolean; // disables the item in both rail and More menu
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // which built-in buttons to show (default: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // host-registered primary rail entries
   render?: () => ReactNode; // additional custom content after built-in buttons
 }
 ```
@@ -119,6 +136,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // which built-in items to show (default: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // custom items shown in More (rail) or footer (single-column)
+  onOpenSettings?: () => void; // optional click override for the Settings button
   render?: () => ReactNode; // custom content in the Home footer
 }
 ```
@@ -129,7 +148,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                        | 底部栏隐藏；移动端抽屉仅保留关闭控件             |
 | `{ items: ['settings', 'theme', 'collapse'] }` | 仅显示列出的项；移动端抽屉始终保留关闭控件 |
 
-在图标栏布局中，底部操作和版本出现在"更多"中；仅折叠/展开控件保留在图标栏底部。仅 Home 模式保留现有的紧凑底部栏行为。
+在图标栏布局中，Settings 被直接提升到图标栏底部，位于"更多"和折叠/展开控件之上（并支持 `footer.onOpenSettings`）；其余底部操作、版本以及任何溢出的主图标栏入口出现在"更多"中。仅 Home 模式保留现有的紧凑底部栏行为。
 
 ```tsx
 sidebar={{
@@ -173,7 +192,7 @@ interface WebShellSidebarOptions {
 
 ### Session source switch — `showSessionSourceSwitch`
 
-当嵌入宿主只需显示普通任务会话时，将 `showSessionSourceSwitch` 设为 `false`：
+当嵌入宿主应仅显示普通任务会话时，将 `showSessionSourceSwitch` 设为 `false`：
 
 ```tsx
 sidebar={{
@@ -185,7 +204,7 @@ sidebar={{
 
 ### Live 会话 — `showLive`
 
-Live 会话默认对嵌入宿主隐藏。当宿主需要暴露 daemon 拥有的 Live 分组时，选择启用：
+Live 会话默认对嵌入宿主隐藏。当宿主应暴露 daemon 拥有的 Live 会话时选择启用：
 
 之前的版本在没有显式选项的情况下显示此分组，因此依赖它的宿主在升级时必须设置 `showLive: true`。
 
@@ -220,7 +239,7 @@ type WebShellSidebarSessionActionItem =
   | 'group' // 📁 Group/Move to folder (dropdown menu)
   | 'export' // 📤 Export chat history (dropdown menu)
   | 'delete' // 🗑 Delete session (dropdown menu)
-  | 'pin' // 📌 Pin/Unpin (inline button)
+  | 'pin' // 📌 Pin/Unpin (More by default)
   | 'archive' // 📦 Archive (dropdown menu)
   | 'split'; // ◫ Add to Split View (dropdown menu)
 
@@ -233,26 +252,26 @@ type WebShellSidebarSessionInlineActionItem =
 
 interface WebShellSidebarSessionActionsOptions {
   items?: readonly WebShellSidebarSessionActionItem[]; // which actions to show (default: all)
-  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: ['pin'])
+  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: [])
 }
 ```
 
 控制会话行上显示哪些操作按钮：
 
-- **`items`**：所有操作的主控（包括内联和下拉）。如果某项不在 `items` 中，则在各处隐藏。
-- **`inlineItems`**：控制哪些项作为**内联按钮**（hover 时）显示。默认为 `['pin']`。只有具有可用内联处理程序的项才能使用：`'pin'`、`'rename'`、`'export'`、`'delete'`。`'details'`、`'bindPr'`、`'group'`、`'archive'` 和 `'split'` 在标准行上仅支持下拉。
+- **`items`**：内联和下拉操作的主可用性控制。标准行会隐藏不在此列表中的项；Recent 保留其固定的操作槽位，并将排除的项呈现为禁用控件而非启用它们。
+- **`inlineItems`**：控制哪些项作为**内联按钮**（hover 时）显示在标准会话行上。默认为 `[]`，所以 Pin 等可选操作默认出现在 More 菜单中。只有具有可用内联处理程序的项才能使用：`'pin'`、`'rename'`、`'export'`、`'delete'`。在粗指针设备上，所有可选操作无论此选项如何都保留在 More 中。`'details'`、`'bindPr'`、`'group'`、`'archive'` 和 `'split'` 在标准行上仅支持下拉。
 - **`bindPr` 内置条件**：仅当会话支持元数据变更时显示——主 workspace 或已锁定 workspace 中的当前会话，或任何其他具有 `workspace_session_metadata` 能力的会话（如果该会话位于已锁定或受限的次级 workspace 中，还需 `workspace_qualified_rest_core`）——并且该行不是独立会话（包括最近会话行）——独立元数据路由仅接受显示名称。它独立于 `rename` 项：宿主可以在不包含 `rename` 的情况下白名单 `bindPr`。
 
-设置中的已归档行使用 Export conversation 和 Restore 作为内联按钮，Rename 和 Delete 在 More 中。它们的操作仍遵循 `items` 和内置可用性限制；`inlineItems` 不会改变此布局。现有样式在 hover 或键盘焦点时显示这些按钮，并在触摸设备上保持可见。
+设置中的已归档行使用 Export conversation 和 Restore 作为内联按钮，Rename 和 Delete 在 More 中。它们的操作仍遵循 `items` 和内置可用性限制；`inlineItems` 不会改变此布局。现有样式在 hover 或键盘焦点时显示这些按钮，并在触摸设备上保持可见。Recent 部分加载的行在桌面上保留专用的 Pin 和 Archive 按钮。在粗指针设备上，它们使用带有相同操作和禁用状态保护的 More 菜单。Recent 保留该固定的操作槽位，并将排除或不可用的操作呈现为禁用状态而非隐藏该槽位。
 
 **标准行上的可见性优先级**：`items` AND 该项的内置条件 AND `inlineItems` 三者都必须通过，内联按钮才会显示。例如，`delete` 作为内联按钮需要 `items` 包含 `'delete'` AND `inlineItems` 包含 `'delete'`。
 
 | 值                                       | 效果                                       |
 | ---------------------------------------- | ------------------------------------------ |
-| `undefined`（默认）                      | 显示所有操作，仅 pin 作为内联按钮           |
+| `undefined`（默认）                   | 显示所有可选操作在 More 中 |
 | `{ inlineItems: ['pin', 'delete'] }`     | Pin + delete 作为内联按钮                  |
 | `{ inlineItems: [] }`                    | 标准行上无内联按钮                         |
-| `{ inlineItems: ['rename', 'export'] }` | Rename + export 作为内联按钮 |
+| `{ inlineItems: ['rename', 'export'] }` | Rename + export 作为内联按钮  |
 
 当没有启用下拉项时，下拉触发器（⋮）会自动隐藏。内联按钮仅在其能力条件和 `items` 都包含它们时才会显示。Archive 在当前会话以及任何正在运行轮次的会话上会被禁用，因为 daemon 在归档时会关闭实时会话。
 
@@ -301,15 +320,16 @@ sidebar={{
 | `onSessionIdChange`               | 响应会话切换                       |
 | `splitSessionIds`                 | 从外部控制分屏会话                 |
 | `theme` / `onThemeChange`         | 控制 / 观察主题                    |
-| `language` / `onLanguageChange`   | 控制 / 观察 UI 语言                |
+| `language` / `onLanguageChange`                                 | 控制 / 观察 UI 语言                                                       |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | 程序化控制或观察活跃的 `renderContent` 自定义侧边栏面板                   |
 
 ## 折叠和移动端状态
 
 | 状态     | 行为                                               |
 | -------- | -------------------------------------------------- |
 | 展开  | 带有文本标签的完整侧边栏                                                                                        |
-| 折叠 | 仅 Home：现有的 56px 条带和 hover 会话；有图标栏时：仅 56px 主图标栏                             |
-| 移动端  | 抽屉使用其容器的 70%，在宽度限制内，带有背景遮罩和所属列底部的关闭控件 |
+| 折叠 | 仅 Home：现有的 56px 条带和 hover 会话；有图标栏时：仅 56px 主图标栏                 |
+| 移动端    | 触摸抽屉使用其容器的 85%，在宽度限制内；受限的非触摸抽屉保持 70% |
 
 折叠状态持久化在 `localStorage` 中，键名为 `qwen-code-web-shell-sidebar-collapsed`。
 

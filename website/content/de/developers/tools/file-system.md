@@ -53,6 +53,8 @@ Qwen Code bietet eine umfassende Sammlung von Werkzeugen für die Interaktion mi
 
 Bei Jupyter-Notebooks (`.ipynb`) parst `read_file` das Notebook-JSON und gibt eine strukturierte, modelllesbare Notebook-Ansicht anstelle des rohen JSONs zurück. Die gerenderte Ausgabe enthält die Notebook-Sprache, geordnete Zellen, Zellen-IDs, Quellcode und zusammengefasste Ausgaben.
 
+In einer Standard-Direct-Mode-Session lädt Qwen Code dieses Tool standardmäßig bei Bedarf. Das Modell prüft sein Schema mit `tool_search` (zum Beispiel `select:notebook_edit`) und ruft es über `tool_call` auf. Füge `notebook_edit` zu `tools.visible` hinzu, um es beim Start zu deklarieren.
+
 Notebook-Zellen können dann mit `notebook_edit` bearbeitet werden. Das Modell sollte die von `read_file` angezeigten Zellen-IDs verwenden, wenn eine Zelle anvisiert wird.
 
 `offset` und `limit` werden für `.ipynb`-Dateien nicht unterstützt. Notebook-Lesevorgänge werden als strukturierte vollständige Dateilesungen behandelt; wenn die gerenderte Notebook-Ausgabe intern abgeschnitten wird, weil sie zu groß ist, wird `notebook_edit` Bearbeitungen auf Zellenebene ablehnen und Sie bitten, die Ausgaben zu reduzieren oder das Notebook vor der Bearbeitung aufzuteilen.
@@ -223,6 +225,7 @@ grep_search(pattern="function", glob="*.js", limit=10)
   - Wenn `old_string` leer ist und `file_path` nicht existiert, wird eine neue Datei mit `new_string` als Inhalt erstellt.
   - Wenn `old_string` angegeben ist, wird die `file_path` gelesen und es wird versucht, genau ein Vorkommen zu finden, es sei denn, `replace_all` ist `true`.
   - Wenn die Übereinstimmung eindeutig ist (oder `replace_all` `true` ist), wird der Text durch `new_string` ersetzt.
+  - Bei zeilenbasierten Fuzzy-Übereinstimmungen verwenden Zählung und Ersetzung dieselben vollständigen Vorkommen des ausgewählten On-Disk-Textes an Zeilengrenzen. Eingerückte Suffixe und Präfixe längerer Zeilen werden ausgeschlossen; wörtliche Substring-Bearbeitungen behalten ihr bestehendes Verhalten.
   - **Verbesserte Zuverlässigkeit (mehrstufige Bearbeitungskorrektur):** Um die Erfolgsrate von Bearbeitungen deutlich zu erhöhen, insbesondere wenn der vom Modell bereitgestellte `old_string` möglicherweise nicht perfekt präzise ist, enthält das Werkzeug einen mehrstufigen Bearbeitungskorrekturmechanismus.
     - Wenn der ursprüngliche `old_string` nicht gefunden wird oder mit mehreren Stellen übereinstimmt, kann das Werkzeug das Qwen-Modell nutzen, um `old_string` (und möglicherweise `new_string`) iterativ zu verfeinern.
     - Dieser Selbstkorrekturprozess versucht, das eindeutige Segment zu identifizieren, das das Modell ändern wollte, und macht die `edit`-Operation auch bei leicht unvollkommenem anfänglichem Kontext robuster.

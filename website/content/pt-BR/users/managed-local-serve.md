@@ -108,6 +108,8 @@ Configure um modelo usando a configuração usual da CLI do Qwen antes de enviar
 prompt. Files e Shell usam o modo de aprovação `default`; a UI do Managed solicita
 aprovação antes de uma ação que a requeira.
 
+Uma Managed Session com capacidade de shell também oferece **Terminal**. O navegador obtém um ticket de uso único e se conecta pela mesma porta de entrada local autenticada. Este é um shell humano, não uma ferramenta de modelo: um operador autorizado pode executar comandos arbitrários como a conta do SO do servidor sem aprovação de modelo por comando. O worker local não tem isolamento de container, portanto o launcher é apenas para operadores nos quais você confia com essa conta. Este launcher local sempre ativa o Terminal e não oferece opção de desativação. O controle local restante é quem pode alcançar a página impressa e seu bearer token, não se o Terminal está ativado. A aprovação de shell para ações de modelo não é autorização de terminal.
+
 Após uma reinicialização, continuar uma sessão existente pode aguardar o lease do escritor SQL
 anterior expirar (60 segundos por padrão). Mantenha o diretório de dados original
 e tente novamente após esse intervalo; reiniciar processos não limpa a propriedade.
@@ -251,5 +253,5 @@ assets nem contorna o ambiente de lançamento de produção.
 
 Consulte o [design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) bilíngue para
 limites de propriedade e critérios de validação, e a
-[referência do servidor Java](../../packages/managed-agent-server/README.md) para
+[referência do servidor Java](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md) para
 implantações MySQL orientadas a operadores.

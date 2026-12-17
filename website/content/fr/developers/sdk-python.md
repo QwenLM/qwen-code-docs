@@ -196,7 +196,7 @@ Lorsque le CLI émet une requête de contrôle `can_use_tool`, le SDK la transme
 - Fallback en cas de délai : refuser
 - Exceptions du rappel : converties en refus avec un message d'erreur
 - Contexte du rappel : `cancel_event`, `suggestions`, et `blocked_path`
-- Contrat du rappel : `can_use_tool` doit être asynchrone avec 3 arguments positionnels ; `stderr` doit accepter 1 argument chaîne positionnel
+- Contrat du rappel : `can_use_tool` doit être un appelable asynchrone : une fonction `async def` ou une instance avec une méthode `__call__` asynchrone acceptant `(tool_name, tool_input, context)`. Elle peut être enveloppée dans `functools.partial` ; la validation vérifie les arguments restants après liaison. `stderr` doit être un appelable synchrone acceptant un argument chaîne positionnel ; les fonctions générateur asynchrone et les instances appelables générateur asynchrone sont rejetées. Aucun des deux rappels ne peut nécessiter d'arguments supplémentaires keyword-only. Un rappel décoré inspectable est vérifié par rapport au wrapper que le SDK appelle. Lorsqu'un wrapper `stderr` n'a pas de signature inspectable, la validation vérifie le premier rappel enveloppé inspectable à la place, en conservant les arguments liés de tout partial. Si un rappel stderr retourne un awaitable ou un générateur asynchrone, le SDK écrit la ligne originale sur l'erreur standard. Il ne met pas en attente ni n'itère le résultat, et ferme les objets coroutine natifs. Les tâches ou futures déjà planifiées restent la propriété de l'appelant : le SDK ne les annule pas, et elles peuvent continuer indépendamment. Les valeurs de retour synchrones ordinaires sont ignorées.
 
 Exemple :
 

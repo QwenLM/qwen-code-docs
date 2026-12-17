@@ -601,3 +601,26 @@ Veja [Where to create QWEN.md](./features/memory.md#where-to-create-qwenmd) para
 > - Mantenha as regras específicas e acionáveis: "sustente cada afirmação com um resultado de query" funciona melhor do que "tenha cuidado".
 > - Mantenha a política curta — o QWEN.md é seguido de forma mais confiável quando é conciso (veja [Memory](./features/memory.md)).
 > - Adapte as regras ao seu stack: nomeie as ferramentas de query, dashboards ou comandos de log reais que sua equipe trata como fontes autoritativas.
+
+## Reutilizar fluxos de trabalho salvos em um monorepo
+
+Com [`tools.workflowsEnabled`](./configuration/settings.md) ativado, um terminal local, uma sessão headless ou uma sessão ACP direta podem usar fluxos de trabalho salvos de diretórios pais confiáveis no mesmo repositório Git. Por exemplo, ao iniciar o Qwen Code em `repo/packages/app`, um fluxo de trabalho chamado `review` é selecionado nesta ordem:
+
+```text
+repo/packages/app/.qwen/workflows/review.js
+repo/packages/.qwen/workflows/review.js
+repo/.qwen/workflows/review.js
+~/.qwen/workflows/review.js
+```
+
+A definição mais próxima vence. A descoberta de pais para no raiz Git mais próximo, incluindo uma worktree ou raiz de submódulo. Um diretório fora de um repositório Git mantém seus próprios fluxos de trabalho de projeto e usuário. Fluxos de trabalho de extensão mantêm seus nomes qualificados, como `gcp:review`.
+
+A confiança de pasta segue as configurações do operador; as configurações de workspace não podem ativar ou desativar esta verificação de ancestral. Quando a confiança de pasta está ativada, o alvo atual e cada pai devem ser confiáveis pelas regras de confiança de pasta salvas. Confiar apenas no diretório atual não concede acesso a seus pais; um pai desconhecido ou negado interrompe a busca em direção à raiz. A confiança de IDE sozinha não concede acesso a pais. Alterações no arquivo de confiança de pasta entram em vigor na próxima descoberta ou pesquisa de script, então um comando listado anteriormente não pode usar seu caminho em cache para ler um pai cuja confiança foi revogada. Atualize a lista de comandos ou inicie uma nova sessão para ver comandos adicionados ou removidos. Quando a confiança de pasta está desativada, sessões locais permitem descoberta de pais dentro do limite Git. Em sistemas POSIX, este modo desativado ainda exclui pais cujo diretório, `.qwen` ou diretório de fluxo de trabalho é gravável por todos. Os bits de permissão do Windows não descrevem ACLs, então esta verificação de permissão POSIX não se aplica lá.
+
+Os fluxos de trabalho pai ainda requerem a aprovação usual de fluxo de trabalho, que identifica o script selecionado. Alterações de conteúdo invalidam aprovações fixadas no digest do script. Executar um fluxo de trabalho pai mantém o diretório de trabalho da sessão, e salvar no escopo do projeto escreve no diretório `.qwen/workflows/` da sessão atual.
+
+Filhos ACP gerenciados por daemon, Web Shell, sessões hospedadas e sessões restritas não optam pela descoberta de pai. Diretórios pai e seus arquivos de fluxo de trabalho devem ser diretórios e arquivos comuns; links simbólicos não podem conceder acesso a um fluxo de trabalho pai.
+
+## Sugerir um fluxo de trabalho para um turno humano
+
+Use `ultracode` ou a palavra-chave existente `workflow` em uma submissão humana suportada para sugerir a ferramenta Workflow para aquele turno. Veja [workflow intent](./workflow-intent.md) ([Chinês simplificado](https://github.com/QwenLM/qwen-code/blob/main/docs/users/workflow-intent.zh-CN.md)) para pontos de entrada, opt-in do SDK e configurações.

@@ -176,7 +176,7 @@ classifier API가 응답하지 않았다. 가능한 원인:
 - **오프라인 미지원.** classifier는 LLM 호출이 필요하다.
 - **느린 경로에서 지연 추가.** 허용 목록 + acceptEdits는 대부분의 호출을 지연 없이 처리하지만, `run_shell_command`는 일반적으로 ~300ms(빠른 classifier 경로) 또는 ~3-5s(사고 리뷰가 있는 느린 경로)를 추가한다.
 - **`deny` 규칙의 대체가 아님.** classifier는 최선 노력이다. 절대 실행되면 안 되는 명령은 `permissions.deny`에 넣으라.
-- **MCP 도구는 인수로 판단되며, 검증된 동작이 아니다.** 서드파티 MCP 도구(`mcp__*`)는 빠른 경로 허용 목록에 절대 포함되지 않는다; `trust: true`로 표시되지 않은 서버의 모든 호출은 서버 이름, 도구 이름, 서버의 자체 보고된 어노테이션(`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`) 및 인수의 제한된 사본과 함께 classifier로 전송된다. classifier는 어노테이션이 검증되지 않았다는 것을 알려준다. 서버가 호출로 실제로 무엇을 하는지 볼 수 없으므로, 오해의 소지가 있는 도구 이름과 무해한 인수가 여전히 통과할 수 있다. 특정 MCP 도구를 신뢰하면 `permissions.allow: ["mcp__server__tool"]`를 추가하여 classifier를 완전히 우회하라; classifier가 도구 이름만 보기를 원하면(예: 메인 모델과 다른 제공자에 대해 실행되는 경우) `permissions.autoMode.mcp.forwardArguments: false`를 설정하라 — 그러면 대부분의 MCP 호출이 보수적으로 차단된다.
+- **MCP 도구는 인수로 판단되며, 검증된 동작이 아니다.** 서드파티 MCP 도구(`mcp__*`)는 빠른 경로 허용 목록에 절대 포함되지 않는다; `trust: true`로 표시된 서버에 대한 호출을 포함해 모든 호출이 classifier로 전송된다(서버 신뢰는 다른 모드에서 확인 프롬프트를 건너뛰지만 나중에 서버가 추가하는 도구도 포함하므로 Auto Mode는 여전히 검토한다). classifier는 서버 이름, 도구 이름, 서버의 자체 보고된 어노테이션(`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`) 및 인수의 제한된 사본을 받는다. classifier는 어노테이션이 검증되지 않았다는 것을 알려준다. 서버가 호출로 실제로 무엇을 하는지 볼 수 없으므로, 오해의 소지가 있는 도구 이름과 무해한 인수가 여전히 통과할 수 있다. 특정 MCP 도구를 신뢰하면 `permissions.allow: ["mcp__server__tool"]`를 추가하여 classifier를 완전히 우회하라; classifier가 도구 이름만 보기를 원하면(예: 메인 모델과 다른 제공자에 대해 실행되는 경우) `permissions.autoMode.mcp.forwardArguments: false`를 설정하라 — 그러면 대부분의 MCP 호출이 보수적으로 차단된다.
 
 ## FAQ
 

@@ -109,7 +109,7 @@ Baseline tags 不存在于 `Map` 中，并且是无条件广播的。这是故�
 
 基础（Foundation）：`health`, `daemon_status`, `capabilities`。
 
-会话（Sessions）：`session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (conditional), **`session_shell_command`** (conditional), `session_language`, **`user_language_sync`** (conditional), `session_rewind`, `session_hooks`, `session_branch`。
+会话（Sessions）：`session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_events_multiplex`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_delete_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_mod_rows`, `session_btw`, **`session_btw_stream`** (conditional), **`session_shell_command`** (conditional), `session_language`, **`user_language_sync`** (conditional), `session_rewind`, `session_hooks`, `session_branch`。
 
 流式传输（Streaming）：`slow_client_warning`, `typed_event_schema`。
 
@@ -121,11 +121,15 @@ Workspace 只读快照（Workspace read-only snapshots）：`workspace_mcp`, `wo
 
 扩展管理（Extension management）：`extension_management_v2` 添加全局 `/extensions/*` 目录/变更/操作契约以及 workspace 激活投影。它与已发布的 `workspace_extensions` 兼容表面以及 `workspace_qualified_rest_core` 是独立的。
 
+`local_extension_atomic_update_v1` 添加 `POST /extensions/:extensionId/update-local`，用于带有预期已安装版本的受信任本地 ZIP。独立于 `extension_local_path_install` 发现它。
+
 本地 Extension 安装：`extension_local_path_install` 允许在两个 Extension 安装路由的现有 `source` 字段中使用 daemon 主机上的绝对路径。它独立于 `extension_management_v2`，因为主 workspace 兼容性路由也支持它，客户端不应向旧版 daemon 发送本地路径。
 
 V2 Extension 批量激活：`extension_batch_activation_v2` 在 `extension_management_v2` 之上添加全局默认激活队列和选定 workspace 覆盖批次。客户端必须独立预检它，因为旧版 V2 daemon 仅暴露单一激活路由。
 
 显式 Extension 激活刷新：`extension_activation_explicit_refresh` 表示单一和批量激活操作在持久化策略提交时完成，不会直接刷新活跃会话。需要立即生效的客户端应等待激活成功，然后为每个需要立即应用更改的会话的 workspace 提交 workspace 运行时刷新操作；全局默认批次会更改每个 workspace 继承的默认激活，除非该 workspace 持有该名称的精确覆盖（或匹配遗留路径规则），并且没有单次刷新可以覆盖每个运行时，因此调用者未刷新的 workspace 只会在下一个 30 秒的 generation-reconciler 周期收敛。没有此 tag 的 daemon 已经在激活操作中包含刷新，因此调用者不得在那里提交兼容性刷新。
+
+User Skill 激活（User Skill activation）：`user_skill_activation` 广播 `PUT /skills/activation` 以及 SDK 的 `setUserSkillsActivation`。一个请求保存一个或多个显式 User 偏好，在 settings 锁下计算列表更改，并排队刷新。无需预先读取 settings 或受信任的 workspace。响应报告已保存的偏好和传播调度；有效可用性仍然在 workspace Skill 状态端点上。
 
 会话选定刷新（Session-selected refresh）：`workspace_session_refresh` 广播显式 Skill 刷新路由以及 Skill 和 Extension 刷新上的可选 `sessionIds`。省略表示完整刷新，空数组表示不选择任何会话，未知或外部 workspace 的 ID 在刷新前会失败。SDK 调用者必须在发送选择之前检查此 tag；旧版 daemon 可能会悄悄忽略它。选定的 Extension 刷新不会推进 workspace 范围内已应用的 generation。现有的 toggle 请求、Web Shell 调用和后台调和器保持不变。
 

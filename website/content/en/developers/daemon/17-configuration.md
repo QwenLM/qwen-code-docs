@@ -215,7 +215,7 @@ Web Shell restore headroom.
 Direct SDK consumers can configure
 [`fetchTimeoutMs`](./13-sdk-daemon-client.md#configuration); Web Shell providers
 do not expose this option. See the
-[Web Shell timeout reference](../../../packages/web-shell/README.md#workspace-会话创建超时)
+[Web Shell timeout reference](https://github.com/QwenLM/qwen-code/blob/main/packages/web-shell/README.md#workspace-会话创建超时)
 for creation and callback limits.
 
 The following controlled HTTP test predates the derived limit: it compares the

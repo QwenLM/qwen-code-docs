@@ -19,7 +19,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## レイアウト概要
 
-Homeのみのホストでは、ブランディング、New session、ワークスペース、アーカイブされたセッション、折りたたみコントロールが1つのカラムに表示されます。利用可能な別のプライマリエントリまたはフッターアクションを設定すると、デフォルトの300pxセカンダリカラムの横に56pxのアイコンレールが追加されます。プライマリエントリはレールに配置され、フッターアクションとバージョンは More に表示されます。カスタムレンダラーは広いHomeカラムに残ります。公開のレイアウトオプションはありません。
+Homeのみのホストでは、ブランディング、New session、ワークスペース、アーカイブされたセッション、折りたたみコントロールが1つのカラムに表示されます。利用可能な別のプライマリエントリ（組み込みまたは `primaryNav.customItems`）またはフッターアクションを設定すると、デフォルトの300pxセカンダリカラムの横に56pxのアイコンレールが追加されます。プライマリエントリはレールに配置され、垂直スペースが不足すると自動的に More に折りたたまれます。Settings は More と折りたたみコントロールのすぐ上のレール下部に直接配置されます。残りのフッターアクションとバージョンは More に表示されます。カスタムレンダラーは広いHomeカラムに残ります。公開のレイアウトオプションはありません。
 
 **破壊的変更:** 以前は、`sidebar` を省略するとサイドバーが非表示になり、サイドバーが有効な状態でナビゲーション/フッターのアイテムリストを省略するとすべての組み込みアイテムが公開されていました。ホストは以前の非表示デフォルトを維持するために `sidebar={false}` を渡すか、必要なエントリを明示的にリストする必要があります。スタンドアロンWeb Shellはフルメニューを明示的に設定します。`branding.hideWhenCompact` のデフォルトは `false` になりました。コンパクトドロワーで非表示のブランドを維持するには `true` に設定します。
 
@@ -69,8 +69,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Scheduled Tasks button
   | 'goals'; // 🎯 Goals button
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // close the custom panel and return to chat
+  compact: boolean; // whether the shell is currently in compact layout
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // stable unique host-defined id
+  label: string; // accessible name & rail tooltip / overflow label
+  icon: ReactNode; // 16-17px icon rendered in the rail and More menu
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // renders full-pane custom content in the main area
+  panelKey?: string; // optional shared mount key to preserve subtree/iframe state across custom entries
+  onClick?: () => void; // optional click handler
+  active?: boolean; // controlled active state for items without renderContent
+  disabled?: boolean; // disables the item in both rail and More menu
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // which built-in buttons to show (default: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // host-registered primary rail entries
   render?: () => ReactNode; // additional custom content after built-in buttons
 }
 ```
@@ -119,6 +136,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // which built-in items to show (default: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // custom items shown in More (rail) or footer (single-column)
+  onOpenSettings?: () => void; // optional click override for the Settings button
   render?: () => ReactNode; // custom content in the Home footer
 }
 ```
@@ -129,7 +148,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                      | フッター非表示。モバイルドロワーはクローズコントロールのみ保持            |
 | `{ items: ['settings', 'theme', 'collapse'] }` | リストされたアイテムのみ表示。モバイルドロワーは常にクローズコントロールを保持 |
 
-レールレイアウトでは、フッターアクションとバージョンは More に表示され、折りたたみ/展開コントロールのみがレール下部に残ります。Homeのみのモードでは、既存のコンパクトフッター動作が維持されます。
+レールレイアウトでは、Settings は More と折りたたみ/展開コントロールのすぐ上のレール下部に直接昇格されます（`footer.onOpenSettings` をサポートします）。残りのフッターアクション、バージョン、およびオーバーフローしたプライマリレールエントリは More に表示されます。Homeのみのモードでは、既存のコンパクトフッター動作が維持されます。
 
 ```tsx
 sidebar={{
@@ -220,7 +239,7 @@ type WebShellSidebarSessionActionItem =
   | 'group' // 📁 Group/Move to folder (dropdown menu)
   | 'export' // 📤 Export chat history (dropdown menu)
   | 'delete' // 🗑 Delete session (dropdown menu)
-  | 'pin' // 📌 Pin/Unpin (inline button)
+  | 'pin' // 📌 Pin/Unpin (More by default)
   | 'archive' // 📦 Archive (dropdown menu)
   | 'split'; // ◫ Add to Split View (dropdown menu)
 
@@ -233,23 +252,23 @@ type WebShellSidebarSessionInlineActionItem =
 
 interface WebShellSidebarSessionActionsOptions {
   items?: readonly WebShellSidebarSessionActionItem[]; // which actions to show (default: all)
-  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: ['pin'])
+  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: [])
 }
 ```
 
 セッション行に表示されるアクションボタンを制御します。
 
-- **`items`**: すべてのアクション（インラインおよびドロップダウン）のマスター制御。`items` に含まれないアイテムは全域で非表示になります。
-- **`inlineItems`**: **インラインボタン**（ホバー時）として表示されるアイテムを制御します。デフォルトは `['pin']` です。インラインハンドラーが動作するアイテムのみ使用可能です: `'pin'`、`'rename'`、`'export'`、`'delete'`。`'details'`、`'bindPr'`、`'group'`、`'archive'`、`'split'` は標準行ではドロップダウン専用です。
+- **`items`**: インラインとドロップダウンの両方のアクションのマスター可用性制御。標準行はこのリストから除外されたアイテムを非表示にします。Recent は固定アクションスロットを保持し、除外されたアイテムを有効化する代わりに無効なコントロールとして表示します。
+- **`inlineItems`**: 標準セッション行で**インラインボタン**（ホバー時）として表示されるアイテムを制御します。デフォルトは `[]` で、Pin などのオプションアクションはデフォルトで More メニューに表示されます。インラインハンドラーが動作するアイテムのみ使用可能です: `'pin'`、`'rename'`、`'export'`、`'delete'`。コースポインターデバイスでは、このオプションに関係なくすべてのオプションアクションが More に残ります。`'details'`、`'bindPr'`、`'group'`、`'archive'`、`'split'` は標準行ではドロップダウン専用です。
 - **`bindPr` の組み込み条件**: セッションがメタデータの変更をサポートしている場合にのみ表示されます — プライマリまたはロックされたワークスペースの現在のセッション、または `workspace_session_metadata` ケーパビリティを持つ他のセッション（そのセッションがロックまたは制限されたセカンダリワークスペースにある場合は `workspace_qualified_rest_core` も必要） — かつ、行がスタンドアロンセッション（最近の行を含む）ではない場合 — スタンドアロンのメタダルートは表示名のみを受け付けます。これは `rename` アイテムとは独立しています: ホストは `rename` なしで `bindPr` をホワイトリストに登録できます。
 
-**表示優先度**: インラインボタンを表示するには、`items` とアイテムの組み込み条件と `inlineItems` のすべてを満たす必要があります。たとえば、`delete` をインラインで表示するには、`items` に `'delete'` が含まれ、かつ `inlineItems` に `'delete'` が含まれている必要があります。
+**標準行の表示優先度**: インラインボタンを表示するには、`items` とアイテムの組み込み条件と `inlineItems` のすべてを満たす必要があります。たとえば、`delete` をインラインで表示するには、`items` に `'delete'` が含まれ、かつ `inlineItems` に `'delete'` が含まれている必要があります。
 
-設定内のアーカイブ行では、Export conversation と Restore がインラインボタンとして使用され、Rename と Delete は More に配置されます。これらのアクションも `items` と組み込みの可用性制限に従い、`inlineItems` はこのレイアウトを変更しません。既存のスタイルは、ホバーまたはキーボードフォーカスでこれらのボタンを表示し、タッチデバイス上でも表示を維持します。
+設定内のアーカイブ行では、Export conversation と Restore がインラインボタンとして使用され、Rename と Delete は More に配置されます。これらのアクションも `items` と組み込みの可用性制限に従い、`inlineItems` はこのレイアウトを変更しません。既存のスタイルは、ホバーまたはキーボードフォーカスでこれらのボタンを表示し、タッチデバイス上でも表示を維持します。Recent セクションで読み込まれた行は、デスクトップで専用の Pin と Archive ボタンを保持します。コースポインターデバイスでは、同じアクションと無効状態ガードを持つ More メニューを使用します。Recent はその固定アクションスロットを予約し、除外または利用不可のアクションをスロットを非表示にする代わりに無効としてレンダリングします。
 
 | 値                                       | 効果                                         |
 | ---------------------------------------- | -------------------------------------------- |
-| `undefined`（デフォルト）                 | すべてのアクションを表示、pin のみインライン |
+| `undefined`（デフォルト）                 | すべてのオプションアクションが More に表示 |
 | `{ inlineItems: ['pin', 'delete'] }`     | Pin + delete をインラインボタンとして表示       |
 | `{ inlineItems: [] }`                    | 標準行ではインラインボタンなし                  |
 | `{ inlineItems: ['rename', 'export'] }` | Rename + export をインラインボタンとして表示    |
@@ -286,7 +305,7 @@ sidebar={{
 ### ⑤ リサイズハンドル
 
 - サイドバー幅をリサイズするための右端のドラッグハンドル
-- 幅は localStorage にサイドバーの合計幅として永続化されます。デフォルトは Homeのみで300px、レール付きで356pxです。復元された幅は Homeのみで最小220px、レール付きで276pxにクランプされます。古い値が56px blindly 増加されることはありません。折りたたみ閾値以下にドラッグしてもサイドバーは折りたたまれます。
+- 幅は localStorage にサイドバーの合計幅として永続化されます。デフォルトは Homeのみで300px、レール付きで356pxです。復元された幅は Homeのみで最小220px、レール付きで276pxにクランプされます。古い値が盲目的に56px増加されることはありません。折りたたみ閾値以下にドラッグしてもサイドバーは折りたたまれます。
 - 環境パネルのドックブレークポイントはレールの56pxを無視します（メッセージ領域がそれらを譲るため）、パネルは Homeのみのサイドバーと同じウィンドウ幅でドッキングを続けます（例: 1440pxウィンドウ）。
 - 設定不可
 
@@ -302,6 +321,7 @@ sidebar={{
 | `splitSessionIds`               | スプリットビューセッションを外部から制御   |
 | `theme` / `onThemeChange`       | テーマの制御 / 監視                     |
 | `language` / `onLanguageChange` | UI 言語の制御 / 監視                    |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | アクティブな `renderContent` カスタムサイドバーパネルをプログラムで制御または監視 |
 
 ## 折りたたみ状態とモバイル状態
 
@@ -309,7 +329,7 @@ sidebar={{
 | ---------- | ---------------------------------------------------------------------------------------------------------------- |
 | 展開状態    | テキストラベル付きの完全なサイドバー                                                                                |
 | 折りたたみ  | Homeのみ: 既存の56pxストリップとホバーセッション。レール付き: 56pxプライマリレールのみ                              |
-| モバイル    | ドロワーは幅制限内でコンテナの70%を使用し、バックドロップと所有カラム下部のクローズコントロール付き                   |
+| モバイル    | タッチドロワーは幅制限内でコンテナの85%を使用します。制約付きの非タッチドロワーは70%のままです |
 
 折りたたみ状態は `qwen-code-web-shell-sidebar-collapsed` キーで `localStorage` に永続化されます。
 

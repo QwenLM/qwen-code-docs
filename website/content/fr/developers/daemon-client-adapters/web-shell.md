@@ -7,6 +7,24 @@ APIs HTTP/SSE du démon et afficher une transcription côté client. Le TUI loca
 natif, les intégrations de canaux et les intégrations IDE conservent leurs
 chemins par défaut existants pour le moment.
 
+## Terminologie d'interface
+
+Cette mise à jour de terminologie couvre le titre de workspace dans la barre latérale et les libellés de création/gestion de workspace, les actions de création de session ordinaires (y compris l'aperçu du workspace et l'action de ligne partagée du workspace Managed), la rubrique Récent, et le scope Memory du workspace. Sur ces surfaces, les libellés utilisent **Workspaces / 工作区**, **New session / 新建会话** et **Recent / 最近** ; une entrée unique basée sur un répertoire utilise **Workspace / 工作区**. Le scope Memory utilise **Workspace / 工作区级**, en conservant le suffixe chinois de niveau de scope.
+
+Il ne s'agit pas d'une migration terminologique à l'échelle du produit. Le texte existant de la page Managed-agent et du dialogue d'inscription (y compris 工作空间), l'onglet **Tasks / 任务** de la source de session, les indices d'exécution du workspace, les indices d'hôte hors ligne et les autres textes d'aide de session conservent leur libellé existant. Les libellés Agent, Skills, Workflow, MCP et du scope d'approbation sont en dehors de cette mise à jour. Les tâches planifiées, les éléments de todo, les exécutions d'agent/outil, les projets de services externes et les worktrees Git conservent leurs significations métier. Le groupe **No-workspace sessions / 无工作区会话** conserve son nom et son emplacement ; son nommage et sa hiérarchie font l'objet d'un travail de suivi séparé.
+
+Les clés de traduction existantes, les champs SDK/API, les identifiants stockés, les clés de configuration et la logique runtime sont inchangés. Les valeurs DOM dérivées des libellés changent, notamment `aria-label` des dialogues, `data-web-shell-dialog-title` et les noms accessibles des boutons. L'automatisation correspondant à l'ancien texte doit mettre à jour ses sélecteurs ; par exemple, le titre du dialogue est maintenant **Add workspace**, et non **Add Workspace**. Le déclencheur de la barre latérale, le titre du dialogue et le bouton de soumission (hors navigation) utilisent tous **Add workspace** ; les sélecteurs de dialogue basés sur le texte doivent être limités à `[data-web-shell-dialog]` pour les distinguer du déclencheur d'arrière-plan. La rubrique Récent et son nom de région continuent de partager la même clé de traduction ; un libellé de région descriptif séparé est en dehors de cette mise à jour de texte uniquement.
+
+## En-têtes de catégorie de la barre latérale
+
+Pinned, Workspaces, No-workspace sessions et Recent sont des catégories repliables de même niveau. Leurs en-têtes actifs dans la barre latérale utilisent la même hauteur, le même espacement, le même texte atténué et la même chevron d'expansion en fin de ligne, y compris les règles de révélation au survol et au focus clavier. No-workspace sessions conserve sa préférence d'expansion sauvegardée indépendante et son comportement de recherche. Son en-tête dans les paramètres Archivés conserve la présentation d'entrée de workspace.
+
+Comparaison Chromium avec des réponses daemon simulées (survol de la catégorie repliée No-workspace sessions) :
+
+| Before                                                                     | After                                                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Workspace-entry header](../../assets/sidebar-category-header-before.png) | ![Peer category header](../../assets/sidebar-category-header-after.png) |
+
 ## Contrat d'interface utilisateur partagé
 
 Utilisez les exports UI du SDK TypeScript daemon comme frontière commune :
@@ -61,6 +79,12 @@ Le provider crée ou attache une session daemon, s'abonne au SSE, conserve le
 dernier event id sur `DaemonSessionClient`, et reconnecte le flux par défaut.
 Les appelants peuvent désactiver cela avec `autoReconnect={false}` pour les tests
 ou une gestion personnalisée de la connexion.
+
+### Suppression des sessions sélectionnées
+
+L'aperçu de session prend en charge la suppression de plus de 100 sessions sélectionnées. Il groupe la sélection par workspace propriétaire et envoie des requêtes séquentielles d'au plus 100 identifiants de session via le client de chaque workspace. Les suppressions réussies restent comptabilisées si une requête ultérieure échoue, y compris le nettoyage d'une session courante supprimée, tandis que l'échec est affiché dans l'aperçu.
+
+La taille du batch suit la validation de requête partagée de 100 identifiants du daemon pour la suppression et l'archivage de sessions, y compris les routes qualifiées par workspace. Pendant la suppression, les échecs par session et par requête sont conservés à travers les batchs et les workspaces, quel que soit leur ordre. Une requête rejetée arrête les batchs restants dans son workspace ; les autres groupes de workspaces sont toujours traités.
 
 ### Suppression des pièces jointes du composer
 

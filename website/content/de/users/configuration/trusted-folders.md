@@ -4,7 +4,9 @@ Die Funktion „Vertrauenswürdige Ordner“ ist eine Sicherheitseinstellung, mi
 
 ## Aktivieren der Funktion
 
-Die Funktion „Vertrauenswürdige Ordner“ ist standardmäßig **deaktiviert**. Um sie zu nutzen, müssen Sie sie zuerst in Ihren Einstellungen aktivieren.
+Die Funktion „Vertrauenswürdige Ordner“ ist **standardmäßig deaktiviert**. Solange sie deaktiviert ist, gilt jeder Ordner als vertrauenswürdig, sodass die `.qwen/settings.json` eines Projekts ohne Nachfrage geladen wird. Project-MCP-Server und Project-[Hooks](../features/hooks.md#approving-project-hooks) erfordern weiterhin Ihre Genehmigung, wenn sie zum ersten Mal erkannt werden und wenn sie sich ändern, es sei denn, Sie verwenden den YOLO-Modus (für MCP-Server aus beliebiger Quelle; für Hooks nur `--yolo` oder `--approval-mode yolo` auf der Befehlszeile). Andere Projektkonfigurationen können Befehle ohne Nachfrage ausführen (z. B. eine `ui.statusLine` mit `type: "command"`). Um vor dem Lesen jeglicher Projektkonfiguration gefragt zu werden, aktivieren Sie die Funktion in Ihren Einstellungen.
+
+Deaktivierter Ordnervertrauensstatus autorisiert keine Project-Skill/Subagent-Frontmatter-Hooks, keine automatischen Tool-Gewährungen für Project-Skills und keine Workspace-`.lsp.json`-Server. Diese erfordern einen aktivierten und gewährten Ordnervertrauensstatus oder ein affirmatives IDE-Workspace-Trust-Signal. Andere Hooks aus Einstellungsdateien folgen ihrer eigenen Laderichtlinie; siehe [Hooks](../features/hooks.md).
 
 Fügen Sie Folgendes zu Ihrer Benutzer-`settings.json`-Datei hinzu:
 

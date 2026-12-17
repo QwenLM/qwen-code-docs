@@ -122,7 +122,9 @@ Você pode alternar para o modo Ask Permissions durante uma sessão usando **Shi
 
 **Inicie uma nova sessão no modo Ask Permissions**
 
-O modo Ask Permissions é o modo inicial quando você inicia o Qwen Code. Se você mudou de modo e quer voltar para o modo Ask Permissions, use:
+Sessões padrão em pastas confiáveis usam o modo Auto por padrão. O padrão integrado é o modo Ask Permissions em pastas não confiáveis e ao usar `--bare` ou `--safe-mode`.
+
+Para [definir o modo Ask Permissions como padrão](#configure-o-modo-ask-permissions-como-padrão), defina `tools.approvalMode` como `"default"` em `~/.qwen/settings.json` para sua conta de usuário ou em `.qwen/settings.json` para o projeto atual. Para selecioná-lo em um único lançamento, passe `--approval-mode default`. Para alternar a sessão atual, use:
 
 ```
 /approval-mode default
@@ -130,10 +132,16 @@ O modo Ask Permissions é o modo inicial quando você inicia o Qwen Code. Se voc
 
 **Execute consultas "headless" no modo Ask Permissions**
 
-Ao executar comandos headless, o modo Ask Permissions é o comportamento padrão. Você pode especificá-lo explicitamente com:
+Execuções headless usam as mesmas configurações padrão de inicialização. Em execuções headless padrão com entrada de texto, o Auto e o Ask Permissions excluem as ferramentas shell, monitor, `edit` e `write_file` por padrão.
+
+Uma regra de permissão explícita em `permissions.allow` ou `--allowed-tools` pode manter uma ferramenta disponível. O modo de aprovação selecionado e as regras de permissão determinam quais chamadas podem ser executadas. Por exemplo, uma regra de permissão com escopo de caminho pode manter `edit` disponível, e o modo Auto ainda pode aprovar edições comuns no workspace fora dessa regra.
+
+Com `--input-format stream-json` e `--output-format stream-json` juntos, o host pode responder a solicitações de aprovação através do protocolo.
+
+Para executar explicitamente no modo Ask Permissions:
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### Exemplo: Implementando um recurso com segurança
@@ -156,8 +164,9 @@ Você pode revisar cada alteração proposta e aprová-la ou rejeitá-la individ
 
 ### Configure o modo Ask Permissions como padrão
 
-```bash
-// .qwen/settings.json
+Adicione isso ao `~/.qwen/settings.json` para seu padrão de usuário ou ao `.qwen/settings.json` para o projeto atual.
+
+```json
 {
   "tools": {
     "approvalMode": "default"
@@ -206,7 +215,7 @@ Veja [auto-mode.md](./auto-mode.md) para a referência completa (configuração 
 
 - **Sessões autônomas longas**: Quando o modo Ask Permissions interrompe com muita frequência, mas o YOLO é arriscado demais.
 - **Projetos confiáveis**: Bases de código internas onde o agente deve continuar trabalhando, mas você ainda quer uma barreira de segurança para comandos shell destrutivos e chamadas de rede de saída.
-- **Execuções headless / agendadas**: Onde o Auto-Edit não é suficiente (o agente precisa executar comandos shell também), mas você quer segurança contra `rm -rf /`, `curl ... | sh`, exfiltração de credenciais, etc.
+- **Execuções headless / agendadas**: Para execuções com entrada de texto que precisam de comandos shell, mantenha explicitamente a ferramenta shell disponível, por exemplo com uma regra de permissão com escopo de comando. O modo Auto então aplica suas regras normais de aprovação a cada chamada.
 
 ### Como usar o modo Auto
 
@@ -364,6 +373,6 @@ Plan Mode → Ask Permissions Mode → Auto-Edit Mode → Auto Mode → YOLO Mod
 ### Recomendações de Uso dos Modos
 
 1. **Novo na base de código**: Comece com o **modo Plan** para exploração segura
-2. **Tarefas de desenvolvimento diárias**: Use o **modo Auto-Edit** (modo padrão), eficiente e seguro
+2. **Tarefas de desenvolvimento diárias**: Use o **Auto-Accept Edits**, eficiente e seguro
 3. **Scripts automatizados**: Use o **modo YOLO** em ambientes controlados para automação total
 4. **Refatoração complexa**: Use o **modo Plan** primeiro para um planejamento detalhado, depois mude para o modo apropriado para execução

@@ -22,7 +22,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## Visão geral do layout
 
-Hosts apenas-Home mostram branding, Nova sessão, workspaces, sessões arquivadas e o controle de recolhimento em uma coluna. Configurar outra entrada primária disponível ou ação de rodapé adiciona um trilho de ícones de 56px ao lado da coluna secundária padrão de 300px. As entradas primárias ficam no trilho; ações de rodapé e versão ficam em Mais. Renderizadores personalizados permanecem na coluna larga Home. Não há opção pública de layout.
+Hosts apenas-Home mostram branding, Nova sessão, workspaces, sessões arquivadas e o controle de recolhimento em uma coluna. Configurar outra entrada primária disponível (integrada ou `primaryNav.customItems`) ou ação de rodapé adiciona um trilho de ícones de 56px ao lado da coluna secundária padrão de 300px. As entradas primárias ficam no trilho e são automaticamente recolhidas em Mais quando o espaço vertical é insuficiente; Configurações fica diretamente na base do trilho acima de Mais e do controle de recolhimento; ações de rodapé restantes e versão ficam em Mais. Renderizadores personalizados permanecem na coluna larga Home. Não há opção pública de layout.
 
 **Mudança incompatível:** anteriormente, um `sidebar` omitido ocultava a sidebar, e listas omitidas de itens de navegação/rodapé expunham todos os integrados quando a sidebar estava habilitada. Hosts agora devem passar `sidebar={false}` para manter o padrão oculto anterior, ou listar explicitamente as entradas que precisam. O Web Shell autônomo configura explicitamente seu menu completo. `branding.hideWhenCompact` agora tem padrão `false`; defina como `true` para preservar uma marca oculta no drawer compacto.
 
@@ -77,8 +77,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Scheduled Tasks button
   | 'goals'; // 🎯 Goals button
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // close the custom panel and return to chat
+  compact: boolean; // whether the shell is currently in compact layout
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // stable unique host-defined id
+  label: string; // accessible name & rail tooltip / overflow label
+  icon: ReactNode; // 16-17px icon rendered in the rail and More menu
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // renders full-pane custom content in the main area
+  panelKey?: string; // optional shared mount key to preserve subtree/iframe state across custom entries
+  onClick?: () => void; // optional click handler
+  active?: boolean; // controlled active state for items without renderContent
+  disabled?: boolean; // disables the item in both rail and More menu
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // which built-in buttons to show (default: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // host-registered primary rail entries
   render?: () => ReactNode; // additional custom content after built-in buttons
 }
 ```
@@ -127,6 +144,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // which built-in items to show (default: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // custom items shown in More (rail) or footer (single-column)
+  onOpenSettings?: () => void; // optional click override for the Settings button
   render?: () => ReactNode; // custom content in the Home footer
 }
 ```
@@ -137,7 +156,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                        | Rodapé oculto; o drawer mobile mantém apenas seu controle de fechamento             |
 | `{ items: ['settings', 'theme', 'collapse'] }` | Apenas os itens listados são mostrados; o drawer mobile sempre mantém seu controle de fechamento |
 
-No layout em trilho, ações de rodapé e versão aparecem em Mais; apenas o controle de recolhimento/expansão permanece na base do trilho. O modo apenas-Home mantém o comportamento existente de rodapé compacto.
+No layout em trilho, Configurações é promovida diretamente para a base do trilho acima de Mais e do controle de recolhimento/expansão (e suporta `footer.onOpenSettings`); ações de rodapé restantes, versão e quaisquer entradas primárias do trilho transbordadas aparecem em Mais. O modo apenas-Home mantém o comportamento existente de rodapé compacto.
 
 ```tsx
 sidebar={{
@@ -238,7 +257,7 @@ type WebShellSidebarSessionActionItem =
   | 'group' // 📁 Group/Move to folder (dropdown menu)
   | 'export' // 📤 Export chat history (dropdown menu)
   | 'delete' // 🗑 Delete session (dropdown menu)
-  | 'pin' // 📌 Pin/Unpin (inline button)
+  | 'pin' // 📌 Pin/Unpin (More by default)
   | 'archive' // 📦 Archive (dropdown menu)
   | 'split'; // ◫ Add to Split View (dropdown menu)
 
@@ -251,23 +270,23 @@ type WebShellSidebarSessionInlineActionItem =
 
 interface WebShellSidebarSessionActionsOptions {
   items?: readonly WebShellSidebarSessionActionItem[]; // which actions to show (default: all)
-  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: ['pin'])
+  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // which items appear as inline buttons (default: [])
 }
 ```
 
 Controla quais botões de ação aparecem nas linhas de sessão:
 
-- **`items`**: Controle mestre para todas as ações (inline e dropdown). Se um item não está em `items`, ele é oculto em todos os lugares.
-- **`inlineItems`**: Controla quais itens aparecem como **botões inline** (ao passar o mouse) nas linhas de sessão padrão. O padrão é `['pin']`. Apenas itens com handlers inline funcionais podem ser usados: `'pin'`, `'rename'`, `'export'`, `'delete'`. `'details'`, `'bindPr'`, `'group'`, `'archive'` e `'split'` são apenas dropdown em linhas padrão.
+- **`items`**: Controle mestre de disponibilidade para ações inline e dropdown. Linhas padrão ocultam itens excluídos desta lista; Recentes mantém seu slot de ação fixo e representa itens excluídos como controles desabilitados em vez de habilitá-los.
+- **`inlineItems`**: Controla quais itens aparecem como **botões inline** (ao passar o mouse) nas linhas de sessão padrão. O padrão é `[]`, então ações opcionais como Pin aparecem no menu Mais por padrão. Apenas itens com handlers inline funcionais podem ser usados: `'pin'`, `'rename'`, `'export'`, `'delete'`. Em dispositivos de ponteiro grosso, todas as ações opcionais permanecem em Mais independentemente desta opção. `'details'`, `'bindPr'`, `'group'`, `'archive'` e `'split'` são apenas dropdown em linhas padrão.
 - **Condição integrada do `bindPr`**: mostrado apenas quando a sessão suporta mutação de metadados — a sessão atual em um workspace primário ou bloqueado, ou qualquer outra sessão com a capability `workspace_session_metadata` (mais `workspace_qualified_rest_core` quando essa sessão está em um workspace secundário bloqueado ou restrito) — e a linha não é uma sessão autônoma (incluindo linhas de recentes) — rotas de metadados autônomas aceitam apenas um nome de exibição. É independente do item `rename`: um host pode permitir `bindPr` sem `rename`.
 
-Linhas arquivadas em Configurações usam conversa Exportar e Restaurar como botões inline, com Renomear e Excluir em Mais. Suas ações ainda seguem `items` e restrições de disponibilidade integradas; `inlineItems` não altera este layout. Os estilos existentes revelam estes botões ao passar o mouse ou foco do teclado e os mantêm visíveis em dispositivos touch.
+Linhas arquivadas em Configurações usam conversa Exportar e Restaurar como botões inline, com Renomear e Excluir em Mais. Suas ações ainda seguem `items` e restrições de disponibilidade integradas; `inlineItems` não altera este layout. Os estilos existentes revelam estes botões ao passar o mouse ou foco do teclado e os mantêm visíveis em dispositivos touch. Linhas carregadas pela seção Recentes mantêm botões dedicados de Pin e Archive no desktop. Em dispositivos de ponteiro grosso, elas usam um menu Mais com as mesmas ações e proteções de estado desabilitado. Recentes reserva esse slot de ação fixo e renderiza ações excluídas ou indisponíveis como desabilitadas em vez de ocultar o slot.
 
 **Prioridade de visibilidade em linhas padrão**: Tanto `items` E a condição integrada do item E `inlineItems` devem ser atendidos para que o botão inline apareça. Por exemplo, `delete` como inline requer que `items` inclua `'delete'` E `inlineItems` inclua `'delete'`.
 
 | Valor                                   | Efeito                             |
 | --------------------------------------- | ---------------------------------- |
-| `undefined` (padrão)                   | Todas as ações mostradas, pin como inline   |
+| `undefined` (padrão)                   | Todas as ações opcionais mostradas em Mais |
 | `{ inlineItems: ['pin', 'delete'] }`    | Pin + delete como botões inline     |
 | `{ inlineItems: [] }`                   | Sem botões inline em linhas padrão |
 | `{ inlineItems: ['rename', 'export'] }` | Rename + export como botões inline  |
@@ -329,6 +348,7 @@ Estas `WebShellProps` afetam o comportamento da sidebar indiretamente:
 | `splitSessionIds`               | Controla sessões do split view externamente   |
 | `theme` / `onThemeChange`       | Controla / observa o tema                     |
 | `language` / `onLanguageChange` | Controla / observa o idioma da UI             |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | Controla ou observa o painel personalizado ativo da sidebar com `renderContent` programaticamente |
 
 ## Estados recolhido e mobile
 
@@ -336,7 +356,7 @@ Estas `WebShellProps` afetam o comportamento da sidebar indiretamente:
 | ----------- | ---------------------------------------------------------- |
 | Expandido   | Sidebar completa com rótulos de texto                      |
 | Recolhido | Apenas-Home: faixa existente de 56px e sessões ao passar o mouse; com trilho: apenas o trilho primário de 56px                             |
-| Mobile    | Drawer usa 70% do seu contêiner, dentro dos limites de largura, com backdrop e um controle de fechamento na base da coluna proprietária |
+| Mobile    | Drawers touch usam 85% do seu contêiner, dentro dos limites de largura; drawers não-touch restritos permanecem em 70% |
 
 O estado de recolhimento é persistido no `localStorage` sob a chave
 `qwen-code-web-shell-sidebar-collapsed`.

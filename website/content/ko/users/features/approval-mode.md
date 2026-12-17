@@ -123,7 +123,9 @@ Ask Permissions Mode는 Qwen Code를 사용하는 표준적인 방법입니다. 
 
 **Ask Permissions Mode에서 새 세션 시작**
 
-Ask Permissions Mode는 Qwen Code를 시작할 때의 초기 모드입니다. 모드를 변경한 후 Ask Permissions Mode로 돌아가려면 다음을 사용하세요:
+신뢰할 수 있는 폴더의 표준 세션은 Auto Mode가 기본값입니다. 내장 기본값은 신뢰할 수 없는 폴더 및 `--bare` 또는 `--safe-mode` 사용 시 Ask Permissions Mode입니다.
+
+[Ask Permissions Mode를 기본값으로 설정](#configure-ask-permissions-mode-as-default)하려면 사용자 계정의 `~/.qwen/settings.json` 또는 현재 프로젝트의 `.qwen/settings.json`에서 `tools.approvalMode`를 `"default"`로 설정하세요. 한 번의 실행에 대해 선택하려면 `--approval-mode default`를 전달하세요. 현재 세션을 전환하려면 다음을 사용하세요:
 
 ```
 /approval-mode default
@@ -131,7 +133,13 @@ Ask Permissions Mode는 Qwen Code를 시작할 때의 초기 모드입니다. �
 
 **Ask Permissions Mode에서 "헤드리스" 쿼리 실행**
 
-헤드리스 명령어를 실행할 때 Ask Permissions Mode가 기본 동작입니다. 명시적으로 지정하려면:
+헤드리스 실행은 동일한 시작 기본값을 사용합니다. 텍스트 입력이 있는 표준 헤드리스 실행에서 Auto와 Ask Permissions는 기본적으로 셸, 모니터, `edit`, `write_file` 도구를 제외합니다.
+
+`permissions.allow` 또는 `--allowed-tools`의 명시적 허용 규칙은 도구를 계속 사용 가능하게 유지할 수 있습니다. 선택된 승인 모드와 권한 규칙이 어떤 호출을 실행할 수 있는지 결정합니다. 예를 들어, 경로 범위 허용 규칙은 `edit`를 사용 가능하게 유지할 수 있으며, Auto Mode는 여전히 해당 규칙 외부의 일반적인 워크스페이스 편집을 승인할 수 있습니다.
+
+`--input-format stream-json`과 `--output-format stream-json`을 모두 사용하면 호스트가 프로토콜을 통해 승인 요청에 응답할 수 있습니다.
+
+Ask Permissions Mode에서 명시적으로 실행하려면:
 
 ```
 qwen --prompt "Analyze this code for potential bugs"
@@ -207,7 +215,7 @@ Auto Mode는 Auto-Edit와 YOLO 사이에 위치합니다. LLM 분류기가 각 �
 
 - **긴 자율 세션**: Ask Permissions Mode가 너무 자주 중단되지만 YOLO는 너무 위험할 때
 - **신뢰할 수 있는 프로젝트**: 에이전트가 계속 진행해야 하지만 파괴적인 셸 명령어와 외부 네트워크 호출에 대한 안전장치가 필요한 내부 코드베이스
-- **헤드리스 / 예약 실행**: Auto-Edit만으로는 부족하고(에이전트가 셸 명령어도 실행해야 함) `rm -rf /`, `curl ... | sh`, 자격 증명 유출 등에 대한 안전이 필요할 때
+- **헤드리스 / 예약 실행**: 셸 명령어가 필요한 텍스트 입력 실행의 경우, 명령어 범위 허용 규칙 등으로 셸 도구를 명시적으로 사용 가능하게 유지하세요. 그러면 Auto Mode가 각 호출에 일반적인 승인 규칙을 적용합니다.
 
 ### Auto Mode 사용 방법
 
@@ -248,7 +256,7 @@ settings.json에서 자연어 hints를 통해 분류기의 판단을 사용자 �
 - **하드 규칙 유지**: `permissions.deny` 규칙은 분류기가 실행되기 전에 작업을 차단합니다.
 - **Auto Mode에서 과도하게 넓은 허용 규칙은 비활성화**: 예: `permissions.allow: ["Bash"]`(모든 셸 명령어 허용)는 분류기를 무력화합니다. Auto Mode에 진입하면 분류기가 제대로 작동할 수 있도록 이러한 규칙이 일시적으로 비활성화됩니다. Auto Mode를 떠나면 규칙이 복원됩니다. 디스크의 설정은 절대 수정되지 않습니다.
 - **실패 시 차단**: 분류기 API에 연결할 수 없으면 허용 대신 차단됩니다. 두 번 연속 사용 불가능한 호출이 발생하면 다음 도구 호출이 수동 승인으로 전환됩니다.
-- **루프 가드**: 3번 연속 정책 차단이 발생하면 다음 호출도 수동 승인으로 전환되어 에이전트가 교착 상태에서 반복되지 않도록 합니다.
+- **루프 가드**: 3번 연속 차단(분류기 정책 차단과 결정론적 파괴적 명령어 차단을 모두 포함) 후, 세 번째 차단에 도달한 호출도 수동 승인으로 폴백하여 에이전트가 막힌 접근 방식에서 반복적으로 순환되지 않도록 합니다.
 
 ### 예시
 

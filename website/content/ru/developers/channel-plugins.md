@@ -241,3 +241,4 @@ protected override async pushProactive(
 - **Пример плагина** (`packages/channels/plugin-example/`) — минимальный адаптер на базе WebSocket, хорошая отправная точка
 - **Telegram** (`packages/channels/telegram/`) — полнофункциональный: изображения, файлы, форматирование, индикаторы набора текста
 - **DingTalk** (`packages/channels/dingtalk/`) — стриминговый с поддержкой форматированного текста
+- **Microsoft Teams** (`packages/channels/msteams/`) — вебхук с аутентификацией через SDK, приватный/групповой текст и ответы в тредах; также предоставляет ожидаемое подтверждение хоста и контролируемую доставку для приложений, владеющих персистентностью. См. [руководство по пакету](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md) для описания автономного и размещённого контрактов.

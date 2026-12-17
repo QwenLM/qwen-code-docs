@@ -3,17 +3,21 @@
 `/autofix-pr` beobachtet einen deiner Pull Requests aus einer lokalen Qwen Code Session und behebt alles, was auftaucht: fehlgeschlagene CI-Checks, Review-Feedback von vertrauenswürdigen Personen und Merge-Konflikte. Jeder Fix wird in einem eigenen Worktree erstellt und verifiziert, auf den PR-Branch gepusht und auf dem PR beantwortet – unter deiner eigenen Git- und `gh`-Identität. Es stoppt automatisch, wenn der PR gemerged oder geschlossen wird. Es macht den PR bereit zum Mergen und nicht mehr: Es genehmigt niemals einen PR, ändert seinen Review-Status, mergt oder schließt ihn oder aktiviert Auto-Merge. Die Reviews und Checks des Repositorys entscheiden weiterhin, und das Mergen bleibt bei dir – kombiniere die Beobachtung mit dem Auto-Merge des Repositorys, um zu mergen, sobald sie bestanden werden.
 
 ```text
-/autofix-pr [<pr-number>|<pr-url>] [--once] [--every <minutes>] [--no-reply] [--yes] [instructions...]
+/autofix-pr [<pr-number>|<pr-url>] [--once] [--watch] [--in-place] [--audit] [--every <minutes>] [--no-reply] [--no-resolve] [--yes] [instructions...]
 /autofix-pr status [<pr-number>]
 /autofix-pr resume [<pr-number>]
 /autofix-pr stop [<pr-number>]
 ```
 
 - Kein PR-Argument: der PR, dessen Head deinem aktuellen Branch entspricht.
-- `--once`: einmal prüfen und beheben, nichts planen, danach die Beobachtung beenden (ein späteres `--once` startet frisch, basierend auf der PR-Historie). Bei einem PR, den diese Session bereits beobachtet, bleibt die laufende Beobachtung unverändert.
-- `--every <minutes>`: wie oft geprüft wird, einer der Werte 1, 2, 5, 10, 15, 30 oder 60. Standard 2.
-- `--no-reply`: Fixes pushen, nichts auf dem PR posten.
-- `--yes`: die Start-Bestätigung überspringen. Wird benötigt, wo kein Dialog angezeigt werden kann.
+- `--once`: einmal prüfen und beheben, nichts planen, danach die Beobachtung beenden (ein späteres `--once` startet frisch, basierend auf der PR-Historie). Bei einem PR, den diese Session bereits beobachtet, bleibt die laufende Beobachtung unverändert. Kann nicht mit `--watch` oder `--every` kombiniert werden.
+- `--watch`: den PR nach Zeitplan beobachten. Im Worktree-Modus (dem Standard ohne `--in-place`) ist Beobachten bereits der Standard und `--watch` ist ein ausdrückliches Synonym; mit `--in-place` verwandelt `--watch` (oder `--every <Minuten>`, das `--watch` impliziert) den normalerweise einmaligen In-Place-Co-Driving-Flow in einen stehenden Watch, dessen geplante Runden vor dem Bearbeiten nachfragen.
+- `--in-place`: im eigenen Checkout des PR-Head-Branches fixen (im Vordergrund, unter deinem Genehmigungsmodus, niemals uncommitted Edits verwerfen oder Branches wechseln). Allein (oder mit `--once` / `--audit`) führt es eine begleitete Runde aus und räumt seine Watch-Dateien auf; mit `--watch` (oder `--every <Minuten>`) plant es einen stehenden Watch, bei dem jede geplante Runde neue Ereignisse zusammenfasst und vor dem Bearbeiten **Fix it / Not now / Stop watching** nachfragt. Läuft niemals unbeaufsichtigt oder im Hintergrund; `--yes` überspringt seine Bestätigung nicht.
+- `--audit`: einmalige proaktive Audit- und Verifikationsrunde in der realen Umgebung. Wie `--once` plant es nichts und kann nicht mit `--watch` oder `--every` kombiniert werden, aber selbst wenn der PR derzeit keine neuen Kommentare, fehlgeschlagenen Checks oder Konflikte hat, führt es ein mehrroundiges undirected + adversarial Audit und lokale Verifizierung in der realen Umgebung über den PR-Diff durch (pusht nur, wenn es reale Defekte findet und behebt).
+- `--every <Minuten>`: wie oft geprüft wird, einer der Werte 1, 2, 5, 10, 15, 30 oder 60. Standard 2. Impliziert mit `--in-place` `--watch`.
+- `--no-reply`: Fixes pushen, nichts auf dem PR posten (und keine Threads auflösen).
+- `--no-resolve`: Antworten wie gewohnt posten, aber behobene Review-Threads offen lassen statt sie über `autofix-pr reply` aufzulösen.
+- `--yes`: die Start-Bestätigung überspringen (wird bei `--in-place` oder wenn der PR-Autor nicht pushen kann nicht beachtet). Wird benötigt, wo kein Dialog angezeigt werden kann.
 - Freitext wird an jeden Fix übergeben, zum Beispiel `/autofix-pr 123 do not change the public API`.
 
 ## Bevor du beginnst

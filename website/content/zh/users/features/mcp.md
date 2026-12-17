@@ -42,7 +42,17 @@ qwen
 /mcp
 ```
 
-3. 如果在添加服务器之前 Qwen Code 已经在运行，请在同一项目中重启它。然后要求模型使用该服务器中的工具。
+3. `/mcp` 显示服务器已连接后，要求模型使用其工具。
+   从 `settings.json` 加载服务器的交互会话无需重启即可获取 `mcpServers` 更改（热重载）。如果你编辑了项目的 `.mcp.json`，请在同一项目中重启 Qwen Code 以加载更改。
+
+### 服务器审批与会话限制
+
+- 在[不受信任的文件夹](../configuration/trusted-folders.md)中，会话会跳过 MCP 连接，包括在 user 作用域配置的服务器。
+- 如果来自项目 `.mcp.json` 或 `.qwen/settings.json` 的服务器在交互会话中待审批，请使用审批提示来连接它。要从 shell 中审批，请在该项目中运行 `qwen mcp approve <name>` 并启动新的交互会话，或使用 `qwen mcp reject <name>` 拒绝它。
+- 使用 `--bare` 或 `--safe-mode` 时，Qwen Code 会忽略来自 `settings.json` 和项目 `.mcp.json` 的服务器。在启动时使用 `--mcp-config` 传递服务器。
+- [Linux 工具执行沙箱](./sandbox.md#linux-tool-execution-sandbox)在会话配置包含 MCP 服务器时会拒绝启动。要在此沙箱中启动，请从会话使用的设置和项目配置中删除服务器条目，并省略 `--mcp-config`。如果已配置，还需取消设置 `mcp.serverCommand` 并删除注册捆绑 Mem0 服务器的 `memory.mem0`。
+
+如果会话支持基于设置的服务器，并且在更改设置后符合条件的服务器仍未出现在 `/mcp` 中，请在同一项目中重启 Qwen Code。
 
 ## 配置存储位置（作用域）
 
@@ -245,7 +255,7 @@ Stdio 服务器默认使用单进程旧版初始化流程。要连接到仅支�
 
 ### 信任（跳过确认）
 
-- **服务器信任**（`trust: true`）：在受信任的工作区中仅绕过该服务器的确认提示（请谨慎使用）。
+- **服务器信任**（`trust: true`）：在受信任的工作区中仅绕过该服务器的确认提示（请谨慎使用）。在 [Auto Mode](./auto-mode.md) 中，其调用仍会经过分类器，因为该信任也涵盖服务器后续添加的工具。
 
 ### 连接断开重放
 
@@ -385,7 +395,7 @@ OAuth 令牌会自动：
 
 ## 故障排除
 
-- **服务器在 `qwen mcp list` 中显示“Disconnected”**：验证 URL/命令是否正确，然后增加 `timeout`。
+- **服务器在 `qwen mcp list` 中显示“Disconnected”**：验证 URL 或命令。独立探测有固定的 10 秒连接截止时间，不受 `timeout` 或 `discoveryTimeoutMs` 影响。如果服务器启动时间更长，请预安装其依赖项或在运行中的会话中使用 `/mcp` 检查其状态。如果会话发现也超时，请增加[`discoveryTimeoutMs`](#per-server-discoverytimeoutms)。
 - **Stdio 服务器无法启动**：使用绝对 `command` 路径，并仔细检查 `cwd`/`env`。
 - **JSON 中的环境变量无法解析**：确保它们存在于 Qwen Code 运行的环境中（shell 与 GUI 应用程序环境可能不同）。
 

@@ -2,6 +2,8 @@
 
 Ce guide vous explique comment configurer un canal Qwen Code sur DingTalk (钉钉).
 
+Pour envoyer des notifications ou des résultats planifiés à un robot de groupe personnalisé sans bot d'application, utilisez [DingTalk Webhook Sending](./dingtalk-webhook). La configuration ci-dessous concerne l'intégration conversationnelle du bot d'application.
+
 ## Prérequis
 
 - Un compte organisation DingTalk
@@ -31,7 +33,7 @@ Ajoutez le canal dans `~/.qwen/settings.json` :
       "clientId": "$DINGTALK_CLIENT_ID",
       "clientSecret": "$DINGTALK_CLIENT_SECRET",
       "useConnectionManager": true,
-      "senderPolicy": "open",
+      "privatePolicy": "open",
       "sessionScope": "user",
       "cwd": "/path/to/your/project",
       "instructions": "You are a concise coding assistant responding via DingTalk.",
@@ -104,6 +106,47 @@ Web Shell ne les affiche pas et préserve l'objet stocké lorsque vous modifiez 
 
 Définissez `"useConnectionManager": false` pour désactiver le gestionnaire de connexion de Qwen Code et revenir au comportement de keepalive et de reconnexion automatique du SDK.
 
+### Mode de sortie par tour
+
+Le [paramètre partagé `outputMode`](./overview#turn-output-mode) contrôle le moment où DingTalk délivre les résultats de l'assistant. DingTalk est actuellement le seul adaptateur intégré à cette politique. La valeur par défaut est `per_turn`, y compris lorsque `outputMode` est omis :
+
+- `per_task` : attend que la tâche principale et ses tâches en arrière-plan associées ainsi que les notifications se terminent, puis délivre une carte de résultat finale unique contenant la dernière réponse non vide de l'assistant de la tâche.
+- `per_response` : chaque réponse complète de l'assistant obtient sa propre carte de résultat terminée. Les chunks de tokens mettent à jour la carte en cours ; ils ne créent pas de nouvelles cartes. Les réponses en arrière-plan de l'assistant sont également délivrées séparément.
+- `per_turn` : la carte de statut principale se termine avec la dernière réponse non vide de l'assistant dès que le prompt principal se termine. Chaque tour de notification en arrière-plan ultérieur conserve sa propre dernière réponse non vide de l'assistant et l'envoie sous forme de carte terminée séparée.
+
+La sortie des shells en arrière-plan, des monitors et des workflows en `per_turn` et `per_task` inclut un en-tête avec son type, son statut et son libellé de tâche lorsqu'il est disponible. En `per_response`, le corps de la réponse est délivré tel quel. Les réponses des agents en arrière-plan conservent leur corps original dans tous les modes.
+
+En mode `per_turn` par défaut, les tâches en arrière-plan ne prolongent jamais la durée de vie de la carte principale, et un callback ultérieur ne peut pas l'écraser. Par exemple, un résultat principal suivi de onze tours de notification en arrière-plan distincts produit une carte de résultat principale et onze cartes de résultat de suivi. Choisissez `per_task` pour attendre le travail en arrière-plan associé à cette tâche et recevoir un seul résultat final à la place. Le résultat provient de l'assistant ; aucun résumé supplémentaire n'est généré et les réponses intermédiaires ne sont pas concaténées.
+
+```json
+{
+  "channels": {
+    "my-dingtalk": {
+      "type": "dingtalk",
+      "clientId": "$DINGTALK_CLIENT_ID",
+      "clientSecret": "$DINGTALK_CLIENT_SECRET",
+      "outputMode": "per_turn",
+      "interactiveCards": {
+        "enabled": true,
+        "statusCard": { "enabled": true }
+      }
+    }
+  }
+}
+```
+
+Les cartes de statut interactives fournissent la présentation native par cartes. Lorsque les cartes de statut ne sont pas disponibles ou que toutes les cartes interactives sont désactivées, la même politique de sortie s'applique via des messages ordinaires : `per_task` attend la tâche complète, `per_response` envoie chaque réponse complète, et `per_turn` envoie un résultat par tour. Les résultats en arrière-plan qui dépassent la limite de contenu de la carte sont également renvoyés vers des messages ordinaires. Les limites de longueur des messages de la plateforme peuvent diviser les textes longs. La livraison des fichiers et images conserve ses règles existantes.
+
+Ce paramètre s'applique aux réponses de conversation DingTalk et à leurs suivis en arrière-plan associés. Il ne fusionne pas les tâches sans lien dans la même conversation. Les boucles de canal et les exécutions webhook conservent leur présentation existante.
+
+`per_task` attend le travail de l'Agent, des shells en arrière-plan, des monitors et des workflows lié à ce prompt, y compris le travail démarré par leurs tours de notification. Les tâches en pause et les monitors de longue durée le maintiennent ouvert jusqu'à ce qu'ils se terminent ou que vous les annuliez. Les exécutions planifiées futures et les sessions enfants de démon gérées indépendamment constituent un travail séparé et ne sont pas inclus dans cette limite de tâche.
+
+Si Todo Stop Guard cède la place à un message en attente dans la même session, la requête `per_task` en attente se termine comme annulée afin que le message en file puisse démarrer. Sa réponse conservée n'est pas délivrée comme un résultat de tâche réussi. Le travail en arrière-plan associé reste disponible pour la session.
+
+Les tours en arrière-plan autonomes qui sont interrompus, ou qui ne se sont pas terminés après dix minutes, peuvent délivrer un résultat marqué comme partiel. Cela ne rouvre pas une carte principale terminée.
+
+Seuls `per_task`, `per_response` et `per_turn` sont acceptés. Les valeurs non publiées `final_only` et `process_and_result` ne sont pas des alias ; remplacez-les par le mode souhaité. Supprimer `outputMode` restaure la valeur par défaut `per_turn`. Il n'y a pas de bascule séparée d'agrégation en arrière-plan.
+
 ## Exécution
 
 ```bash
@@ -171,6 +214,8 @@ Vous pouvez envoyer des photos et des documents au bot, pas seulement du texte.
 
 **Fichiers :** Envoyez un PDF, un fichier de code ou tout autre document. Le bot le télécharge depuis les serveurs DingTalk et le sauvegarde localement afin que l'agent puisse le lire avec ses outils de fichiers. Les fichiers audio et vidéo sont également pris en charge. Cela fonctionne avec n'importe quel modèle.
 
+**Fichiers générés :** Demandez explicitement à l'agent d'envoyer un fichier local terminé et il peut retourner le fichier en tant que pièce jointe DingTalk native. Les fichiers doivent être non vides, ne pas dépasser 20 Mo, et se trouver à l'intérieur du workspace configuré ou du répertoire temporaire système. Une seule réponse peut envoyer au maximum cinq fichiers. Les échecs de téléchargement ou de livraison sont signalés dans le texte final à la place.
+
 ## Messages transférés (historiques de conversation)
 
 Vous pouvez transférer en fusionné une série de messages depuis une autre conversation vers le bot (transfert groupé de DingTalk), soit comme message à part entière, soit comme message auquel vous répondez. Le bot développe l'historique en texte pour l'agent : le titre et le résumé de l'historique deviennent une ligne d'en-tête, et chaque message transféré est listé sous `[Chat record messages]` au format `Sender: message`. Un message transféré dont le corps n'est pas du texte est affiché sous forme de placeholder — `[image]`, `[file: <name>]`, `[audio]`, `[video]`.
@@ -196,7 +241,7 @@ La mise en page multi-lignes ci-dessus est ce que l'agent voit dans un chat 1:1.
 
 - **Utilisez des instructions adaptées au markdown DingTalk** — DingTalk prend en charge les en-têtes, le texte en gras, les liens, les blocs de code et les tableaux. Gardez les tableaux compacts car les écrans étroits peuvent défiler horizontalement.
 - **Restreignez l'accès** — Dans un contexte organisationnel, `senderPolicy: "open"` peut être acceptable. Pour un contrôle plus strict, utilisez `"allowlist"` ou `"pairing"`. Consultez [Appairage DM](./overview#dm-pairing) pour plus de détails.
-- **Messages cités** — Citer (répondre à) un message utilisateur inclut le texte cité comme contexte pour l'agent. Si le message cité est une image, un fichier, un audio ou une vidéo, le bot le télécharge et le joint de la même manière que lorsqu'il est envoyé directement. Citer les réponses du bot n'est pas encore pris en charge.
+- **Messages cités** — Citer (répondre à) un message utilisateur inclut le texte cité comme contexte pour l'agent. Les citations en texte enrichi préservent leur ordre de texte et joignent les images intégrées. Si le message cité est une image, un fichier, un audio ou une vidéo, le bot le télécharge et le joint de la même manière que lorsqu'il est envoyé directement. Citer les réponses du bot n'est pas encore pris en charge.
 
 ## Dépannage
 
@@ -218,6 +263,6 @@ La mise en page multi-lignes ci-dessus est ce que l'agent voit dans un chat 1:1.
 
 Cela signifie que DingTalk n'a pas inclus de point de terminaison de réponse dans le callback du message. Cela peut arriver si les permissions du bot sont mal configurées. Vérifiez les paramètres du bot dans le portail développeur.
 
-### "Sorry, something went wrong processing your message"
+### "Unable to process this message"
 
-Cela signifie généralement que l'agent a rencontré une erreur. Consultez la sortie du terminal pour plus de détails.
+La réponse identifie la catégorie de défaillance et suggère une prochaine étape. Si le problème persiste, communiquez à l'administrateur du bot la référence affichée dans la réponse ; la même référence apparaît à côté de l'erreur détaillée dans le journal de processus du canal.

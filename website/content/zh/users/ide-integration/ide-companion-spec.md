@@ -20,7 +20,7 @@ Qwen Code 和 IDE 插件通过本地通信通道进行通信。
 
 为了让 Qwen Code 能够连接，它需要发现你的服务器正在使用的端口。插件 **必须** 通过创建“锁定文件”并设置端口环境变量来协助这一过程。
 
-- **CLI 如何找到该文件：** CLI 从 `QWEN_CODE_IDE_SERVER_PORT` 中读取端口，然后读取 `~/.qwen/ide/<PORT>.lock`。（旧版扩展存在后备机制；请参阅下面的说明。）
+- **CLI 如何找到该文件：** CLI 从 `QWEN_CODE_IDE_SERVER_PORT` 中读取端口，然后读取 `~/.qwen/ide/<PORT>.lock`。
 - **文件位置：** 文件必须创建在指定目录中：`~/.qwen/ide/`。如果该目录不存在，你的插件必须创建它。
 - **文件命名约定：** 文件名至关重要，并且 **必须** 遵循以下模式：
   `<PORT>.lock`
@@ -44,8 +44,6 @@ Qwen Code 和 IDE 插件通过本地通信通道进行通信。
 
 - **身份验证：** 为了保护连接安全，插件 **必须** 生成一个唯一的秘密令牌并将其包含在发现文件中。然后 CLI 会在所有对 MCP 服务器的请求的 `Authorization` 头部中包含此令牌（例如 `Authorization: Bearer a-very-secret-token`）。你的服务器 **必须** 在每次请求时验证此令牌，并拒绝任何未授权的请求。
 - **环境变量（必需）：** 你的插件 **必须** 在集成终端中设置 `QWEN_CODE_IDE_SERVER_PORT`，以便 CLI 能够定位正确的 `<PORT>.lock` 文件。
-
-**旧版说明：** 对于版本低于 v0.5.1 的扩展，Qwen Code 可能会回退到读取系统临时目录中名为 `qwen-code-ide-server-<PID>.json` 或 `qwen-code-ide-server-<PORT>.json` 的 JSON 文件。新的集成不应依赖这些旧版文件。
 
 ## II. 上下文接口
 

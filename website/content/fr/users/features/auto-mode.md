@@ -299,10 +299,12 @@ renforcée au fil du temps.
   `permissions.deny`.
 - **Les outils MCP sont jugés sur leurs arguments, pas sur le comportement vérifié.**
   Les outils MCP tiers (`mcp__*`) ne sont jamais dans la liste blanche du chemin rapide ;
-  chaque appel provenant d'un serveur non marqué `trust: true` est envoyé au
-  classificateur avec le nom du serveur, le nom de l'outil, les
-  annotations auto-déclarées du serveur (`readOnlyHint` / `destructiveHint` /
-  `idempotentHint` / `openWorldHint`) et une copie bornée des
+  chaque appel est envoyé au classificateur, y compris les appels vers un serveur marqué
+  `trust: true` (la confiance serveur évite les invites de confirmation dans les autres
+  modes, mais elle couvre aussi les outils ajoutés ultérieurement par le serveur, donc le
+  Mode Auto les examine toujours). Le classificateur reçoit le nom du serveur, le nom de
+  l'outil, les annotations auto-déclarées du serveur (`readOnlyHint` /
+  `destructiveHint` / `idempotentHint` / `openWorldHint`) et une copie bornée des
   arguments. Le classificateur est informé que les annotations ne sont pas vérifiées. Il
   ne peut pas voir ce que le serveur fait réellement de l'appel, donc un
   nom d'outil trompeur associé à des arguments bénins peut quand même passer. Si vous

@@ -2,6 +2,11 @@
 
 Diese Anleitung beschreibt die Einrichtung eines Qwen Code-Kanals auf Feishu (飞书) / Lark.
 
+Um Task-Ergebnisse an eine Gruppe ohne Anwendungs-Bot zu senden, verwenden Sie
+[Feishu Webhook Sending](./feishu-webhook). Diese Custom-Bot-Integration ist
+getrennt von der Anwendungs-Bot-Event-Verbindung dieses Leitfadens: standardmäßig
+ein ausgehender WebSocket, oder ein HTTP-Webhook wenn `webhookPort` gesetzt ist.
+
 ## Voraussetzungen
 
 - Ein Feishu-Organisationskonto
@@ -64,7 +69,7 @@ Fügen Sie den Kanal in `~/.qwen/settings.json` hinzu:
       "type": "feishu",
       "clientId": "<your-app-id>",
       "clientSecret": "<your-app-secret>",
-      "senderPolicy": "open",
+      "privatePolicy": "open",
       "sessionScope": "user",
       "cwd": "/path/to/your/project",
       "groupPolicy": "open",
@@ -156,6 +161,12 @@ Sie können dem Bot Fotos und Dokumente senden:
 
 - **Bilder:** Analyse mittels multimodaler Bilderkennung
 - **Dateien:** Heruntergeladen und lokal gespeichert, damit der Agent sie lesen kann
+
+Auf Systemen mit POSIX-Berechtigungen sind heruntergeladene Dateien und ihre
+temporären Ordner nur für das Konto zugänglich, das Qwen Code ausführt. Wenn eine
+heruntergeladene Datei nicht lokal gespeichert werden kann, erreicht die Nachricht
+den Agenten dennoch mit dem Hinweis, dass die Medien nicht verfügbar sind. Jede
+zitierte Nachricht bleibt erhalten.
 
 ### Gleichzeitige Nachrichten
 

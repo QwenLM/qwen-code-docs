@@ -18,19 +18,19 @@ Com múltiplos workspaces, escolha um workspace ao criar uma tarefa. Uma tarefa 
 
 ## Entregar resultados de tarefas da Web Shell a um Canal
 
-No `qwen serve`, abra **Tarefas Agendadas** e crie ou edite uma tarefa em seu workspace. Escolha um destino de execução persistente (uma sessão dedicada, ou a sessão atual quando disponível), depois escolha um **Canal de Entrega**.
+No `qwen serve`, abra **Tarefas Agendadas** e crie ou edite uma tarefa em seu workspace. Escolha um destino de execução persistente (uma sessão dedicada, ou a sessão atual quando disponível). Use **Adicionar canal de entrega** para configurar até 16 instâncias de Canal no workspace, com um destino por instância. Daemons com suporte a destino único mostram o seletor **Canal de Entrega** em vez disso.
 
-Para Canais com um destino configurado, como [webhooks do DingTalk](./channels/dingtalk-webhook.md), selecionar o Canal usa esse destino sem exigir um tipo ou ID. Se o destino salvo de uma tarefa existente for diferente, o formulário o preserva e oferece **Usar destino configurado** para substituí-lo explicitamente.
+Selecionar um Canal que tenha um destino configurado o usa automaticamente. Por exemplo, para enviar um relatório para dois grupos do Feishu, configure o webhook de cada grupo como um Canal nomeado e adicione ambos os nomes à tarefa. A URL do webhook fica nas configurações do Canal. Se o destino salvo de uma tarefa existente for diferente, o formulário oferece **Usar destino configurado** para substituí-lo. [Webhooks do Feishu](./channels/feishu-webhook.md) · [Webhooks do DingTalk](./channels/dingtalk-webhook.md)
 
-Para outros Canais, escolha um tipo de destino de usuário ou chat e um ID de destino. Contatos recentes observados são sugestões opcionais; verifique o nome do Canal, tipo e ID bruto antes de selecionar um. Você também pode inserir um ID diretamente. Se um ID tiver espaços em branco no início ou no final, o formulário avisa e oferece **Remover espaços em branco ao redor**; ele nunca altera o ID automaticamente. O Canal configurado deve suportar o envio para esse destino.
+Para outros Canais, escolha um contato recente ou insira um tipo e ID de destino. Verifique o nome do Canal, o tipo e o ID bruto antes de selecionar um contato. Se um ID tiver espaços em branco no início ou no final, o formulário mostra o valor original e oferece **Remover espaços em branco ao redor**. O Canal configurado deve suportar o envio para esse destino.
 
-A entrega está desativada por padrão. Configurar um Canal sozinho não habilita a entrega para nenhuma tarefa. Quando habilitada, a resposta final de uma execução agendada concluída com sucesso é enviada através do Canal selecionado; isso não garante o recebimento nem adiciona tentativas duráveis ou alertas de falha. O cartão da tarefa exibe uma linha de entrega apenas quando tem um destino salvo.
+A entrega está desativada por padrão. Uma execução agendada bem-sucedida envia a mesma resposta final para cada destino salvo. Se a entrega para um destino falhar, o Qwen Code ainda tenta os demais. O resultado da tarefa reflete a execução do agente. O cartão da tarefa lista os destinos salvos.
 
-Para remover a entrega, edite a tarefa e selecione **Entrega desativada** em **Canal de Entrega**. Editar outros campos preserva o destino salvo, incluindo um destino não encontrado mais recente nos contatos recentes. Falhas de carregamento ou Canais ausentes não o limpam. Alterar o workspace ao criar uma tarefa redefine o destino rascunho; uma tarefa existente permanece em seu workspace original.
+Para desativar a entrega, remova todos os destinos. No seletor de destino único, escolha **Entrega desativada**. Editar outros campos preserva os destinos salvos, incluindo destinos não encontrados mais nos contatos recentes. Falhas de carregamento ou Canais ausentes também os preservam. Alterar o workspace ao criar uma tarefa redefine os destinos rascunho. Uma tarefa existente pertence ao seu workspace original.
 
-Se o suporte de entrega ficar indisponível após você alterar um destino, escolha **Descartar alterações de entrega** para restaurar o destino original e continuar editando os outros campos da tarefa. Em uma nova tarefa, isso remove o destino rascunho. Salvar então deixa qualquer configuração de entrega existente inalterada.
+Se o suporte de entrega ficar indisponível após você fazer alterações, escolha **Descartar alterações de entrega** para restaurar os destinos originais e continuar editando os outros campos da tarefa. Em uma nova tarefa, isso limpa os destinos rascunho.
 
-Tarefas que criam uma nova sessão para cada execução (`per_run`) não suportam entrega. Mudar para esse modo mantém seu destino rascunho visível e pede que você desative explicitamente a entrega ou retorne a um modo persistente antes de salvar. Os controles de entrega requerem a capability `channel_delivery` do daemon; destinos existentes permanecem visíveis com daemons mais antigos, mas não podem ser alterados lá.
+A entrega requer uma sessão persistente. Antes de salvar uma tarefa que cria uma nova sessão para cada execução (`per_run`), desative a entrega. Em uma versão do daemon com suporte a destino único, tarefas salvas com múltiplos destinos ainda são executadas, com a entrega pausada até que você faça o upgrade novamente. Faça o upgrade antes de editar ou limpar esses destinos. A entrega é realizada no melhor esforço e não possui tentativas duráveis nem alertas de falha.
 
 ## Agendar um prompt recorrente com /loop
 
@@ -72,7 +72,7 @@ Executar `/loop` **sem prompt** inicia um loop autônomo em vez de repetir um pr
 /loop
 ```
 
-Um `/loop` simples (sem prompt, sem intervalo) executa um loop autônomo no próprio ritmo; `/loop <intervalo>` sem prompt executa o mesmo loop autônomo em uma cadência fixa (por exemplo, `/loop 10m`). A cada execução, ele avança o que a conversa já configurou — finalizando coisas que você começou, mantendo um PR em andamento (respondendo a threads de revisão, corrigindo CI com falha, resolvendo conflitos) e honrando compromissos de acompanhamento. Ele age apenas no trabalho que o histórico já estabeleceu: nunca inventa novo trabalho ou faz alterações irreversíveis (push, delete, send) sem autorização clara, e para assim que tudo estiver estável.
+Um `/loop` simples (sem prompt, sem intervalo) executa um loop autônomo no próprio ritmo; `/loop <intervalo>` sem prompt executa o mesmo loop autônomo em uma cadência fixa (por exemplo, `/loop 10m`). A cada execução, ele avança o que a conversa já configurou — finalizando coisas que você começou, mantendo um PR em andamento (respondendo a threads de revisão, corrigindo CI com falha, resolvendo conflitos) e honrando compromissos de acompanhamento. Ele age apenas no trabalho que a transcrição já estabeleceu: nunca inventa novo trabalho ou faz alterações irreversíveis (push, delete, send) sem autorização clara, e para assim que tudo estiver estável.
 
 ### Gerenciar loops
 

@@ -241,3 +241,4 @@ Verwende `supportsProactiveDeliveryTarget()`, wenn die generische Daemon-Zustell
 - **Plugin-Beispiel** (`packages/channels/plugin-example/`) – minimaler WebSocket-basierter Adapter, guter Startpunkt
 - **Telegram** (`packages/channels/telegram/`) – vollumfänglich: Bilder, Dateien, Formatierung, Tipp-Indikatoren
 - **DingTalk** (`packages/channels/dingtalk/`) – Stream-basiert mit Rich-Text-Verarbeitung
+- **Microsoft Teams** (`packages/channels/msteams/`) – SDK-authentifizierter Webhook, privater/Gruppen-Text und Thread-Antworten; bietet außerdem erwartete Host-Akzeptanz und abgesicherte Zustellung für Anwendungen, die Persistenz besitzen. Siehe den [Package Guide](https://github.com/QwenLM/qwen-code/blob/main/packages/channels/msteams/README.md) für die Standalone- und Hosted-Verträge.

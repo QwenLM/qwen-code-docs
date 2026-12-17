@@ -109,6 +109,8 @@ Konfigurieren Sie ein Modell über das übliche Qwen-CLI-Setup vor dem Absenden 
 Prompts. Files und Shell verwenden den `default`-Genehmigungsmodus; die Managed-UI fragt
 vor einer Aktion, die eine Genehmigung erfordert, nach dieser.
 
+Eine Shell-fähige Managed Session bietet auch **Terminal**. Der Browser erhält ein Einmal-Ticket und verbindet sich durch dieselbe authentifizierte lokale Fronttür. Dies ist eine menschliche Shell, kein Modell-Tool: ein autorisierter Operator kann beliebige Befehle als Server-OS-Account ausführen, ohne modellseitige Genehmigung pro Befehl. Der lokale Worker hat keine Container-Isolation, daher ist der Launcher nur für Operatoren gedacht, denen Sie diesen Account anvertrauen. Dieser lokale Launcher aktiviert Terminal immer und bietet keine Abwahlmöglichkeit. Die verbleibende lokale Kontrolle liegt darin, wer die ausgegebene Seite und deren Bearer-Token erreichen kann, nicht ob Terminal aktiviert ist. Shell-Genehmigung für Modellaktionen ist keine Terminal-Autorisierung.
+
 Nach einem Neustart kann das Fortsetzen einer bestehenden Session warten, bis deren vorheriger SQL-Writer-Lease
 abgelaufen ist (standardmäßig 60 Sekunden). Behalten Sie das ursprüngliche Datenverzeichnis
 und versuchen Sie es nach diesem Intervall erneut; das Neustarten von Prozessen bereinigt keine Eigentümerschaft.
@@ -233,7 +235,7 @@ Der `Release Managed server runtime`-Workflow baut aus einem bereits veröffentl
 CLI-Release-Tag unter Verwendung des SDK und Servers aus genau dieser Quellrevision. Ein
 manueller Lauf muss von `main` aus dispatched werden und ist standardmäßig ein Dry-Run. Er verifiziert
 die CLI und das Java-Modul, baut das `central-release`-Profil und behält das
-JAR und die Checksumme als Workflow-Artefakte, ohne öffentliche Repositories zu verändern.
+JAR und die Checksumme als Workflow-Artefakte, ohne öffentliche Repositories zu verändern. Der Workflow wählt den `-exec.jar`-Build-Output, wenn vorhanden, und fällt auf das Haupt-JAR für ältere Tags zurück; der öffentliche versionierte JAR-Name bleibt unverändert.
 
 Nach der Verifizierung des Dry-Runs können Release-Operatoren den gleichen Tag mit
 `dry_run=false` über die geschützte `production-release`-Umgebung ausführen. Der
@@ -250,5 +252,5 @@ Assets nicht oder umgeht die Produktions-Release-Umgebung nicht.
 
 Siehe das zweisprachige [Design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) für
 Ownership-Grenzen und Validierungskriterien, und die
-[Java-Server-Referenz](../../packages/managed-agent-server/README.md) für
+[Java-Server-Referenz](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md) für
 Operator-orientierte MySQL-Deployments.

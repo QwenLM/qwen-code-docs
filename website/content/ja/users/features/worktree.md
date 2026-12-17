@@ -82,16 +82,16 @@ Kept worktree experiment-a at .qwen/worktrees/experiment-a
 Qwen が管理するすべてのワークツリーは、プロジェクトの `.qwen` ディレクトリの下に配置されます。
 
 ```
-<repoRoot>/.qwen/worktrees/<slug>/         # 作業ディレクトリ
+<repoRoot>/<worktree.root>/<slug>/         # 作業ディレクトリ (デフォルト: .qwen/worktrees)
                           ↳ branch worktree-<slug>   # 現在のブランチから作成
 ```
 
 - **スラッグ** — 英字、数字、ドット、アンダースコア、ハイフン。最大64文字。名前を指定しない場合、`<形容詞>-<名詞>-<6桁16進数>` のスラッグが自動生成されます（例: `tender-jemison-037f0a`）。PR 参照の場合は `pr-<N>` が生成されます。
 - **ブランチ** — 常に `worktree-<slug>` で、ワークツリーを要求した時点でチェックアウトしているブランチから分岐されます（メインの作業ツリーの `HEAD` であるとは限りません）。PR ワークツリーの場合、ブランチは `worktree-pr-<N>` で、ローカルブランチではなく `FETCH_HEAD`（GitHub 側の PR の先端）をベースとします。
 - **フック** — ワークツリーの `core.hooksPath` は自動的にメインリポジトリの `.husky/`（優先）または `.git/hooks/` を指すように設定されるため、ワークツリー内のコミットでも既存の pre-commit / commit-msg フックがトリガーされます。
-- **オプションのシンボリックリンク** — `worktree.symlinkDirectories` にリストされたディレクトリ（[設定](#settings) を参照）は、メインリポジトリから新しいワークツリーにシンボリックリンクされるため、`node_modules` などの重いディレクトリを再インストールせずに再利用できます。
+- **オプションのシンボリックリンク** — `worktree.symlinkDirectories` にリストされたディレクトリ（[設定](#settings) を参照）は、メインリポジトリから新しいワークツリーにシンボリックリンクされるため、`node_modules` などの重いディレクトリを再インストールなしで再利用できます。
 
-汎用ワークツリーパスは **設定できません** — `<repoRoot>/.qwen/worktrees/` の下に置かれなければなりません。これにより、再起動時や古いクリーンアップスイープ時に CLI がそれを見つけることができます。（無関係の `agents.arena.worktreeBaseDir` 設定は、[Agent Arena](./arena.md) ワークツリーのみを制御し、`~/.qwen/arena/` 以下の別のパスツリーを使用します。）
+`worktree.root` パスはリポジトリルートからの相対パスである必要があります（絶対パス、`..` トラバーサル、`.git`、`.qwen` を直接、およびカスタートルートのシンボリックリンクプレフィックスは拒否されます）。無関係の `agents.arena.worktreeBaseDir` 設定は [Agent Arena](./arena.md) ワークツリーのみを制御し、`~/.qwen/arena/` 以下の別のパスツリーを使用します。
 
 ## フッターとステータス行
 
@@ -218,12 +218,14 @@ What would you like to do?
 
 ## 設定
 
-汎用ワークツリー体験を形成する2つの設定:
+4つの設定が汎用および Web Shell ワークツリー体験を形成します:
 
 | キー                              | タイプ       | デフォルト    | 効果                                                                                                                                                                                                                                                                     |
 | --------------------------------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ui.hideBuiltinWorktreeIndicator` | boolean     | `false`     | 組み込みの `⎇ worktree-… (…)` フッター行を非表示にします。`worktree` フィールドはカスタムステータス行スクリプトに引き続き配信されます。ステータス行ですでにワークツリーを表示している場合のみ `true` に設定してください。そうしないと、すべての UI アフォーダンスを失います。 |
-| `worktree.symlinkDirectories`     | `string[]`  | `undefined` | 作成時にメインリポジトリから汎用ワークツリーにシンボリックリンクするディレクトリ。パスはリポジトリルートからの相対パスです。絶対パスや `..` を含むエントリは拒否されます。存在しないソースや既存の宛先は黙ってスキップされます（上書きはしません）。 |
+| `ui.hideBuiltinWorktreeIndicator` | boolean    | `false`           | 組み込みの `⎇ worktree-… (…)` フッター行を非表示にします。`worktree` フィールドはカスタムステータス行スクリプトに引き続き配信されます。ステータス行ですでにワークツリーをレンダリングしている場合にのみ `true` に設定してください。そうでなければすべての UI アフォーダンスが失われます。 |
+| `worktree.defaultForNewSessions`  | boolean    | `true`            | Web Shell のみ: 信頼された Git ワークスペースでの新しいセッションは、composer でデフォルトでワークツリーモードになります（ワークツリーは最初のメッセージ送信時に作成されます）。`false` に設定すると現在のブランチがデフォルトになります。明示的なモード選択とデーモン API は変更されません。 |
+| `worktree.root`                   | string     | `.qwen/worktrees` | 汎用 CLI ワークツリーと Web Shell セッションワークツリーが作成されるリポジトリ相対ディレクトリ。絶対パス、`..` トラバーサル、`.git`、`.qwen` を直接、およびカスタートルートのシンボリックリンクプレフィックスは拒否されます。 |
+| `worktree.symlinkDirectories`     | `string[]` | `undefined`       | 作成時に汎用ワークツリーにシンボリックリンクするメインリポジトリ内のディレクトリ。パスはリポジトリルートからの相対パスです。絶対パス、`..`、`.git`、`.qwen`、および `worktree.root` と重なるパスは拒否されます。存在しないソースと既存の宛先は黙ってスキップされます。 |
 
 例:
 
@@ -231,16 +233,17 @@ What would you like to do?
 // ~/.qwen/settings.json または <repo>/.qwen/settings.json
 {
   "worktree": {
+    "root": ".worktrees",
     "symlinkDirectories": ["node_modules", ".turbo", "dist"],
   },
 }
 ```
 
-すべてのワークツリー作成パスに適用されます: `--worktree` フラグ、`enter_worktree` ツール、`agent isolation: "worktree"`。
+すべてのワークツリー作成パスに適用されます: `--worktree` フラグ、`enter_worktree` ツール、`agent isolation: "worktree"`、および Web Shell / デーモンセッションワークツリー。
 
 汎用ワークツリーとは無関係ですが、知っておく価値のある設定:
 
-- `agents.arena.worktreeBaseDir` — **Agent Arena** のワークツリー配置を制御します（デフォルト `~/.qwen/arena`）。汎用ワークツリーには影響しません。汎用ワークツリーは常に `<repoRoot>/.qwen/worktrees/` の下に置かれます。
+- `agents.arena.worktreeBaseDir` — **Agent Arena** のワークツリー配置を制御します（デフォルト `~/.qwen/arena`）。汎用ワークツリーには影響せず、汎用ワークツリーは `worktree.root`（デフォルト `<repoRoot>/.qwen/worktrees/`）を使用します。
 
 `worktree.sparsePaths` のスキーマはまだありません — これはロードマップ項目です（[制限事項](#limitations) を参照）。
 
@@ -259,7 +262,7 @@ What would you like to do?
 以下の場合に実行を拒否:
 
 - CLI が Git リポジトリ内にない場合。
-- カレントワーキングディレクトリがすでに `.qwen/worktrees/` 内にある場合（入れ子のワークツリーは不可）。
+- カレントワーキングディレクトリがすでにリンクされた git ワークツリー内、または設定された `worktree.root` 内にある場合（入れ子のワークツリーは不可）。
 
 ### `exit_worktree`
 
@@ -350,4 +353,4 @@ PR フェッチの失敗モード（終了コード != 0、ワークツリーは
 これはセッション所有権ガードです。元のセッションを再開してそこから終了するか、提案された `git worktree remove …` コマンドを手動で実行してください。
 
 **古い `agent-<hex>` ワークツリーがどんどん蓄積される**
-30 日間の期限は控えめに設定されています。`git worktree list && git worktree remove <path>` で手動で掃除するか、待つだけでも構いません。30 日経過後の次の CLI 起動時に、ワークツリーがクリーンでプッシュ済みであれば自動的に削除されます。
+30 日のカットオフは保守的です。`git worktree list && git worktree remove <path>` で手動でスイープするか、待ってください — 30 日経過後の次の CLI 起動時に、未コミットの作業（使い捨てのビルド成果物とシンボリックリンクを除く、追跡・未追跡・git-ignored を問わず）およびマージされていないコミットがなければ回収されます。

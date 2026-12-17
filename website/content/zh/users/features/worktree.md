@@ -78,10 +78,10 @@ Worktrees 通过四种独立的路径激活：
 
 ## 创建的内容
 
-每个由 Qwen 管理的 worktree 都放在项目的 `.qwen` 目录下：
+默认情况下，每个由 Qwen 管理的 worktree 都放在 `<repoRoot>/.qwen/worktrees/<slug>/` 下。你可以通过 `worktree.root`（参见[设置](#设置)）将其重新定位到另一个仓库相对目录：
 
 ```
-<repoRoot>/.qwen/worktrees/<slug>/         # 工作目录
+<repoRoot>/<worktree.root>/<slug>/         # 工作目录（默认：.qwen/worktrees）
                           ↳ branch worktree-<slug>   # 基于你当前分支创建
 ```
 
@@ -90,7 +90,7 @@ Worktrees 通过四种独立的路径激活：
 - **Hooks** — worktree 的 `core.hooksPath` 自动指向主仓库的 `.husky/`（首选）或 `.git/hooks/`，以便 worktree 内的提交仍然触发现有的 pre-commit / commit-msg hooks。
 - **可选符号链接** — `worktree.symlinkDirectories` 中列出的目录（参见[设置](#设置)）会从主仓库符号链接到新的 worktree，以便重用 `node_modules` 等较大的目录而无需重新安装。
 
-通用 worktree 路径**不可配置**——必须位于 `<repoRoot>/.qwen/worktrees/` 下，以便 CLI 在重启和清理过期项时能找到它。（不相关的 `agents.arena.worktreeBaseDir` 设置仅控制 [Agent Arena](./arena.md) 的 worktrees，这些 worktree 使用 `~/.qwen/arena/` 下单独的路径树。）
+`worktree.root` 路径必须相对于仓库根目录（绝对路径、`..` 遍历、`.git`、直接的 `.qwen` 以及自定义根符号链接前缀会被拒绝）。不相关的 `agents.arena.worktreeBaseDir` 设置仅控制 [Agent Arena](./arena.md) 的 worktrees，这些 worktree 使用 `~/.qwen/arena/` 下单独的路径树。
 
 ## 页脚和状态行
 
@@ -217,12 +217,14 @@ git 因包含特殊字符而引用的路径不会被解析，被视为有工作�
 
 ## 设置
 
-两个设置影响通用 worktree 体验：
+四个设置影响通用和 Web Shell 的 worktree 体验：
 
-| 键                               | 类型       | 默认值     | 效果                                                                                                                                                                                                                                                                     |
-| --------------------------------- | ---------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui.hideBuiltinWorktreeIndicator` | boolean    | `false`     | 隐藏内置的 `⎇ worktree-… (…)` 页脚行。`worktree` 字段仍然会传递给自定义状态行脚本。仅在你的状态行已经渲染了 worktree 时设置为 `true`——否则会失去所有 UI 提示。                                       |
-| `worktree.symlinkDirectories`     | `string[]` | `undefined` | 主仓库下要在每个通用 worktree 创建时符号链接到其中的目录。路径相对于仓库根目录；绝对路径和任何包含 `..` 的条目会被拒绝。不存在的源和已存在的目标会被静默跳过（不覆盖）。 |
+| 键                               | 类型       | 默认值            | 效果                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | ---------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.hideBuiltinWorktreeIndicator` | boolean    | `false`           | 隐藏内置的 `⎇ worktree-… (…)` 页脚行。`worktree` 字段仍然会传递给自定义状态行脚本。仅在你的状态行已经渲染了 worktree 时设置为 `true`——否则会失去所有 UI 提示。                                                           |
+| `worktree.defaultForNewSessions`  | boolean    | `true`            | 仅 Web Shell：在 trusted Git 工作区中的新会话默认在编辑器中使用 Worktree 模式（worktree 在发送第一条消息时创建）。设置为 `false` 以默认使用当前分支。显式模式选择和守护进程 API 不受影响。                        |
+| `worktree.root`                   | string     | `.qwen/worktrees` | 仓库相对目录，通用 CLI worktrees 和 Web Shell 会话 worktrees 在此创建。拒绝绝对路径、`..` 遍历、`.git`、直接的 `.qwen` 以及自定义根符号链接前缀。                                                                             |
+| `worktree.symlinkDirectories`     | `string[]` | `undefined`       | 主仓库下要在每个通用 worktree 创建时符号链接到其中的目录。路径相对于仓库根目录；绝对路径、`..`、`.git`、`.qwen` 以及与 `worktree.root` 重叠的任何路径会被拒绝。不存在的源和已存在的目标会被静默跳过。 |
 
 示例：
 
@@ -230,12 +232,13 @@ git 因包含特殊字符而引用的路径不会被解析，被视为有工作�
 // ~/.qwen/settings.json 或 <repo>/.qwen/settings.json
 {
   "worktree": {
+    "root": ".worktrees",
     "symlinkDirectories": ["node_modules", ".turbo", "dist"],
   },
 }
 ```
 
-适用于所有 worktree 创建路径：`--worktree` 标志、`enter_worktree` 工具和 `agent isolation: "worktree"`。
+适用于所有 worktree 创建路径：`--worktree` 标志、`enter_worktree` 工具、`agent isolation: "worktree"` 以及 Web Shell / 守护进程会话 worktrees。
 
 与通用 worktrees 无关但值得注意的设置：
 
@@ -258,7 +261,7 @@ git 因包含特殊字符而引用的路径不会被解析，被视为有工作�
 在以下情况下拒绝执行：
 
 - CLI 不在 git 仓库中。
-- 当前工作目录已经在 `.qwen/worktrees/` 内（不允许嵌套 worktrees）。
+- 当前工作目录已经在链接的 git worktree 内或已配置的 `worktree.root` 中（不允许嵌套 worktrees）。
 
 ### `exit_worktree`
 

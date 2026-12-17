@@ -109,7 +109,7 @@ export const CONDITIONAL_SERVE_FEATURES: ReadonlyMap<
 
 기반: `health`, `daemon_status`, `capabilities`.
 
-세션: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_btw`, **`session_btw_stream`** (조건부), **`session_shell_command`** (조건부), `session_language`, **`user_language_sync`** (조건부), `session_rewind`, `session_hooks`, `session_branch`.
+세션: `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume`, `session_list`, `session_info`, `session_prompt`, `session_mid_turn_message_mutation`, `session_mid_turn_send_now`, `session_cancel`, `session_events`, `session_events_multiplex`, `session_set_model`, `session_close`, `session_metadata`, `session_archive`, `session_archive_idle_guard`, `session_delete_idle_guard`, `session_storage_conflict_repair`, `session_export`, `session_transcript`, `session_context`, `session_context_usage`, `session_supported_commands`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `session_approval_mode_control`, `session_recap`, `session_mod_rows`, `session_btw`, **`session_btw_stream`** (조건부), **`session_shell_command`** (조건부), `session_language`, **`user_language_sync`** (조건부), `session_rewind`, `session_hooks`, `session_branch`.
 
 스트리밍: `slow_client_warning`, `typed_event_schema`.
 
@@ -120,6 +120,8 @@ Identity 및 heartbeat: `client_identity`, `client_heartbeat`.
 워크스페이스 읽기 전용 스냅샷: `workspace_mcp`, `workspace_skills`, `workspace_providers`, `workspace_acp_status`, `workspace_env`, `workspace_preflight`, `workspace_hooks`, `workspace_extensions`.
 
 확장 프로그램 관리: `extension_management_v2`는 글로벌 `/extensions/*` 카탈로그/변경/운영 계약과 워크스페이스 활성화 프로젝션을 추가합니다. 이것은 게시된 `workspace_extensions` 호환 표면 및 `workspace_qualified_rest_core`와 별개입니다.
+
+`local_extension_atomic_update_v1`은 예상 설치 버전이 포함된 신뢰된 로컬 ZIP에 대해 `POST /extensions/:extensionId/update-local`을 추가합니다. `extension_local_path_install`과 독립적으로 발견합니다.
 
 로컬 Extension 설치: `extension_local_path_install`은 양쪽 Extension 설치 라우트의 기존 `source` 필드에서 데몬 호스트의 절대 경로를 허용합니다. 기본 워크스페이스 호환 라우트도 이를 지원하므로 `extension_management_v2`와 별개이며, 클라이언트는 이전 데몬에게 로컬 경로를 전송하면 안 됩니다.
 

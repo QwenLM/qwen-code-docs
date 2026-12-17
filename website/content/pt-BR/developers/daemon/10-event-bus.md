@@ -22,7 +22,7 @@ O `EventBus` é atualmente privado ao pacote `acp-bridge` e consumido pela facto
 | Constante                              | Valor       | Finalidade                                                                                       |
 | -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `EVENT_SCHEMA_VERSION`                 | `1`         | Aplicado em cada `BridgeEvent.v`; incrementado em mudanças quebradoras de frame.                 |
-| `DEFAULT_RING_SIZE`                    | `8000`      | Anel de replay por sessão. Substituição pelo operador via `--event-ring-size`.                   |
+| `DEFAULT_RING_SIZE`                    | `8000`      | Limite de contagem do anel de replay por sessão. Também limitado por `--event-ring-max-bytes`.   |
 | `DEFAULT_MAX_QUEUED`                   | `256`       | Limite de backlog de frames ativos por assinante.                                                |
 | `DEFAULT_MAX_QUEUED_BYTES`             | `2 MiB`     | Limite de backlog de bytes serializados ativos por assinante.                                    |
 | `DEFAULT_MAX_SUBSCRIBERS`              | `64`        | Limite de assinantes por sessão.                                                                 |
@@ -65,7 +65,7 @@ A fila por assinante. Dois comportamentos fundamentais:
 - **`liveCount` e `liveBytes` são mantidos como campos**, não derivados da posição `forcedInBuf`. A heurística baseada em posição anterior quebrava quando `slow_client_warning` começou a fazer force-push no meio do stream (avisos vão para o FINAL da fila, não para o início como os replays). Tags `forced` por entrada são independentes de posição; entradas ativas também armazenam sua estimativa de bytes serializados para que o esvaziamento da fila decremente `liveBytes`.
 - **Bytes serializados são estimados de forma lazy.** `push()` computa `Buffer.byteLength(JSON.stringify(event), 'utf8')` apenas quando o evento for armazenado em buffer. Se um assinante já estiver aguardando `next()`, o evento é entregue diretamente e nenhuma estimativa de bytes é computada. Se a serialização falhar, o daemon emite um diagnóstico de melhor esforço no stderr e esse evento pula a contabilidade de bytes, preservando o contrato de nunca lançar exceções do `publish()`; ele ainda conta para o limite de frames ativos.
 
-`push(value, getBytes)` retorna um resultado aceito / rejeitado em vez de bloquear ou lançar exceção. Estouro de frame rejeita com `queue_overflow`; estouro de bytes rejeita com `queue_bytes_overflow`. Um único evento de tamanho excessivo é permitido quando a fila ativa está vazia, mas um segundo evento ativo atrás dele evicta o assinante. `forcePush(value)` ignora ambos os limites. `close({drain?: boolean})` esvazia itens pendentes por padrão; o caminho de abort passa `drain: false` para descartá-los imediatamente.
+`push(value, getBytes, fallback?)` retorna um resultado aceito / rejeitado em vez de bloquear ou lançar exceção. Estouro de frame rejeita com `queue_overflow`. Uma fila ativa vazia admite um evento de tamanho excessivo inalterado. Para uma fila não vazia que excederia seu limite de bytes, o fallback opcional pode fornecer uma cópia menor: frames `tool_call` / `tool_call_update` do MCP App descartam todo o `rawOutput.html` para `''` enquanto retêm um `fallbackText` não vazio obrigatório. Se essa cópia couber, o assinante permanece conectado; caso contrário, o estouro de bytes rejeita com `queue_bytes_overflow`. Um fallback de texto ausente ou vazio não se qualifica para degradação. A entrega direta e o anel de replay mantêm o frame original; a janela de replay de compactação tem sua própria política de orçamento independente. A cópia admitida mantém o id publicado, então um assinante em fila pode receber um payload diferente daquele que o anel mantém naquele id. Retomar após esse id não o reentrega; um cliente que necessite do documento deve re-paginar explicitamente a transcrição persistida (sujeita ao seu orçamento de página). `forcePush(value)` ignora ambos os limites. `close({drain?: boolean})` esvazia itens pendentes por padrão; o caminho de abort passa `drain: false` para descartá-los imediatamente.
 
 ## Fluxo de Trabalho
 
@@ -167,6 +167,7 @@ Quando o backlog ativo de um assinante atinge um limite e o próximo `push()` é
 3. `queue.forcePush(evictionFrame)` para que o iterador do consumidor veja um frame terminal.
 4. `queue.close()` para que a iteração desenrole após o frame terminal.
 5. Chama `sub.dispose()` — remove de `subs` e desanexa o listener do `AbortSignal`; sem essa limpeza, os closures de consumidores travados permanecem ativos até a coleta de lixo do `AbortSignal`.
+
 ### Fluxo de abort
 
 `AbortSignal.abort()` → `onAbort()`:
@@ -192,7 +193,8 @@ Sinais já abortados no momento da assinatura chamam `onAbort()` de forma síncr
 
 ## Configuração
 
-- `--event-ring-size <n>` — profundidade do ring por sessão; com limite suave em `MAX_EVENT_RING_SIZE = 1_000_000`.
+- `--event-ring-size <n>` — limite de contagem do ring por sessão, padrão 8000; com limite suave em `MAX_EVENT_RING_SIZE = 1_000_000`.
+- `--event-ring-max-bytes <n>` — orçamento de bytes do ring serializado por sessão, incluindo o snapshot completo de comando mais recente. Padrão `8388608` (8 MiB); inteiros seguros positivos até `268435456` (256 MiB), sem sentinela ilimitada. A retenção para no limite que vincular primeiro, exceto que pelo menos o evento mais recente do ring sobrevive a um evento ou snapshot de tamanho excessivo. Aumente ambos os limites quando ambos restringirem a janela de reconexão necessária.
 - Parâmetro de query `?maxQueued=N` do assinante em `GET /session/:id/events`, intervalo `[16, 2048]`. Clientes do SDK fazem pre-flight de `caps.features.slow_client_warning` antes de ativar.
 - A opção de construtor `EventBus(..., { maxQueuedBytes })` existe apenas para testes / chamadores embarcados. O padrão é 2 MiB e valores inválidos lançam `TypeError`. Deliberadamente, não há um parâmetro de query `?maxQueuedBytes`.
 - `BridgeOptions.eventRingSize` (sobrescreve o padrão do daemon para uso embarcado).
@@ -239,9 +241,9 @@ O `EventBus` do daemon reproduz todos os eventos do ring buffer cujo `id > Last-
 | Cenário                                     | Comportamento                                                                                                                                                        |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Last-Event-ID` ausente                       | Stream apenas ao vivo; sem replay. Retrocompatível com clientes pré-resume.                                                                                       |
-| `Last-Event-ID: 0`                           | Replay de todo o ring buffer desde o início (limitado por `--event-ring-size`, padrão 8000).                                                                    |
+| `Last-Event-ID: 0`                           | Replay de todo o ring buffer desde o início (até `--event-ring-size`, padrão 8000, sujeito a `--event-ring-max-bytes`, padrão 8 MiB, e à exceção de evento único mais recente/snapshot). |
 | `Last-Event-ID: N` onde `ring[0].id <= N+1` | Replay contíguo dos eventos `id > N`, depois ao vivo.                                                                                                                |
-| `Last-Event-ID: N` onde `ring[0].id > N+1`  | Lacuna detectada — `state_resync_required` (`reason: 'ring_evicted'`) emitido antes do replay do sufixo sobrevivente. O SDK deve chamar `loadSession` para recuperar o estado completo. |
+| `Last-Event-ID: N` onde `ring[0].id > N+1`  | Lacuna detectada — `state_resync_required` (`reason: 'ring_evicted'`) emitido antes do replay do sufixo sobrevivente. O SDK deve chamar `loadSession` para recuperar uma janela de snapshot de replay limitada; o `compactedReplay` retornado pode começar com `history_truncated` se entradas de replay em memória mais antigas foram descartadas. |
 | `Last-Event-ID: N` onde `N >= nextId`       | Reset de epoch (reinício do daemon) — `state_resync_required` (`reason: 'epoch_reset'`) emitido, seguido do replay completo do ring.                                                |
 
 ### Regras de Validação

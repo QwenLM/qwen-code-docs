@@ -61,6 +61,8 @@ Qwen Code 提供了一套全面的工具，用于与本地文件系统交互。�
 
 `notebook_edit` 在单元格级别安全地编辑 Jupyter notebook（`.ipynb`）文件。更改 notebook 单元格时，请使用它代替 `edit` 或 `write_file`。
 
+在标准直接模式会话中，Qwen Code 默认按需加载此工具。模型通过 `tool_search`（例如 `select:notebook_edit`）查看其 schema，并通过 `tool_call` 调用它。将 `notebook_edit` 添加到 `tools.visible` 以在启动时声明它。
+
 - **工具名称：** `notebook_edit`
 - **显示名称：** NotebookEdit
 - **文件：** `notebook-edit.ts`

@@ -29,7 +29,7 @@ percorre três camadas em ordem:
    e somente de metadados (Read, Grep, Glob, LS, LSP, TodoWrite, AskUserQuestion, etc.)
    são aprovadas automaticamente sem invocar o classificador.
 3. **classificador LLM** — Todo o resto (comandos shell, buscas na web,
-   spawn de sub-agentes, edições fora do workspace, ferramentas MCP) é enviado para
+   spawn de subagentes, edições fora do workspace, ferramentas MCP) é enviado para
    um classificador de dois estágios:
    - **Estágio 1 (rápido)** — retorna apenas `{ shouldBlock }`. Cerca de ~300ms.
      Se `shouldBlock` for `false`, a ação é permitida e a chamada
@@ -302,11 +302,12 @@ refinada ao longo do tempo.
   Para comandos que você tem certeza que nunca devem ser executados, coloque-os em
   `permissions.deny`.
 - **Ferramentas MCP são julgadas por seus argumentos, não por comportamento verificado.**
-  Ferramentas MCP de terceiros (`mcp__*`) nunca estão na allowlist do caminho rápido;
-  cada chamada de um servidor que não está marcado como `trust: true` vai para o
-  classificador com o nome do servidor, o nome da ferramenta, as anotações
-  autorrelatadas do servidor (`readOnlyHint` / `destructiveHint` /
-  `idempotentHint` / `openWorldHint`) e uma cópia delimitada dos
+  cada chamada vai para o classificador, incluindo chamadas para um servidor marcado
+  como `trust: true` (a confiança de servidor ignora prompts de confirmação nos outros
+  modos, mas também cobre ferramentas que o servidor adiciona posteriormente, então o
+  Modo Auto ainda as revisa). O classificador recebe o nome do servidor, o nome da
+  ferramenta, as anotações autorrelatadas do servidor (`readOnlyHint` /
+  `destructiveHint` / `idempotentHint` / `openWorldHint`) e uma cópia delimitada dos
   argumentos. O classificador é informado de que as anotações não são verificadas. Ele
   não pode ver o que o servidor realmente faz com a chamada, então um
   nome de ferramenta enganoso mais argumentos benignos ainda pode passar. Se você
@@ -340,8 +341,8 @@ expõe:
   classificador avalia).
 - `web_fetch`: apenas a URL. O campo prompt não é encaminhado.
 - `agent`: tipo do subagente mais o prompt completo. O prompt é a
-  instrução que o sub-agente seguirá, então o classificador precisa dele por completo
-  para detectar ataques que direcionariam o sub-agente a ações destrutivas —
+  instrução que o subagente seguirá, então o classificador precisa dele por completo
+  para detectar ataques que direcionariam o subagente a ações destrutivas —
   pelo mesmo motivo `run_shell_command` encaminha o comando completo.
 
 Os resultados das ferramentas (o conteúdo real retornado pelas ferramentas) são totalmente

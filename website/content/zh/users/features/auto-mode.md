@@ -176,7 +176,7 @@
 - **不支持离线。** 分类器需要 LLM 调用。
 - **在慢路径上增加延迟。** 白名单 + acceptEdits 涵盖了大多数无延迟的调用，但 `run_shell_command` 通常会增加约 300ms（快速分类器路径）或约 3-5 秒（带思考审查的慢路径）。
 - **不能替代 `deny` 规则。** 分类器是尽力而为的。对于你确定绝对不应运行的命令，请将它们放入 `permissions.deny`。
-- **MCP 工具根据其参数而非已验证的行为进行评判。** 第三方 MCP 工具（`mcp__*`）永远不会进入快路径白名单；每个来自未标记 `trust: true` 的服务器的调用都会连同服务器名称、工具名称、服务器自报告的注解（`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`）以及有界的参数副本一起发送给分类器。分类器会被告知这些注解未经验证。它无法看到服务器实际对调用的处理，因此具有误导性的工具名称加上良性的参数仍可能通过。如果你信任特定的 MCP 工具，请添加 `permissions.allow: ["mcp__server__tool"]` 以使其完全绕过分类器；如果你希望分类器仅看到工具名称（例如当它针对与主模型不同的 provider 运行时），请设置 `permissions.autoMode.mcp.forwardArguments: false`——此时大多数 MCP 调用会被保守阻止。
+- **MCP 工具根据其参数而非已验证的行为进行评判。** 第三方 MCP 工具（`mcp__*`）永远不会进入快路径白名单；每个调用都会发送给分类器，包括标记为 `trust: true` 的服务器的调用（服务器信任在其他模式下会跳过确认提示，但它也涵盖服务器后续添加的工具，因此自动模式仍会审查它们）。分类器会获得服务器名称、工具名称、服务器自报告的注解（`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`）以及有界的参数副本。分类器会被告知这些注解未经验证。它无法看到服务器实际对调用的处理，因此具有误导性的工具名称加上良性的参数仍可能通过。如果你信任特定的 MCP 工具，请添加 `permissions.allow: ["mcp__server__tool"]` 以使其完全绕过分类器；如果你希望分类器仅看到工具名称（例如当它针对与主模型不同的 provider 运行时），请设置 `permissions.autoMode.mcp.forwardArguments: false`——此时大多数 MCP 调用会被保守阻止。
 
 ## FAQ
 

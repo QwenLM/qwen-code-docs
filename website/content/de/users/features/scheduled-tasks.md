@@ -4,7 +4,7 @@
 
 Geplante Tasks ermöglichen es Qwen Code, einen Prompt automatisch in einem bestimmten Intervall erneut auszuführen. Nutze sie, um ein Deployment zu überwachen, einen PR zu betreuen, den Fortschritt eines lang laufenden Builds zu prüfen oder dich selbst an etwas später in der Sitzung zu erinnern.
 
-Tasks sind sitzungsgebunden: Sie existieren nur im aktuellen Qwen Code-Prozess und verschwinden beim Beenden. Es wird nichts auf die Festplatte geschrieben.
+Vom Terminal aus erstellte Tasks sind sitzungsgebunden: Sie existieren nur im aktuellen Qwen Code-Prozess und verschwinden beim Beenden. Es wird nichts auf die Festplatte geschrieben.
 
 Messaging-Channels verwenden einen separaten persistenten Scheduler, sodass Ergebnisse nach dem aktuellen Turn zurück an den ursprünglichen Chat gepusht werden können. Siehe [Scheduled Channel Loops](./channels/overview#scheduled-channel-loops) für die Channel-Befehle, das Persistenzverhalten und die Einschränkungen bei der Zustellung.
 
@@ -18,19 +18,19 @@ Bei mehreren Workspaces wähle beim Erstellen eines Tasks einen Workspace aus. E
 
 ## WebShell-Task-Ergebnisse an einen Channel zustellen
 
-Öffne in `qwen serve` die Seite **Scheduled Tasks** und erstelle oder bearbeite einen Task in seinem Workspace. Wähle ein persistentes Run-Ziel (eine dedizierte Session oder, wenn verfügbar, die aktuelle Session) und dann einen **Delivery Channel**.
+Öffne in `qwen serve` die Seite **Scheduled Tasks** und erstelle oder bearbeite einen Task in seinem Workspace. Wähle ein persistentes Run-Ziel (eine dedizierte Session oder, wenn verfügbar, die aktuelle Session). Verwende **Add delivery channel**, um bis zu 16 Channel-Instanzen im Workspace zu konfigurieren, mit jeweils einem Ziel pro Instanz. Daemons mit Single-Destination-Support zeigen stattdessen den **Delivery Channel**-Selector.
 
-Bei Channels mit einem konfigurierten Ziel, wie [DingTalk-Webhooks](./channels/dingtalk-webhook.md), verwendet die Auswahl des Channels dieses Ziel, ohne dass ein Typ oder eine ID angegeben werden muss. Wenn das gespeicherte Ziel eines bestehenden Tasks abweicht, bewahrt das Formular es auf und bietet **Use configured destination** an, um es explizit zu ersetzen.
+Die Auswahl eines Channels mit einem konfigurierten Ziel verwendet dieses automatisch. Um beispielsweise einen Bericht an zwei Feishu-Gruppen zu senden, konfiguriere den Webhook jeder Gruppe als benannten Channel und füge beide Namen zum Task hinzu. Die Webhook-URL gehört in die Channel-Einstellungen. Wenn das gespeicherte Ziel eines bestehenden Tasks abweicht, bietet das Formular **Use configured destination** zum Ersetzen an. [Feishu-Webhooks](./channels/feishu-webhook.md) · [DingTalk-Webhooks](./channels/dingtalk-webhook.md)
 
-Bei anderen Channels wähle einen User- oder Chat-Zieltyp und eine Ziel-ID. Kürzlich gesehene Kontakte sind optionale Vorschläge; prüfe Channel-Name, Typ und rohe ID, bevor du einen auswählst. Du kannst auch direkt eine ID eingeben. Wenn eine ID führende oder nachfolgende Leerzeichen enthält, warnt dich das Formular und bietet **Remove surrounding whitespace** an; es ändert die ID niemals automatisch. Der konfigurierte Channel muss das Senden an dieses Ziel unterstützen.
+Für andere Channels wähle einen kürzlichen Kontakt oder gib einen Zieltyp und eine ID ein. Prüfe Channel-Name, Typ und rohe ID, bevor du einen Kontakt auswählst. Wenn eine ID führende oder nachfolgende Leerzeichen enthält, zeigt das Formular den Originalwert an und bietet **Remove surrounding whitespace** an. Der konfigurierte Channel muss das Senden an dieses Ziel unterstützen.
 
-Delivery ist standardmäßig deaktiviert. Die Konfiguration eines Channels allein aktiviert keine Zustellung für einen Task. Wenn aktiviert, wird die abschließende Antwort eines erfolgreich abgeschlossenen geplanten Runs über den ausgewählten Channel gesendet; dies garantiert keinen Empfang und fügt keine dauerhaften Wiederholungen oder Fehlerbenachrichtigungen hinzu. Die Task-Karte zeigt eine Delivery-Zeile nur an, wenn ein gespeichertes Ziel vorhanden ist.
+Delivery ist standardmäßig deaktiviert. Ein erfolgreicher geplanter Run sendet dieselbe abschließende Antwort an jedes gespeicherte Ziel. Wenn die Zustellung an ein Ziel fehlschlägt, versucht Qwen Code weiterhin die anderen. Das Ergebnis des Tasks spiegelt den Agent-Run wider. Die Task-Karte listet die gespeicherten Ziele auf.
 
-Um die Zustellung zu entfernen, bearbeite den Task und wähle **Delivery off** unter **Delivery Channel**. Das Bearbeiten anderer Felder bewahrt das gespeicherte Ziel auf, einschließlich eines Ziels, das nicht mehr in den kürzlich gesehene Kontakten gefunden wird. Ladefehler oder fehlende Channels löschen es nicht. Das Ändern des Workspaces beim Erstellen eines Tasks setzt das Entwurfsziel zurück; ein bestehender Task verbleibt in seinem ursprünglichen Workspace.
+Um die Zustellung zu deaktivieren, entferne alle Ziele. Wähle im Single-Destination-Selector **Delivery off**. Das Bearbeiten anderer Felder bewahrt gespeicherte Ziele auf, einschließlich solcher, die nicht mehr in den kürzlich gesehenen Kontakten gefunden werden. Ladefehler oder fehlende Channels bewahren sie ebenfalls auf. Das Ändern des Workspaces beim Erstellen eines Tasks setzt die Entwurfsziele zurück. Ein bestehender Task gehört zu seinem ursprünglichen Workspace.
 
-Wenn die Delivery-Unterstützung nach dem Ändern eines Ziels nicht mehr verfügbar ist, wähle **Discard delivery changes**, um das ursprüngliche Ziel wiederherzustellen und die Bearbeitung der anderen Felder des Tasks fortzusetzen. Bei einem neuen Task entfernt dies das Entwurfsziel. Das Speichern lässt dann jede bestehende Delivery-Konfiguration unverändert.
+Wenn die Delivery-Unterstützung nach deinen Änderungen nicht mehr verfügbar ist, wähle **Discard delivery changes**, um die ursprünglichen Ziele wiederherzustellen und die Bearbeitung der anderen Felder des Tasks fortzusetzen. Bei einem neuen Task werden damit die Entwurfsziele gelöscht.
 
-Tasks, die für jeden Run eine neue Session erstellen (`per_run`), unterstützen keine Zustellung. Der Wechsel in diesen Modus hält dein Entwurfsziel sichtbar und fordert dich auf, die Zustellung explizit zu deaktivieren oder vor dem Speichern in einen persistenten Modus zurückzukehren. Delivery-Steuerungen erfordern die `channel_delivery`-Capability des Daemons; bestehende Ziele bleiben bei älteren Daemons sichtbar, können dort aber nicht geändert werden.
+Delivery erfordert eine persistente Session. Bevor du einen Task speicherst, der für jeden Run eine neue Session erstellt (`per_run`), deaktiviere die Zustellung. Auf einer Daemon-Version mit Single-Destination-Support laufen Tasks, die mit mehreren Zielen gespeichert wurden, weiterhin, wobei die Zustellung pausiert ist, bis du erneut upgrade. Upgrade, bevor du diese Ziele bearbeitest oder löschst. Delivery erfolgt nach bestem Aufwand und hat keine dauerhaften Wiederholungen oder Fehlerbenachrichtigungen.
 
 ## Einen wiederkehrenden Prompt mit /loop planen
 
@@ -106,7 +106,7 @@ Qwen Code legt die Ausführungszeit mithilfe eines Cron-Ausdrucks auf eine besti
 
 ## Session nur bei Änderungen aufwecken
 
-Ein wiederkehrender Task kann ein **Gate** tragen: ein Shell-Befehl, der bei jeder Ausführung außerhalb des Modells läuft. Wenn er nichts ausgibt und mit 0 endet, wird die Ausführung übersprungen – kein Turn wird ausgeführt und nichts wird zur Konversation hinzugefügt. Wenn er eine Ausgabe erzeugt, wird der Prompt des Tasks mit dieser Ausgabe ausgeführt, die als vom Befehl erzeugte Daten markiert ist. Ein Befehl, der fehlschlägt, Binärdaten ausgibt oder länger als 60 Sekunden läuft, wird einmalig gemeldet und dann still gezählt, bis er wieder erfolgreich ist; `CronList` zeigt den Zählerstand.
+Ein wiederkehrender Task kann ein **Gate** tragen: ein Shell-Befehl, der bei jeder Ausführung außerhalb des Modells läuft. Wenn er nichts ausgibt und mit 0 endet, wird die Ausführung übersprungen – kein Turn wird ausgeführt und nichts wird zur Konversation hinzugefügt. Wenn er eine Ausgabe erzeugt, wird der Prompt des Tasks mit dieser Ausgabe ausgeführt, die als vom Befehl erzeugte Daten markiert ist. Ein Befehl, der fehlschlägt, Binärdaten ausgibt oder länger als 60 Sekunden läuft, wird einmalig gemeldet und dann still gezählt, bis er wieder erfolgreich ist oder blockiert wird; `CronList` zeigt den Zählerstand.
 
 Verwende ein Gate für Watcher, die normalerweise still sind, mit einem Befehl, der seinen eigenen Cursor verwaltet und nur das ausgibt, was sich geändert hat:
 

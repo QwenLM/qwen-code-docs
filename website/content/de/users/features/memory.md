@@ -1,9 +1,10 @@
 # Memory
 
-Jede Qwen Code-Sitzung beginnt mit einem leeren Kontextfenster. Zwei Mechanismen übertragen Wissen über Sitzungen hinweg, damit du dich nicht jedes Mal neu erklären musst:
+Jede Qwen Code-Sitzung beginnt mit einem leeren Kontextfenster. Drei Mechanismen übertragen Wissen über Sitzungen hinweg, damit du dich nicht jedes Mal neu erklären musst:
 
 - **QWEN.md** — Anweisungen, die _du_ einmal schreibst und die Qwen in jeder Sitzung liest
 - **Auto-memory** — Notizen, die Qwen selbst basierend auf dem schreibt, was es von dir lernt
+- **Externer Memory (`context_search`)** — ein optionales MCP-Tool, das Qwen bei Bedarf aufruft, um Mem0 oder einen lokalen Session-Index zu durchsuchen
 
 ---
 
@@ -77,6 +78,8 @@ Auto-memory läuft im Hintergrund. Nach jedem deiner Gespräche speichert Qwen l
 
 Das unterscheidet sich von QWEN.md: Du schreibst es nicht, Qwen tut es.
 
+Wenn ein Turn endet, der eine Nachricht beantwortet, die über einen [Channel](./channels/overview) weitergeleitet wurde — GitHub, Telegram, DingTalk und die anderen — führt Qwen keine Extraktion durch und plant keine [periodische Bereinigung](#periodische-bereinigung): Der Absender ist oft nicht du, und eine Extraktion nach jeder weitergeleiteten Nachricht würde jeder einzelnen Modellaufrufe hinzufügen. In einer Session, die auch deine eigenen Prompts verarbeitet, wie etwa einer an einen Pull Request gebundenen, liest die Extraktion nach deinem nächsten Prompt weiterhin die aktuelle Konversation, sodass weitergeleitete Nachrichten, die sich noch darin befinden, weiterhin gelernt werden können. Memory-Abruf bleibt unberührt: Eine Antwort auf eine Channel-Nachricht kann auf bereits Gespeichertes zurückgreifen. Ein Channel-Chat bewahrt stattdessen langlebigen Kontext im [Channel-Memory](./channels/overview#channel-memory).
+
 ### Was Qwen speichert
 
 Qwen sucht nach vier Arten von Dingen, die es wert sind, erinnert zu werden:
@@ -92,9 +95,21 @@ Qwen speichert nicht alles – nur Dinge, die beim nächsten Mal tatsächlich n�
 
 ### Wo es gespeichert wird
 
-Auto-memory-Dateien befinden sich unter `~/.qwen/projects/<project>/memory/`. Alle Branches desselben Checkouts teilen sich denselben Memory-Ordner, sodass das, was Qwen in einem Branch lernt, auch in anderen verfügbar ist. Jeder verlinkte Git-Worktree erhält seinen eigenen Memory-Ordner, entsprechend der Worktree-isolierten Trennung von Chats und anderem Sitzungszustand – Repository-weite Konventionen, die du in jedem Worktree haben möchtest, gehören in den [Team memory](#team-memory-mit-collaborators-geteilt).
+Project-Auto-memory befindet sich standardmäßig unter `~/.qwen/projects/<encoded-workspace-path>/memory/`. Qwen verwendet das Verzeichnis, in dem die Session gestartet wird, oder den registrierten Workspace in `qwen serve`. Ein von diesem Workspace aus erstellter Task-Worktree verwendet denselben privaten Project-Memory. Wenn du eine neue Session direkt in einem verlinkten Worktree öffnest, wählt dessen eigener Checkout-Pfad den Memory-Ordner aus.
 
-Alles Gespeicherte ist reines Markdown – du kannst jede Datei jederzeit öffnen, bearbeiten oder löschen.
+Topic-Dateien sind einfaches Markdown. Bearbeite die Topics, um den Project-Memory zu aktualisieren und Qwen den Projektindex generieren zu lassen.
+
+`MEMORY.md` ist ein kompakter Index mit Links zu Topic-Dateien. Qwen begrenzt den generierten Projektindex und seinen geladenen Inhalt auf 200 Zeilen und 25.000 UTF-16-Codeeinheiten. Ein Modell mit einem Kontextfenster unter 128K lädt bis zu 100 Zeilen und 12.500 Codeeinheiten. Zeilenenden werden vor der Budgetierung normalisiert. Unter Größendruck erhalten vollständige normale Einträge von bis zu 150 Codeeinheiten Platz vor längeren Einträgen. Die beibehaltenen Einträge behalten ihre ursprüngliche Reihenfolge und jeder Markdown-Link bleibt intakt.
+
+Wenn der Neubau Einträge weglässt, meldet die gespeicherte Warnung die weggelassene Anzahl und bis zu drei Namen für jedes Limit, einschließlich des Topic-Datei-Scan-Limits, wo zutreffend. Die Zählungen bleiben getrennt, weil ein gruppierter Team-Eintrag mehrere Dateien repräsentieren kann. Die verlinkten Topic-Dateien bleiben für den Abruf bei Bedarf verfügbar. Merge redundante Topics, entferne veraltete oder kürze Frontmatter-Namen und -Beschreibungen, um mehr gespeicherte Topics in den Index zu bekommen.
+
+Die Warnung für einen teilweise geladenen Index unterscheidet die Zeilen- und Zeichenbudgets. Das Kürzen von Beschreibungen kann beim Gesamtzeichenbudget helfen, selbst wenn kein Eintrag die normale Zeilenlänge überschreitet. Für Einträge, die dem generierten Format entsprechen, berücksichtigt dieser Rat Namen und Links, einschließlich gruppierter Links; prune oder merge Einträge, wenn diese Links allein das Budget verbrauchen. Handbearbeitete Formate oder gruppierte Suffixe, die stattdessen Beschreibungstext sein könnten, erhalten mögliche Abhilfen ohne Versprechen, dass das Kürzen passt. Wenn das Eintragszähler-Limit überschritten wird, müssen Einträge dennoch gepruned oder gemerged werden: Das Kürzen einer Beschreibung reduziert nicht die Anzahl der Einträge. Wenn beide Budgets überschritten werden, kann das Reduzieren des Index auf 200 Einträge immer noch kürzere Beschreibungen oder weniger Einträge erfordern, um das Zeichenbudget einzuhalten; die Warnung meldet die tatsächliche Kandidatenanzahl. Das Kürzen auf 150 Einheiten pro Eintrag reicht nicht immer aus, um das 25.000-Einheiten-Gesamt einzuhalten.
+
+Das Projektbudget schließt seine nachgestellten Hinweise ein. User- und Team-Indexe können eine begrenzte Writer-Meldung zusätzlich zu ihrem Eintragsbudget anzeigen. Das Regenerieren eines gesättigten Index kann durch kürzere Beschreibungen freigegebenen Platz auffüllen. Bearbeite das `description`-Frontmatter der Topic-Dateien und überprüfe den regenerierten Index. Eine leere Beschreibung kann auf den Memory-Typ zurückfallen. Kürze Anzeigemetadaten oder merge Topics, um vollständige Links zu bewahren.
+
+#### Memory aus einem älteren Worktree übernehmen
+
+Führe `/memory migrate-worktree <alter Pfad>` in einer interaktiven Session aus, um nützliche Topics aus einer einzelnen älteren Library zu überprüfen. Verwende den ehemaligen Checkout-Pfad oder sein Memory-Verzeichnis unter der aktiven Memory-Basis. Qwen zeigt Quelle, Ziel, vorgeschlagene Änderungen und Konflikte an, bevor es um Bestätigung bittet. Die Genehmigung wendet die Änderungen auf den Project-Memory des aktuellen Workspace an. Die ursprüngliche Library bleibt verfügbar. Beide Libraries müssen in das Kontextfenster des Modells und das 512-KiB-Migrationsinputlimit passen. Das Modell kann bis zu 8.192 Output-Tokens pro Vorschlag zurückgeben.
 
 #### Pinned memory
 
@@ -102,7 +117,8 @@ Platziere handgepflegte Dokumente, die die automatische Memory-Pflege bewahren s
 
 Nur das `pinned/`-Verzeichnis auf oberster Ebene direkt innerhalb eines verwalteten Memory-Roots wird geschützt; verschachtelte Verzeichnisse wie `memory/project/pinned/` sind gewöhnlicher beschreibbarer Memory. Die automatische Extraktion und Dream-Worker gleichen den reservierten Verzeichnisnamen case-insensitiv ab.
 
-Die automatische Extraktion wird angewiesen, angepinnte Datensätze und ihre gültigen Indexeinträge unverändert zu lassen, während Dream angewiesen wird, `pinned/` während der Konsolidierung zu überspringen. Sowohl die automatische Extraktion als auch geforkte Dream-Worker, einschließlich der Hintergrundbereinigung, erzwingen die pinned-Datei-Grenze bei ihren Schreib- und Bearbeitungstools, einschließlich Pfaden, die durch einen Symlink nach `pinned/` führen; ihre bestehende Read-only-Shell-Richtlinie blockiert die Befehlszeilenlöschung. Du kontrollierst diese Dateien weiterhin direkt und kannst sie mit einer expliziten `/forget`-Anfrage entfernen.
+Die automatische Extraktion wird angewiesen, angepinnte Datensätze und ihre gültigen Indexeinträge unverändert zu lassen, während Dream angewiesen wird, `pinned/` während der Konsolidierung zu überspringen. Sowohl die automatische Extraktion als auch geforkte Dream-Worker, einschließlich der Hintergrundbereinigung, erzwingen die pinned-Datei-Grenze bei ihren Schreib- und Bearbeitungstools, einschließlich Pfaden, die durch einen Symlink nach `pinned/` führen.
+Die Befehlszeilenlöschung ist ebenfalls unterbunden: Nur der Projekt-Dream-Worker hält eine Shell, und seine Richtlinie ist read-only, während die automatische Extraktion und der User-Memory-Dream-Worker überhaupt keine Shell halten. Du kontrollierst diese Dateien weiterhin direkt und kannst sie mit einer expliziten `/forget`-Anfrage entfernen.
 
 > **Hinweis:** Der sichtbare `/dream`-Slash-Befehl läuft auf dem Haupt-Agenten. Er erhält dieselbe Überspring-Anweisung, erhält aber noch nicht das deterministische pro-Turn-Tool-Gate des geforkten Workers.
 
@@ -126,6 +142,24 @@ Du kannst sie auch in `~/.qwen/settings.json` (gilt für alle Projekte) oder `.q
   }
 }
 ```
+
+### Structured Recall (opt-in)
+
+Standardmäßig liest Qwen Memory als flachen `MEMORY.md`-Index. Das strukturierte Protokoll ersetzt diesen durch einen hierarchischen Memory-Baum, injiziert nur den für deine aktuelle Anfrage relevanten Subtree und gibt Qwen ein `search_memory`-Tool, um bei Bedarf vollständige Einträge abzurufen — was weniger Token kostet, sobald eine Memory-Sammlung über eine Handvoll Dateien hinauswächst.
+
+Es ist standardmäßig ausgeschaltet. Schalte es in `settings.json` ein (Neustart erforderlich):
+
+```json
+{
+  "memory": {
+    "enableStructuredRecall": true
+  }
+}
+```
+
+oder für einen einzelnen Run mit `QWEN_CODE_MEMORY_STRUCTURED_RECALL=1`.
+
+Das Einschalten startet eine Hintergrund-Metadatenmigration: Jede Memory-Datei erhält das Frontmatter (Kategorie, Keywords, Verwendungsszenarien), das der Recall benötigt. Es läuft in kleinen Batches von höchstens 10 Dateien pro Turn und schreibt nur Frontmatter neu, niemals den Inhalt einer Notiz. Während die Einstellung ausgeschaltet ist, wird die Migration niemals geplant, sodass nichts neu geschrieben wird und keine Hintergrund-Modellaufrufe erfolgen.
 
 ### Team memory (mit Collaborators geteilt)
 
@@ -185,13 +219,21 @@ Zwei Dinge, die du vor der Aktivierung wissen solltest:
 
 ### `/memory`
 
-Öffnet das Memory-Panel. Von hier aus kannst du:
+Öffnet das Memory-Panel. In der Web Shell bleiben Dateien read-only, wenn ihr vollständiger Text nicht verfügbar ist, einschließlich Dateien, die das Inhaltslimit überschreiten, Dateien, die sich während des Lesens ändern, und Dateien mit Byte-Order-Mark oder ungültigem UTF-8. Wenn sich eine Datei während des Lesens geändert hat, wähle ihren Memory-Tab erneut, um es erneut zu versuchen.
+
+Von hier aus kannst du:
 
 - Das Speichern von Auto-memory ein- oder ausschalten
 - Die periodische Bereinigung (dream) ein- oder ausschalten
 - Deine persönliche QWEN.md öffnen (`~/.qwen/QWEN.md`)
 - Die Projekt-QWEN.md öffnen
 - Den Auto-memory-Ordner durchsuchen
+
+In der Web Shell verwende **Refresh** im Memory-Panel, um die Dateiliste und den Inhalt der ausgewählten Datei neu zu laden. Wenn ein temporärer Lesefehler die Datei read-only gemacht hat, behebe das Problem und klicke auf **Refresh**, um es zu wiederholen, ohne das Panel zu schließen. Die Bearbeitung wird erst nach einem vollständigen Lesen wiederhergestellt; gekürzter Inhalt bleibt read-only. Ein Refresh wird bestätigt, nachdem die ausgewählte Datei vollständig geladen wurde oder als nicht vorhanden bestätigt wurde. Wenn der Dateilisten-Refresh fehlschlägt, zeigt das Panel einen Fehler an. Wenn sich der Memory während der Aktualisierung der Dateiliste ändert, fordert dich das Panel mit einer Statusmeldung auf, erneut zu refreshen; es wird nichts auf die Festplatte geschrieben. Dein ungespeicherter Entwurf bleibt beim Fehlschlagen des Refreshs oder beim Verdrängen vor dem Neuladen der ausgewählten Datei erhalten. Ein Refresh, der die ausgewählte Datei neu lädt, ersetzt den Entwurf. Um `/memory refresh` vom Composer aus zu verwenden, schließe zuerst das Panel; der Befehl öffnet es erneut und das normale initiale Laden liest den Inhalt.
+
+### `/memory migrate-team`
+
+Migriert die **Team-Memory**-Ebene (`.qwen/team-memory/`) zum strukturierten Metadatenformat: Jede Datei erhält das Frontmatter (Name, Beschreibung, Kategorie, Keywords, Verwendungsszenarien), das der Memory-Recall benötigt. Persönlicher und Projekt-Memory werden automatisch im Hintergrund migriert, sobald [Structured Recall](#structured-recall-opt-in) aktiviert ist; Team-Memory wird über git geteilt, daher läuft das Neuschreiben nur auf ausdrückliche Anfrage und erscheint als überprüfbarer Commit. Führe es einmal pro Repository in einem vertrauenswürdigen Workspace mit aktivierter Team-Memory aus.
 
 ### `/init`
 
@@ -221,6 +263,65 @@ Führt die Memory-Bereinigung jetzt aus, anstatt auf den automatischen Zeitplan 
 ```
 /dream
 ```
+
+---
+
+## Externer Memory (`context_search`)
+
+Zusätzlich zu `QWEN.md` und Auto-memory kann Qwen Code externe Memory-Dienste und lokale Session-Indexe über das `context_search`-MCP-Tool abfragen. Im Gegensatz zu `QWEN.md` und Auto-memory wird `context_search` bei Bedarf vom Modell aufgerufen — es wird nichts bei jedem Turn automatisch abgerufen oder gesendet:
+
+- **Mem0 (integrierter Adapter):** Konfiguriere `memory.mem0` in `~/.qwen/settings.json`, um eine Verbindung zu Mem0 Platform V3, PolarDB oder selbstgehostetem Mem0 OSS herzustellen. Siehe [Mem0](./mem0.md) für Setup und optionale Schreibbestätigung.
+- **External Context MCP Profile v1 Server:** Jeder stdio- oder HTTP-MCP-Server, der den `context_search({ query })`-Vertrag implementiert, kann mit `qwen mcp add` oder `mcpServers` in `settings.json` registriert werden (setze `"includeTools": ["context_search"]`, sodass nur `context_search` für einen Profile v1 Server exponiert wird).
+
+Jeder Eintrag registriert seinen eigenen Server, und mehr als einer kann gleichzeitig aktiv sein — Qwen exponiert das `context_search` jedes Servers separat (zum Beispiel `mcp__external-context__context_search` und `mcp__deja-context__context_search`) und das Modell wählt zwischen ihnen, also aktiviere nur den Korpus, den du durchsuchen möchtest, oder benenne das Backend in deiner Anfrage.
+
+Welches Backend du auch verwendest, die Treffer, die `context_search` zurückgibt, werden zu Qwens Kontext hinzugefügt und an den für die Session konfigurierten Modell-Provider gesendet, und Aufrufe sind Genehmigungspflichtig, außer du erlaubst sie — ein lokaler Index hält die Suche lokal, nicht die Ergebnisse. Im Auto-Modus gehen die Abfrage und eine begrenzte Kopie der Argumente auch an das Klassifizierungsmodell.
+
+### deja-vu
+
+Ein lokaler CLI- und MCP-Server, der die Session-Transkripte von Coding-Agenten (Qwen Code, Claude Code, Codex, Cursor und andere) indiziert, die bereits auf die Festplatte geschrieben werden, unter Verwendung lokaler BM25-Suche, ohne Modellaufrufe oder API-Schlüssel zum Erstellen oder Abfragen des Index.
+
+- **Repository:** https://github.com/vshulcz/deja-vu
+- **Kosten:** Kostenlos und Open Source (MIT)
+- **Am besten für:** Durchsuchen vergangener Sessions über Qwen Code und andere lokale Coding-Agenten auf demselben Rechner
+
+#### Verfügbare Tools
+
+- `context_search` — Indizierte lokale Session-Transkripte durchsuchen (`deja mcp --context-search`)
+
+#### Setup
+
+1. Installiere die `deja`-Binärdatei (zum Beispiel `brew install deja-vu`, `npm install -g @vshulcz/deja-vu` oder von den [GitHub Releases](https://github.com/vshulcz/deja-vu/releases)) und baue den initialen Index (`deja index`).
+2. Registriere den Server mit einer der folgenden Methoden:
+
+**Methode 1: CLI-Befehl**
+
+```bash
+qwen mcp add deja-context deja mcp --context-search --timeout 8000 --include-tools context_search
+```
+
+**Methode 2: `settings.json`**
+
+```json
+{
+  "mcpServers": {
+    "deja-context": {
+      "command": "deja",
+      "args": ["mcp", "--context-search"],
+      "timeout": 8000,
+      "includeTools": ["context_search"]
+    }
+  }
+}
+```
+
+3. Führe `/mcp` aus, um zu bestätigen, dass `deja-context` verbunden ist. Eine normale interaktive
+   Session nimmt den neuen Eintrag ohne Neustart auf. Wenn der Server
+   fehlt, überprüfe die [MCP-Server-Genehmigung und Session-Einschränkungen](./mcp.md#server-approval-and-session-restrictions).
+
+Um den Server später zu entfernen, führe `qwen mcp remove deja-context` aus (oder lösche den
+`deja-context`-Eintrag aus `mcpServers` in `~/.qwen/settings.json`); eine laufende
+interaktive Session nimmt die Entfernung ohne Neustart auf.
 
 ---
 

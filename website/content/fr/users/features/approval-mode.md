@@ -108,21 +108,23 @@ Le mode Ask Permissions est la méthode standard pour travailler avec Qwen Code.
 
 ### Quand utiliser le mode Ask Permissions
 
-- **Nouveau sur un code** : Lorsque vous explorez un projet inconnu et souhaitez être particulièrement prudent
+- **Nouveau sur une codebase** : Lorsque vous explorez un projet inconnu et souhaitez être particulièrement prudent
 - **Systèmes critiques** : Lorsque vous travaillez sur du code de production, de l'infrastructure ou des données sensibles
 - **Apprentissage et enseignement** : Lorsque vous souhaitez comprendre chaque étape effectuée par Qwen Code
-- **Collaboration en équipe** : Lorsque plusieurs personnes travaillent sur le même code
+- **Collaboration en équipe** : Lorsque plusieurs personnes travaillent sur la même codebase
 - **Opérations complexes** : Lorsque les modifications impliquent plusieurs fichiers ou une logique complexe
 
 ### Comment utiliser le mode Ask Permissions
 
 **Activer le mode Ask Permissions pendant une session**
 
-Vous pouvez passer en mode Ask Permissions pendant une session en utilisant **Shift+Tab** (ou **Tab** sur Windows) pour parcourir les modes d'autorisation. Si vous êtes dans n'importe quel autre mode, appuyer sur **Shift+Tab** (ou **Tab** sur Windows) finira par revenir au mode Ask Permissions, indiqué par l'absence d'indicateur de mode en bas du terminal.
+Vous pouvez passer en mode Ask Permissions pendant une session en utilisant **Shift+Tab** (ou **Tab** sur Windows) pour parcourir les modes d'autorisation. Si vous êtes dans n'importe quel autre mode, appuyer sur **Shift+Tab** (ou **Tab** sur Windows) finira par revenir au mode Ask Permissions, indiqué par `⏸ Ask permissions` en bas du terminal.
 
 **Démarrer une nouvelle session en mode Ask Permissions**
 
-Le mode Ask Permissions est le mode initial lorsque vous démarrez Qwen Code. Si vous avez changé de mode et souhaitez revenir au mode Ask Permissions, utilisez :
+Les sessions standard dans les dossiers fiables utilisent le mode Auto par défaut. Le mode intégré par défaut est Ask Permissions dans les dossiers non fiables et lors de l'utilisation de `--bare` ou `--safe-mode`.
+
+Pour [définir le mode Ask Permissions comme mode par défaut](#configure-ask-permissions-mode-as-default), définissez `tools.approvalMode` sur `"default"` dans `~/.qwen/settings.json` pour votre compte utilisateur ou dans `.qwen/settings.json` pour le projet actuel. Pour le sélectionner pour un seul lancement, passez `--approval-mode default`. Pour changer la session actuelle, utilisez :
 
 ```
 /approval-mode default
@@ -130,10 +132,16 @@ Le mode Ask Permissions est le mode initial lorsque vous démarrez Qwen Code. Si
 
 **Exécuter des requêtes "headless" en mode Ask Permissions**
 
-Lors de l'exécution de commandes headless, le mode Ask Permissions est le comportement par défaut. Vous pouvez le spécifier explicitement avec :
+Les exécutions headless utilisent les mêmes valeurs par défaut de démarrage. Dans les exécutions headless standard avec entrée texte, Auto et Ask Permissions excluent par défaut les outils shell, monitor, `edit` et `write_file`.
+
+Une règle allow explicite dans `permissions.allow` ou `--allowed-tools` peut maintenir un outil disponible. Le mode d'approbation sélectionné et les règles de permission déterminent ensuite quels appels peuvent s'exécuter. Par exemple, une règle allow limitée à un chemin peut maintenir `edit` disponible, et le mode Auto peut toujours approuver les modifications ordinaires dans le workspace en dehors de cette règle.
+
+Avec `--input-format stream-json` et `--output-format stream-json` ensemble, l'hôte peut répondre aux demandes d'approbation via le protocole.
+
+Pour exécuter explicitement en mode Ask Permissions :
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### Exemple : Implémenter une fonctionnalité en toute sécurité
@@ -146,7 +154,7 @@ qwen --prompt "Analyze this code for potential bugs"
 I need to add user profile pictures to our application. The pictures should be stored in an S3 bucket and the URLs saved in the database.
 ```
 
-Qwen Code analysera votre code et proposera un plan. Il demandera ensuite une approbation avant de :
+Qwen Code analysera votre codebase et proposera un plan. Il demandera ensuite une approbation avant de :
 
 1. Créer de nouveaux fichiers (contrôleurs, modèles, migrations)
 2. Modifier des fichiers existants (ajout de nouvelles colonnes, mise à jour des API)
@@ -156,8 +164,9 @@ Vous pouvez examiner chaque modification proposée et l'approuver ou la rejeter 
 
 ### Configurer le mode Ask Permissions par défaut
 
-```bash
-// .qwen/settings.json
+Ajoutez ceci à `~/.qwen/settings.json` pour votre valeur par défaut utilisateur ou à `.qwen/settings.json` pour le projet actuel.
+
+```json
 {
   "tools": {
     "approvalMode": "default"
@@ -206,7 +215,7 @@ Consultez [auto-mode.md](./auto-mode.md) pour la référence complète (configur
 
 - **Longues sessions autonomes** : Lorsque le mode Ask Permissions interrompt trop souvent mais que YOLO est trop risqué.
 - **Projets de confiance** : Codebases internes où l'agent doit continuer à avancer, mais où vous souhaitez toujours un garde-fou sur les commandes shell destructrices et les appels réseau sortants.
-- **Exécutions headless / planifiées** : Lorsque Auto-Edit ne suffit pas (l'agent doit également exécuter des commandes shell) mais que vous voulez de la sécurité sur `rm -rf /`, `curl ... | sh`, l'exfiltration d'identifiants, etc.
+- **Exécutions headless / planifiées** : Pour les exécutions avec entrée texte qui nécessitent des commandes shell, maintenez explicitement l'outil shell disponible, par exemple avec une règle allow limitée à une commande. Le mode Auto applique ensuite ses règles d'approbation normales à chaque appel.
 
 ### Comment utiliser le mode Auto
 
@@ -363,7 +372,7 @@ Plan Mode → Ask Permissions Mode → Auto-Edit Mode → Auto Mode → YOLO Mod
 
 ### Recommandations d'utilisation des modes
 
-1. **Nouveau sur un code** : Commencez par le **mode Plan** pour une exploration sécurisée
-2. **Tâches de développement quotidiennes** : Utilisez **Auto-Accept Edits** (mode par défaut), efficace et sûr
+1. **Nouveau sur une codebase** : Commencez par le **mode Plan** pour une exploration sécurisée
+2. **Tâches de développement quotidiennes** : Utilisez **Auto-Accept Edits**, efficace et sûr
 3. **Scripts automatisés** : Utilisez le **mode YOLO** dans des environnements contrôlés pour une automatisation complète
 4. **Refactoring complexe** : Utilisez d'abord le **mode Plan** pour une planification détaillée, puis passez au mode approprié pour l'exécution

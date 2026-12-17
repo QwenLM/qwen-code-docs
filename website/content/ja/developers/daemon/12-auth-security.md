@@ -90,7 +90,7 @@ flowchart LR
 
 `mutationGate` はルートごとのミドルウェアファクトリです（`createMutationGate` が `mutate()` を返します）。ルートは登録時に `mutate()` または `mutate({strict: true})` を呼び出します。グローバルな `app.use()` ミドルウェアではありません。アクセスログと inbound trace-id キャプチャはオリジンウォールと同じオリジン資格情報チェックの前に登録されるため、それらの 403/401 ショートサーキットは他の拒否と同様にログに記録され、ログ行は呼び出し元の trace id に結合されます。これらはどちらも `bearerAuth` よりも前にあるため、401 拒否もログに記録されます。ループバック Host 許可リストは pre-auth health ルートより前に登録されるため、DNS リバインディング防御がそれをカバーします。pre-auth `/health` はオリジンウォールの下に配置されます（クロスオリジンのプローブは CORS ヘッダーを持ちます）。アクセスログは finish ロガーをアタッチする前にパスによって `GET /health` と `POST */heartbeat` を例外処理するため、正確なパスの `GET /health` と `POST */heartbeat` プローブはどのマウント位置でもログに記録されず、それらの例外パスでのウォール拒否も同様にログに記録されません（`HEAD /health` と `GET /health/` は他のリクエストと同様にログに記録されます）。通常の API レート制限は `bearerAuth` の後、`express.json()` の前で実行されるため、認証済みのリクエストのみがカウントされ、制限を超えた場合は大きなボディがパースされる前に拒否されます。チャネル Webhook の入力はベアラー認証の前に分岐し、独自の共有シークレットチェック、ミューテーションティアレートチェック、および 1 MiB パーサーを適用します。
 
-同一オリジン面は `server/self-origin.ts` 内の 2 つのミドルウェアで、別々にマウントされます。ループバックのみの `Origin` 削除はアクセスログより前にインストールされ（一致する `Origin` を削除するだけで、拒否することはありません）、`installRemoteSelfOriginMiddleware` は設定されたトークンを持つループバック以外のプライマリリスナー上で `allowOriginCors` の直前に実行されます。リモートの方は正規化された `Origin` を直接ソケットスキームと正規化された `Host` オーソリティに対して照合します（転送ヘッダーは参照されません）。一致する場合はベアラー認証してから `Origin` を削除するため、組み込み Web Shell の同一オリジン HTTP ミューテーションには `--allow-origin` が不要です。その pre-auth 述語（`web-shell-preauth.ts`）は、ブラウザのモジュールスクリプトフェッチが `Authorization` なしで `Origin` を持つため、シェルのエントリーポイント（`/`、`//`、`/assets*`、`/manifest.webmanifest`、`/sw.js`、`/mcp-app-sandbox`、正確な `/session/:id`、`/plugins`、`/channels`、`/live`、`/scheduled-tasks`、`/goals`、および `/settings` ドキュメントナビゲーション）を資格情報チェックから例外化します。WebSocket アップグレードと TLS フロントプロキシの `https` オリジンはカバーされません。アップグレードゲートは独自の CSWSH ポリシー（ループバックオリジン、`--allow-origin` エントリ、または Local Control リスナー独自のオリジン）を保持し、プロキシの `https` オリジンはプレーンソケットのスキームと一致することはありません。
+同一オリジン面は `server/self-origin.ts` 内の 2 つのミドルウェアで、別々にマウントされます。ループバックのみの `Origin` 削除はアクセスログより前にインストールされ（一致する `Origin` を削除するだけで、拒否することはありません）、`installRemoteSelfOriginMiddleware` は設定されたトークンを持つループバック以外のプライマリリスナー上で `allowOriginCors` の直前に実行されます。リモートの方は正規化された `Origin` を直接ソケットスキームと正規化された `Host` オーソリティに対して照合します（転送ヘッダーは参照されません）。一致する場合はベアラー認証してから `Origin` を削除するため、組み込み Web Shell の同一オリジン HTTP ミューテーションには `--allow-origin` が不要です。その pre-auth 述語（`web-shell-preauth.ts`）は、ブラウザのモジュールスクリプトフェッチが `Authorization` なしで `Origin` を持つため、シェルのエントリーポイント（`/`、`//`、`/assets*`、`/manifest.webmanifest`、`/sw.js`、`/mcp-app-sandbox`、正確な `/session/:id`、`/plugins`、`/channels`、`/channel-events`、`/live`、`/scheduled-tasks`、`/pr-watches`、`/goals`、`/artifacts`、および `/settings` ドキュメントナビゲーション）を資格情報チェックから例外化します。WebSocket アップグレードと TLS フロントプロキシの `https` オリジンはカバーされません。アップグレードゲートは独自の CSWSH ポリシー（ループバックオリジン、`--allow-origin` エントリ、または Local Control リスナー独自のオリジン）を保持し、プロキシの `https` オリジンはプレーンソケットのスキームと一致することはありません。
 
 ### `bearerAuth`
 
@@ -103,7 +103,7 @@ flowchart LR
 
 ループバックのみ。ポートをキーとする `Set<string>` を維持します。許可されるホスト:
 
-- `localhost:<port>`、`127.0.0.1:<port>`、`[::1]:<port>`、`host.docker.internal:<port>`。
+- `localhost:<port>`、`127.0.0.1:<port>`、`[::1]:<port>`、`host.docker.internal:<port>`、および同じポートを持つ正確なバインドされたループバックアドレス。最後の形式は、サポートされる IPv4 ループバック範囲全体（`127.0.0.0/8`）をカバーし、無関係なホストを許可しません。
 - さらに、ポート 80 または 443 にバインドされている場合に**限り**、対応するポートなしの形式も許可されます（RFC 7230 §5.4 のデフォルトポート省略による）。
 
 ホスト比較は**大文字小文字を区別しません** — Express はヘッダー名を正規化しますが、値は正規化しないため、ホストを大文字にする Docker プロキシ（`Localhost:4170`、`HOST.docker.internal`）は、完全一致比較では 403 になります。
@@ -165,7 +165,7 @@ ID ヘッダーが保持されます。ACP ルートテーブルには意図的�
 
 ### `/health` の例外
 
-ループバックバインドの場合、`/health` はベアラーミドルウェアの**前に**登録されるため、Pod 内の liveness probe がトークンを運ぶ必要はありません。ループバック以外のバインドでは、`/health` も他のルートと同様にベアラーで保護されます。`--require-auth` はこの例外を無効にします。ループバックでも `/health` に `Authorization: Bearer <token>` が必要になります。
+ループバックバインドの場合、`/health` はベアラーミドルウェアの**前に**登録されるため、Pod 内の liveness probe がトークンを運ぶ必要はありません。ループバック以外のバインドでは、`/health` も他のルートと同様にベアラーで保護されます。`--require-auth` はこの例外を無効にします。ループバックでも `/health` に `Authorization: Bearer <token>` が必要になります。チャネル Webhook の入力は、すべてのモードでベアラー認証の外部に残り、独自の `x-qwen-webhook-secret` を必要とします。
 
 ### v1 クライアント ID（`X-Qwen-Client-Id`）は自己申告
 
@@ -288,14 +288,14 @@ sequenceDiagram
 | フラグ         | `--token`                                                                               | ベアラートークン（環境変数を上書き）。                                 |
 | CLI フラグ     | `--open-with-auth`                                                                      | デーモンブート前にループバック Web Shell のベアラートを再利用または生成。 |
 | フラグ         | `--require-auth`                                                                        | ベアラーをループバックと `/health` に拡張。トークンがないと起動しない。 |
-| フラグ         | `--hostname`                                                                            | ループバック以外のバインドには `--token`（または環境変数）が必要。      |
-| フラグ         | `--allow-origin <pattern>`                                                              | CORS 許可リストモードに切り替え。`'*'` にはトークンが必要。            |
+| フラグ         | `--hostname`                                                                            | ループバック以外のバインドには常にベアラーが付随します — `--token`、`QWEN_SERVER_TOKEN`、または生成された一時的なトークン。明示的に空のソースは拒否されます。 |
+| フラグ         | `--allow-origin <pattern>`                                                              | CORS 許可リストモードに切り替え。ワイルドカードおよびループバック以外の HTTP(S) オリジンにはトークンが必要です。                                                     |
 | 機能タグ       | `require_auth`（条件付き）、`auth_device_flow`（常時）、`allow_origin`（条件付き）       | [`11-capabilities-versioning.md`](./11-capabilities-versioning.md) 参照。 |
 
 ## 注意事項と既知の制限
 
 - **`--require-auth` は機能プリフライトをシャドウする**。未認証のクライアントは `require_auth` タグを発見できません。発見面は 401 ボディそのものです。
-- **ミューテーションゲートのボディパーサー順序**: `mutationGate({strict: true})` の 401 レスポンスは、`express.json()` がボディをパースした**後に**発生します。飽和したループバックリスナーでの最悪のケース: `--max-connections × express.json({limit: '10mb'})` ≈ 2.5 GB の一時的なメモリ。ループバックのみの攻撃面であり、意図的に許容されています。
+- **ミューテーションゲートのボディパーサー順序**: `mutationGate({strict: true})` の 401 レスポンスは、`express.json()` がボディをパースした**後に**発生します。飽和したリスナーでの最悪のケース: `--max-connections × express.json({limit: '10mb'})` ≈ 2.5 GB の一時的なメモリ。ループバック以外の本番エントリーポイントはすでに通常の API パーサーの前にベアラー認証を必要とします。チャネル Webhook の入力は代わりに、独自の 1 MiB パーサーの前に共有シークレットをチェックします。直接の非 trusted 埋め込みはリスナーの露出を自分で管理します。
 - **同一オリジンの Origin 削除**は `server.ts` 内で `allowOriginCors` の**前**に行われます。将来の変更で削除位置が変わると、Web Shell が機能しなくなります。
 - **トークン比較は SHA-256 ダイジェストに対して行われます**。生のトークンではありません。可変長のトークン比較を固定長のダイジェスト比較にすることで、タイミング漏洩を低減します。
 - デーモンは現在、mTLS、リクエスト署名、ペアトークンの Proof-of-Possession を**サポートしていません**。`--rate-limit` はクライアント ID / IP キーによる HTTP レート制限を提供しますが、クライアント ID 認証ではありません。

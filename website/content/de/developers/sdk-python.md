@@ -141,7 +141,7 @@ with query_sync(
 | Option                     | Typ / Werte                                                 | Beschreibung                                                                                                     |
 | -------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `cwd`                      | `str`                                                       | Arbeitsverzeichnis für den CLI-Prozess.                                                                          |
-| `model`                    | `str`                                                       | Modellüberschreibung für diese SDK-Sitzung.                                                                      |
+| `model`                    | `str`                                                       | Modellüberschreibung für diese SDK-Session.                                                                      |
 | `path_to_qwen_executable`  | `str`                                                       | `qwen`, ein expliziter Binärpfad oder ein `.js` CLI-Bundle.                                                       |
 | `permission_mode`          | `default`, `plan`, `auto-edit`, `auto`, `yolo`             | Genehmigungsmodus für Tool-Ausführung. `auto` lässt einen LLM-Klassifikator Tool-Aufrufe genehmigen; `yolo` genehmigt alle Tools automatisch; verwende es nur in vertrauenswürdigen oder isolierten Umgebungen. |
 | `can_use_tool`             | async callback                                              | Benutzerdefinierter Berechtigungs-Callback für Tool-Anfragen.                                                     |
@@ -149,19 +149,19 @@ with query_sync(
 | `system_prompt`            | `str`                                                       | System-Prompt überschreiben.                                                                                      |
 | `append_system_prompt`     | `str`                                                       | Zusätzliche Anweisungen an den System-Prompt anhängen.                                                           |
 | `debug`                    | `bool`                                                      | Leite CLI stderr an stderr weiter, wenn kein `stderr`-Hook existiert.                                            |
-| `max_session_turns`        | `int`                                                       | Maximale Durchläufe, bevor die CLI die Sitzung beendet.                                                          |
+| `max_session_turns`        | `int`                                                       | Maximale Turns, bevor die CLI die Session beendet.                                                          |
 | `core_tools`               | `list[str]`                                                 | Nicht-leere Core-Tool-Allowlist. Weggelassene oder leere Listen sind unspezifiziert; `core_tools=[]` deaktiviert keine Tools. |
 | `exclude_tools`            | `list[str]`                                                 | Übereinstimmende Tools ausschließen.                                                                             |
 | `allowed_tools`            | `list[str]`                                                 | Übereinstimmende Tools ohne Callback-Genehmigung zulassen.                                                       |
 | `auth_type`                | `openai`, `anthropic`, `qwen-oauth`, `gemini`, `vertex-ai` | Authentifizierungsmodus, der an die CLI übergeben wird.                                                          |
 | `include_partial_messages` | `bool`                                                      | Teilweise Assistant-Stream-Ereignisse ausgeben.                                                                  |
-| `resume`                   | UUID-String                                                 | Eine bekannte Sitzungs-ID fortsetzen.                                                                            |
-| `continue_session`         | `bool`                                                      | Die letzte CLI-Sitzung fortsetzen.                                                                               |
-| `session_id`               | UUID-String                                                 | Eine Sitzung mit einer bekannten ID starten oder verknüpfen.                                                     |
+| `resume`                   | UUID-String                                                 | Eine bekannte Session-ID fortsetzen.                                                                            |
+| `continue_session`         | `bool`                                                      | Die letzte CLI-Session fortsetzen.                                                                               |
+| `session_id`               | UUID-String                                                 | Eine Session mit einer bekannten ID starten oder verknüpfen.                                                     |
 | `timeout`                  | mapping                                                     | Timeouts in Sekunden.                                                                                             |
-| `stderr`                   | callable                                                    | Empfängt CLI-stderr-Zeilen.                                                                                      |
+| `stderr`                   | synchronous callable                                        | Empfängt CLI-stderr-Zeilen.                                                                                      |
 
-Verwende nur eine der Optionen `resume`, `continue_session` oder `session_id` in einer Anfrage. Das SDK wirft einen `ValidationError`, wenn diese Sitzungsoptionen kombiniert werden.
+Verwende nur eine der Optionen `resume`, `continue_session` oder `session_id` in einer Anfrage. Das SDK wirft einen `ValidationError`, wenn diese Session-Optionen kombiniert werden.
 
 Nicht unterstützt in v1:
 
@@ -187,7 +187,7 @@ options = {
 }
 ```
 
-Timeout-Werte sind in Sekunden. `env` wird über die Umgebung des übergeordneten Prozesses gelegt, sodass du nur Variablen übergeben musst, die sich für diese SDK-Sitzung unterscheiden sollen. Setze Geheimnisse wie `OPENAI_API_KEY` in der übergeordneten Umgebung oder einem Secrets Manager, anstatt sie im Quellcode fest zu codieren.
+Timeout-Werte sind in Sekunden. `env` wird über die Umgebung des übergeordneten Prozesses gelegt, sodass du nur Variablen übergeben musst, die sich für diese SDK-Session unterscheiden sollen. Setze Geheimnisse wie `OPENAI_API_KEY` in der übergeordneten Umgebung oder einem Secrets Manager, anstatt sie im Quellcode fest zu codieren.
 
 ## Berechtigungsverwaltung
 
@@ -198,7 +198,7 @@ Wenn die CLI eine `can_use_tool`-Steuerungsanfrage ausgibt, leitet das SDK sie d
 - Timeout-Fallback: ablehnen
 - Callback-Ausnahmen: in Ablehnung mit Fehlermeldung umgewandelt
 - Callback-Kontext: `cancel_event`, `suggestions` und `blocked_path`
-- Callback-Vertrag: `can_use_tool` muss async mit 3 Positionsargumenten sein; `stderr` muss 1 Positions-String-Argument akzeptieren
+- Callback-Vertrag: `can_use_tool` muss ein asynchrones Callable sein: eine `async def`-Funktion oder eine Instanz mit einer asynchronen `__call__`-Methode, die `(tool_name, tool_input, context)` akzeptiert. Sie darf in `functools.partial` eingehüllt sein; die Validierung prüft die verbleibenden Argumente nach dem Binden. `stderr` muss ein synchrones Callable sein, das ein positionales String-Argument akzeptiert; Async-Generator-Funktionen und Async-Generator-Callable-Instanzen werden abgelehnt. Keiner der Callbacks darf zusätzliche Keyword-only-Argumente erfordern. Ein inspizierbarer dekorierter Callback wird gegen den Wrapper geprüft, den das SDK aufruft. Wenn ein `stderr`-Wrapper keine inspizierbare Signatur hat, prüft die Validierung stattdessen den ersten inspizierbaren eingehüllten Callback und behält dabei alle gebundenen Argumente eines partial. Wenn ein stderr-Callback ein Awaitable oder einen Async-Generator zurückgibt, schreibt das SDK die ursprüngliche Zeile nach Standard Error. Es erwartet oder iteriert das Ergebnis nicht und schließt native Coroutine-Objekte. Bereits geplante Tasks oder Futures bleiben im Besitz des Aufrufers: das SDK bricht sie nicht ab, und sie können unabhängig weiterlaufen. Gewöhnliche synchrone Rückgabewerte werden ignoriert.
 
 Beispiel:
 
@@ -268,9 +268,9 @@ asyncio.run(main())
 
 Wenn du kein `can_use_tool` übergibst, lehnt das SDK standardmäßig Berechtigungsanfragen ab.
 
-## Multi-Turn-Sitzungen
+## Multi-Turn-Sessions
 
-Für Multi-Turn-Sitzungen übergib ein asynchrones Iterable von `SDKUserMessage`-Objekten:
+Für Multi-Turn-Sessions übergib ein asynchrones Iterable von `SDKUserMessage`-Objekten:
 
 ```python
 import asyncio
@@ -325,7 +325,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Alle Nachrichten im asynchronen Iterable müssen im Voraus bekannt sein. Das SDK sendet sie sequenziell an die CLI, kann aber keine vorherige Antwort in den Generator zurückführen. Wenn du einen konversationellen Wechsel benötigst, verwalte jede Runde als separaten `query()`-Aufruf.
+Alle Nachrichten im asynchronen Iterable müssen im Voraus bekannt sein. Das SDK sendet sie sequenziell an die CLI, kann aber keine vorherige Antwort in den Generator zurückführen. Wenn du einen konversationellen Wechsel benötigst, verwalte jeden Turn als separaten `query()`-Aufruf.
 
 ## Laufzeitsteuerung
 
@@ -363,9 +363,9 @@ async def main():
 asyncio.run(main())
 ```
 
-Verwende `interrupt()`, um den aktuellen Vorgang abzubrechen, `close()`, um den zugrunde liegenden Prozess zu bereinigen, und `get_session_id()`, um eine Sitzungs-ID für später zu speichern.
+Verwende `interrupt()`, um den aktuellen Vorgang abzubrechen, `close()`, um den zugrunde liegenden Prozess zu bereinigen, und `get_session_id()`, um eine Session-ID für später zu speichern.
 
-## Sitzungsfortsetzung
+## Session-Fortsetzung
 
 ```python
 import asyncio
@@ -422,14 +422,14 @@ async def main():
 asyncio.run(main())
 ```
 
-`resume` ist nützlich, wenn deine Anwendung Sitzungs-IDs speichert. `continue_session` delegiert die Auswahl der letzten Sitzung an die CLI.
+`resume` ist nützlich, wenn deine Anwendung Session-IDs speichert. `continue_session` delegiert die Auswahl der letzten Session an die CLI.
 
 ## Fehlermodell
 
 - `ValidationError`: ungültige Optionen, ungültige UUIDs, nicht unterstützte Kombinationen
 - `ControlRequestTimeoutError`: Initialisierungs-, Unterbrechungs- oder andere Steuerungsanfrage ist abgelaufen
 - `ProcessExitError`: CLI wurde mit einem Nicht-Null-Exit-Code beendet
-- `AbortError`: Steuerungsanfrage oder Sitzung wurde abgebrochen
+- `AbortError`: Steuerungsanfrage oder Session wurde abgebrochen
 
 ```python
 from qwen_code_sdk import (
@@ -462,7 +462,7 @@ Wenn das SDK die CLI nicht starten kann:
 - Übergib `path_to_qwen_executable`, wenn deine Shell `nvm`, `pyenv` oder andere nicht standardmäßige PATH-Einstellungen verwendet
 - Verwende `debug=True` oder `stderr=print`, um während der Fehlersuche CLI-stderr sichtbar zu machen
 
-Wenn Sitzungssteuerungsaufrufe ein Timeout auslösen:
+Wenn Session-Steuerungsaufrufe ein Timeout auslösen:
 
 - Überprüfe, ob die Zielversion von `qwen` `--input-format stream-json` unterstützt
 - Erhöhe `timeout.control_request`
