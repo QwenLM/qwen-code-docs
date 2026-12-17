@@ -41,6 +41,10 @@ Plan Mode는 Qwen Code에게 **읽기 전용** 작업으로 코드베이스를 �
 - **코드 탐색**: 변경 전에 코드베이스를 철저히 조사하고 싶을 때
 - **반복적 개발**: Qwen Code와 방향성에 대해 반복적으로 논의하고 싶을 때
 
+`default`, `auto-edit`, `auto`에서 Qwen Code는 잘못된 접근 방식이 상당한 재작업을 초래할 수 있는 경우 자체적으로 Plan Mode에 진입할 수 있습니다. 예를 들어, 마이그레이션에는 여러 가지 실행 가능한 전환 전략이 있을 수 있습니다. 구현 중에 그러한 선택지가 나타나면 Qwen Code가 일시 중지하고 나머지 작업을 계획할 수 있습니다. 단일 누락 세부 사항은 보통 질문을 요구합니다. `yolo`에서는 Plan Mode로 전환하려면 사용자의 명시적 요청이나 확인이 필요합니다.
+
+계획을 승인하면 기본적으로 이전 승인 모드가 복원됩니다. 계획 중에 다른 실행 권한을 선택하면 Qwen Code가 해당 선택을 사용합니다.
+
 ### Plan Mode 사용 방법
 
 **세션 중에 Plan Mode 켜기**
@@ -62,6 +66,8 @@ Normal Mode에서 **Shift+Tab**(또는 Windows에서 **Tab**)을 누르면 먼�
 ```
 
 `/plan exit`으로 Plan Mode를 종료하면 이전 승인 모드가 자동으로 복원됩니다(예: Plan Mode 진입 전에 Auto-Edit에 있었다면 Auto-Edit로 돌아갑니다).
+
+Shell 및 Monitor 명령어는 Plan이 활성화된 동안 선택된 실행 승인 정책을 유지합니다. 상태 변경으로 분류되는 명령어는 여전히 차단됩니다. 읽기 전용 상태가 알려지지 않은 명령어의 경우, YOLO는 추가 확인을 건너뛰고 Auto는 일반적인 분류기와 수동 폴백을 사용합니다. Default와 Auto-Edit는 여전히 일회성 확인을 요구합니다. 명시적 거부 규칙과 사용자 결정이 필요한 요청은 계속 적용됩니다. 최종 계획 승인은 자동으로 수락되지 않습니다.
 
 **Plan Mode에서 새 세션 시작**
 
@@ -119,7 +125,7 @@ Ask Permissions Mode는 Qwen Code를 사용하는 표준적인 방법입니다. 
 
 **세션 중에 Ask Permissions Mode 켜기**
 
-세션 중에 **Shift+Tab**(또는 Windows에서 **Tab**)을 사용하여 권한 모드를 순환하며 Ask Permissions Mode로 전환할 수 있습니다. 다른 모드에 있는 경우 **Shift+Tab**(또는 Windows에서 **Tab**)을 계속 누르면 결국 터미널 하단에 모드 표시가 없는 Ask Permissions Mode로 돌아옵니다.
+세션 중에 **Shift+Tab**(또는 Windows에서 **Tab**)을 사용하여 권한 모드를 순환하며 Ask Permissions Mode로 전환할 수 있습니다. 다른 모드에 있는 경우 **Shift+Tab**(또는 Windows에서 **Tab**)을 계속 누르면 결국 터미널 하단에 `⏸ Ask permissions`로 표시되는 Ask Permissions Mode로 돌아옵니다.
 
 **Ask Permissions Mode에서 새 세션 시작**
 
@@ -142,7 +148,7 @@ Ask Permissions Mode는 Qwen Code를 사용하는 표준적인 방법입니다. 
 Ask Permissions Mode에서 명시적으로 실행하려면:
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### 예시: 안전하게 기능 구현

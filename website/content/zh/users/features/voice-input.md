@@ -12,7 +12,7 @@ Qwen Code 可以将你的语音转录为提示文本。在 Web Shell 中，输�
   - `qwen3-asr-flash`（含可选的带日期快照）— 通过 OpenAI 兼容的 Chat Completions 端点（如 DashScope）进行批量转录。
   - `qwen3-asr-flash-realtime`、`fun-asr-*realtime` 系列和 `paraformer-realtime-*` 系列（例如 `fun-asr-realtime`、`paraformer-realtime-v2`）— 通过 DashScope 风格的 WebSocket 进行流式转录，WebSocket 地址由路由的 `baseUrl` 派生（`/api-ws/v1/realtime` 或 `/api-ws/v1/inference`）。端点必须提供这些 WebSocket 路径；通用 OpenAI 兼容 HTTP 网关无法提供。音频以 16 kHz 采样率捕获，因此仅支持 8 kHz 的模型（如 `fun-asr-flash-8k-realtime`）无法匹配捕获速率。
 - 已通过 `general.voice.enabled: true` 启用语音听写。
-- [安全上下文](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)：通过 `localhost` / `127.0.0.1` 或 HTTPS 打开 Web Shell。浏览器会阻止通过 LAN IP 的纯 HTTP 访问麦克风 — 参见 [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)。
+- [安全上下文](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)：通过 `localhost` / `127.0.0.1` 或 HTTPS 打开 Web Shell。浏览器会阻止通过 LAN IP 的纯 HTTP 访问麦克风 — 参见 [HTTPS / TLS](../qwen-serve-security.md#https--tls)。
 - 浏览器中已为该站点授予麦克风权限（以及操作系统隐私设置中已为该浏览器授予麦克风权限）。
 
 上述守护进程、安全上下文和浏览器权限要求适用于 Web Shell。交互式终端在本地运行听写功能，无需守护进程，但仍需要选择语音模型并启用 `general.voice.enabled`。
@@ -52,7 +52,7 @@ Qwen Code 可以将你的语音转录为提示文本。在 Web Shell 中，输�
 
 启用后，麦克风按钮会出现在输入框工具栏中。在多工作区守护进程中，每个受信任的工作区解析自己的语音模型和设置；不受信任的次级工作区不提供语音输入。
 
-## 听写提示 [#dictate-a-prompt]
+## 听写提示
 
 - **按住模式**（默认）：按住麦克风按钮，说话，然后松开以停止。
 - **点按模式**（`general.voice.mode: "tap"`）：点击一次开始录音，再次点击停止。
@@ -79,7 +79,7 @@ Qwen Code 可以将你的语音转录为提示文本。在 Web Shell 中，输�
 ## 故障排除
 
 - **没有麦克风按钮** — `general.voice.enabled` 未开启，或守护进程未广播语音功能（例如 ACP HTTP 表面已通过 `QWEN_SERVE_ACP_HTTP=0` 禁用）。
-- **"Microphone needs a secure context"** — 通过 `localhost`/`127.0.0.1` 打开 Web Shell，或配置 [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)。
+- **"Microphone needs a secure context"** — 通过 `localhost`/`127.0.0.1` 打开 Web Shell，或配置 [HTTPS / TLS](../qwen-serve-security.md#https--tls)。
 - **"Microphone blocked"** — 在站点（地址栏摄像头/锁图标）和操作系统隐私设置中的浏览器中允许使用麦克风。
 - **"No voice model is configured for this workspace"** — 使用 `/model --voice` 或设置选择器选择模型。
 - **"must use an https baseUrl" / "must not use a private-network baseUrl"** — 语音路由端点为明文 HTTP 或位于私有网络。使用 HTTPS 或回环地址，或将端点的完整精确 URL 添加到 `security.allowedInsecureVoiceBaseUrls`（仅限 user、system 或 system-defaults 作用域）。元数据地址、链路本地地址和过渡范围地址，以及解析为回环地址的主机名，即使被列出也仍然被阻止。

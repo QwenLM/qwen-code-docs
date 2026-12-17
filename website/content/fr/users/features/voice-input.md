@@ -32,7 +32,7 @@ l'agent, voir [Qwen Live](./qwen-live.md).
 - Un [contexte sécurisé](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) :
   ouvrez le Web Shell via `localhost` / `127.0.0.1` ou en HTTPS. Les navigateurs
   bloquent l'accès au microphone en HTTP simple sur une IP LAN — voir
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls).
 - Permission du microphone pour le site dans votre navigateur (et pour le
   navigateur dans les paramètres de confidentialité de votre système
   d'exploitation).
@@ -165,13 +165,13 @@ transcriptions.
   démon n'annonce pas la fonctionnalité vocale (par exemple lorsque la surface
   HTTP ACP est désactivée avec `QWEN_SERVE_ACP_HTTP=0`).
 - **« Microphone needs a secure context »** — ouvrez le Web Shell via
-  `localhost`/`127.0.0.1` ou configurez [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  `localhost`/`127.0.0.1` ou configurez [TLS](../qwen-serve-security.md#https--tls).
 - **« Microphone blocked »** — autorisez le microphone pour le site (icône
   caméra/verrou dans la barre d'adresse) et pour le navigateur dans les
   paramètres de confidentialité de votre OS.
 - **« No voice model is configured for this workspace »** — sélectionnez un
   modèle avec `/model --voice` ou le sélecteur des Settings.
-- **« must use an https baseUrl" / "must not use a private-network baseUrl »** —
+- **« must use an https baseUrl » / « must not use a private-network baseUrl »** —
   l'endpoint de la route vocale est en HTTP en clair ou sur un réseau privé.
   Utilisez HTTPS ou une adresse de boucle locale, ou ajoutez l'URL exacte et
   complète de l'endpoint dans

@@ -40,6 +40,10 @@ Le mode Plan demande à Qwen Code de créer un plan en analysant le code avec de
 - **Exploration de code** : Lorsque vous souhaitez étudier le code en profondeur avant de modifier quoi que ce soit
 - **Développement interactif** : Lorsque vous souhaitez itérer sur la direction avec Qwen Code
 
+Dans les modes `default`, `auto-edit` et `auto`, Qwen Code peut entrer en mode Plan de lui-même lorsque choisir la mauvaise approche pourrait entraîner un travail substantiel. Par exemple, une migration peut avoir plusieurs stratégies de basculement viables. Qwen Code peut faire une pause pour planifier le travail restant si ce choix émerge pendant l'implémentation. Un seul détail manquant appelle généralement une question. En mode `yolo`, le passage en mode Plan nécessite votre demande ou confirmation explicite.
+
+L'approbation d'un plan restaure votre mode d'approbation précédent par défaut. Si vous choisissez une autre permission d'exécution pendant la planification, Qwen Code utilise votre sélection.
+
 ### Comment utiliser le mode Plan
 
 **Activer le mode Plan pendant une session**
@@ -61,6 +65,8 @@ Les requêtes de planification régulières ne changent pas de mode par elles-m�
 ```
 
 Lorsque vous quittez le mode Plan avec `/plan exit`, votre mode d'approbation précédent est automatiquement restauré (par exemple, si vous étiez en mode Auto-Edit avant d'entrer en mode Plan, vous retournerez en mode Auto-Edit).
+
+Les commandes Shell et Monitor conservent la politique d'approbation d'exécution sélectionnée tant que le mode Plan reste actif. Les commandes classifiées comme modifiant l'état sont toujours bloquées. Pour les commandes dont le statut en lecture seule est inconnu, YOLO ignore la confirmation supplémentaire et Auto utilise son classificateur normal et son fallback manuel. Les modes Default et Auto-Edit nécessitent toujours une confirmation unique. Les règles deny explicites et les requêtes nécessitant une décision utilisateur restent appliquées ; l'approbation finale du plan n'est pas automatiquement acceptée.
 
 **Démarrer une nouvelle session en mode Plan**
 

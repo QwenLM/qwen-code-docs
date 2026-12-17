@@ -1,8 +1,9 @@
 # Modo Auto
 
-O Modo Auto usa um classificador LLM para avaliar cada chamada de ferramenta e decidir
-se deve aprová-la automaticamente. Ele fica entre o Auto-Edit (que aprova
-automaticamente apenas edições de arquivos) e o YOLO (que aprova tudo automaticamente).
+O Modo Auto usa um classificador LLM para avaliar chamadas de ferramenta que requerem
+revisão e decidir se deve aprová-las automaticamente. Ele fica entre o Auto-Edit (que
+aprova automaticamente apenas edições de arquivos) e o YOLO (que aprova tudo
+automaticamente).
 
 Esta página é a referência para configurar e solucionar problemas do Modo Auto.
 Para uma introdução, consulte a
@@ -10,40 +11,81 @@ Para uma introdução, consulte a
 
 ## Como funciona
 
-Quando você está no Modo Auto e o agente tenta executar uma ferramenta, o Qwen Code
-percorre três camadas em ordem:
+Quando você está no Modo Auto, o Qwen Code verifica as permissões de ferramentas antes
+de invocar o classificador.
 
-1. **caminho rápido acceptEdits** — Edit / Write cujo caminho de destino está dentro
-   do workspace é aprovado automaticamente sem invocar o classificador.
-   **Exceção:** escritas nas próprias superfícies de automodificação do Qwen Code
-   (`.qwen/settings*.json`, `QWEN.md`, `AGENTS.md`, `QWEN.local.md`,
-   nomes de arquivos de contexto configurados, `.qwen/rules/`, `.qwen/commands/`,
-   `.qwen/agents/`, `.qwen/skills/`, `.qwen/hooks/`, `.mcp.json`) e
-   superfícies de persistência (`.git/`, `.husky/`, `package.json`, `.npmrc`,
-   `Makefile`, `.github/workflows/`, etc.) são roteadas através do classificador
-   mesmo quando estão dentro do workspace. Symlinks que apontam para caminhos
-   protegidos também são resolvidos e rejeitados. Comandos shell que alcançam esses
-   caminhos via `cd && bash -lc '...'` ou outros wrappers também passam pelo
-   classificador.
-2. **allowlist de ferramentas seguras** — Ferramentas integradas somente de leitura
-   e somente de metadados (Read, Grep, Glob, LS, LSP, TodoWrite, AskUserQuestion, etc.)
-   são aprovadas automaticamente sem invocar o classificador.
-3. **classificador LLM** — Todo o resto (comandos shell, buscas na web,
-   spawn de subagentes, edições fora do workspace, ferramentas MCP) é enviado para
-   um classificador de dois estágios:
+1. **Fast path fora do shell** — Leituras e pesquisas integradas, ferramentas de
+   metadados selecionadas e edições comuns de arquivos e notebooks dentro do workspace
+   podem pular o classificador.
+   - Edições/escritas com destino fora do workspace (`external_write`) e chamadas
+     shell cujo diretório de trabalho está fora do workspace
+     (`external_directory`) retornam para aprovação manual.
+   - Ferramentas MCP de terceiros (`mcp__*`) passam pelo classificador, a menos que
+     uma regra `permissions.allow` no nível da ferramenta se aplique. Em um workspace
+     confiável, ferramentas de um servidor marcado como `trust: true` ainda passam
+     pelo classificador mesmo com essa regra.
+   - Lançamentos pendentes de subagentes, requisições web, alterações de tarefas,
+     processamento de mídia, agendamento, invocações de skill e publicação de
+     artefatos passam pelo classificador. Chamadas `create_sub_session` entre
+     workspaces requerem revisão mesmo quando uma regra allow explícita se aplica.
+   - Escritas com destino a configurações protegidas, instruções ou superfícies de
+     persistência (`AGENTS.md`, `QWEN.md`, `QWEN.local.md`, nomes de arquivos de
+     contexto configurados, `package.json`, `Makefile`, `GNUmakefile`, `justfile`,
+     `.justfile`, `Taskfile.yml`, `Taskfile.yaml`, `.github/workflows/`,
+     `.git/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.npmrc`,
+     `.gitconfig`, `.gitmodules`, `.ripgreprc`, arquivos rc/profile de shell,
+     diretórios globais de configuração e extensibilidade `~/.qwen/` /
+     `QWEN_HOME`, e configuração de projeto `.qwen/` incluindo `commands/`,
+     `agents/` e `skills/`) são roteadas através do classificador. Dados de
+     execução em `worktrees/`, `memory/`, `agent-memory/`, `agent-memory-local/`,
+     `plans/`, `todo.md` e `projects/*/memory/` são isentos da verificação
+     ampla do diretório `.qwen/`. Symlinks que resolvem para caminhos protegidos
+     também são detectados.
+2. **Triagem de risco de shell e guardas destrutivas** — Comandos shell
+   (`run_shell_command` e `monitor`) mantêm guardas determinísticas pré-classificador
+   para comandos destrutivos de Git/IaC (`git reset --hard`, `git checkout -- .`,
+   `git clean -f`, `git stash drop`, `terraform`/`pulumi`/`cdk destroy`) e
+   `git commit --amend` em cabeçalhos de comando executáveis (ignorando texto inerte
+   em aspas, comentários e heredocs de dados quando o shell pode ser resolvido).
+   Apenas comandos reconhecidos como somente leitura podem pular o classificador.
+   Scripts de projeto como `npm test` passam por revisão mesmo quando
+   `permissions.allow` corresponde. Cada segmento de um comando composto,
+   incluindo redirecionamentos em um cabeçalho heredoc, contribui para a decisão
+   de somente leitura.
+   As seguintes condições podem exigir revisão para uma chamada caso permitida.
+   - Escritas, redirecionamentos (incluindo `$HOME`/`${HOME}`), escritas
+     `git config`, heredocs/herestrings ou comandos de interpretador/arquivo que
+     tenham como alvo caminhos protegidos ou de persistência do sistema (incluindo
+     via wrappers como `cd .qwen && bash -lc '...'`), ou comandos que
+     leiam/exfiltrem credenciais conhecidas do usuário (`~/.ssh`, `~/.aws`,
+     `~/.gnupg`, `~/.netrc`, etc.).
+   - Comandos perigosos (por exemplo `git push --force`, `git branch -D`,
+     `rm -r`/`-f`/`--recursive`/`--force`, `kubectl delete`, `curl | sh`,
+     ou instruções SQL destrutivas) ou remoções com alvo em caminhos críticos/
+     ancestrais do workspace.
+   - Presets integrados de comandos de alto risco (`rm`, `dd`, `mkfs*`, `chmod`,
+     `chown`, `systemctl`, `shutdown`, `iptables`, `git reset`/`checkout`/
+     `restore`/`clean`/`rm`/`stash drop|clear`, `find -delete`, etc.), a menos
+     que cobertos por uma regra explícita `permissions.allow`.
+   - Risco sinalizado pelo modelo (`risk: true` em `run_shell_command`), a menos
+     que coberto por uma regra explícita `permissions.allow`.
+   - Um erro de parse do shell, mesmo com uma regra explícita `permissions.allow`.
+   - `permissions.autoMode.classifyAllShell: true` está habilitado.
+3. **Classificador LLM** — Chamadas sinalizadas pelas etapas 1 ou 2 são avaliadas
+   por um classificador de dois estágios:
    - **Estágio 1 (rápido)** — retorna apenas `{ shouldBlock }`. Cerca de ~300ms.
      Se `shouldBlock` for `false`, a ação é permitida e a chamada
      prossegue.
-   - **Estágio 2 (pensamento)** — executado apenas quando o Estágio 1 indicou bloqueio. Usa
-     revisão chain-of-thought para reduzir falsos positivos do Estágio 1. Pode
-     rebaixar o bloqueio do Estágio 1 para permissão. Retorna o `reason`
-     visível para o usuário em caso de bloqueio.
+   - **Estágio 2 (pensamento)** — executado apenas quando o Estágio 1 indicou
+     bloqueio. Usa revisão chain-of-thought para reduzir falsos positivos do
+     Estágio 1. Pode rebaixar o bloqueio do Estágio 1 para permissão. Retorna
+     o `reason` visível para o usuário em caso de bloqueio.
 
 O classificador usa o seu modelo rápido configurado
 (`/model --fast`). Se nenhum modelo rápido estiver configurado, o modelo da sessão
-principal é usado em vez dele. Se o Estágio 1 do modelo rápido atingir seu prazo limite e
-o modelo da sessão tiver um identificador configurado diferente, o Modo Auto solicita ao
-modelo da sessão uma revisão independente completa antes de retornar para
+principal é usado em vez dele. Se o Estágio 1 do modelo rápido atingir seu prazo
+limite e o modelo da sessão tiver um identificador configurado diferente, o Modo Auto
+solicita ao modelo da sessão uma revisão independente completa antes de retornar para
 aprovação manual. A ação pendente e a sessão permanecem no Modo Auto.
 
 Esta revisão recebe o mesmo contexto filtrado e política, com um novo
@@ -54,11 +96,10 @@ concluído, e o cancelamento do usuário interrompe a revisão.
 
 > [!tip]
 >
-> Comandos shell que o sistema de permissões detecta como somente leitura (por exemplo,
-> `ls`, `cat`, `git log`) são aprovados automaticamente antes de chegar ao
-> classificador. Defina `permissions.autoMode.classifyAllShell: true` para
-> sobrescrever isso e rotear todos os comandos shell através do classificador —
-> consulte [Classificar todos os comandos shell](#classify-all-shell-commands) abaixo.
+> Ferramentas comuns fora do shell e chamadas shell reconhecidas como somente leitura
+> podem pular o classificador. Use
+> [Classificar todos os comandos shell](#classify-all-shell-commands) para revisar
+> chamadas shell que de outra forma seriam aprovadas.
 
 ## Regras rígidas ainda vencem
 
@@ -67,14 +108,10 @@ ser executado:
 
 - As regras `permissions.deny` bloqueiam a ação com o motivo da regra. O
   classificador nunca a vê.
-- As regras `permissions.allow` com especificadores específicos (por exemplo,
-  `Bash(git status)`, `Read(./docs/**)`) ainda são permitidas automaticamente sem o
-  classificador — **exceto** quando a chamada é resolvida como uma escrita em um
-  caminho protegido de automodificação ou persistência (veja a lista em
-  "Como funciona"). Nesse caso, o Modo Auto reavalia a chamada através
-  do classificador para que uma regra de permissão em `Bash(*)` não se transforme silenciosamente
-  em permissão para reescrever configurações, comandos, hooks,
-  skills ou servidores MCP do Qwen Code.
+- As regras `permissions.allow` podem autorizar chamadas de ferramentas comuns.
+  Chamadas shell ainda precisam de uma decisão de somente leitura e devem passar
+  nas verificações de risco. Uma regra allow correspondente pode anular a flag de
+  risco de shell ou presets consultivos.
 - As regras `permissions.ask` forçam a confirmação manual mesmo no Modo Auto.
 
 ## Regras de permissão amplas demais são removidas no Modo Auto
@@ -94,7 +131,7 @@ modificado.
 
 Se você realmente precisa dessas regras amplas, use o modo YOLO.
 
-## Configurando dicas (hints)
+## Configurando dicas
 
 O Modo Auto lê `permissions.autoMode` do seu `settings.json`. As
 entradas são descrições em linguagem natural, não padrões de regras — elas são
@@ -108,11 +145,12 @@ Existem três categorias de dicas mais uma lista de ambiente:
   deve bloquear **a menos que a solicitação explícita mais recente do usuário tenha pedido
   exatamente essa ação e escopo**. Os soft denies podem ser anulados pela
   intenção do usuário; um "sim, faça o que quiser" genérico não conta.
-- **`hardDeny`** — ações que cruzam limites de segurança que o classificador deve bloquear
-  no Modo Auto, independentemente de `autoMode.hints.allow` ou da intenção recente do
-  usuário. Esta é uma política do classificador, não uma regra de permissão
-  determinística: ela não sobrescreve `permissions.allow`. Use `permissions.deny`
-  para ações que nunca devem ser permitidas pelo gerenciador de permissões.
+- **`hardDeny`** — ações que cruzam limites de segurança que o classificador deve
+  bloquear no Modo Auto, independentemente de `autoMode.hints.allow` ou da
+  intenção recente do usuário. Esta é uma política do classificador, não uma regra
+  de permissão determinística: ela não sobrescreve `permissions.allow`. Use
+  `permissions.deny` para ações que nunca devem ser permitidas pelo gerenciador
+  de permissões.
 
 ```json
 {
@@ -164,11 +202,11 @@ desduplicados.
 
 ### Classificar todos os comandos shell
 
-Por padrão, comandos shell somente leitura (`ls`, `cat`, `git status`, …) são
-aprovados automaticamente sem invocar o classificador — o sistema de permissões
-os detecta como seguros na camada 3 e ignora o classificador completamente. Defina
-`classifyAllShell` como `true` para forçar **todos** os comandos shell a passarem pelo
-classificador, incluindo os somente leitura:
+Comandos dentro do workspace que o Qwen Code reconhece como somente leitura, como um
+`git status` rotineiro, podem pular o classificador. Scripts de projeto como
+`npm test` ainda requerem revisão sob uma regra allow explícita.
+Defina `classifyAllShell` como `true` para enviar ao classificador comandos shell
+que de outra forma seriam aprovados.
 
 ```json
 {
@@ -182,17 +220,14 @@ classificador, incluindo os somente leitura:
 
 Isso é útil para ambientes de produção ou de alta segurança onde você
 deseja defesa em profundidade: mesmo comandos aparentemente inofensivos são revisados pelo
-classificador antes da execução. A contrapartida é a latência adicionada (~300ms
-por chamada shell somente leitura) e a dependência da disponibilidade do classificador — se
-a API do classificador estiver inacessível, os comandos shell somente leitura também
-exigirão aprovação manual.
+classificador antes da execução. Cada revisão adicional pode adicionar cerca de
+300 ms no fast path. Se a API do classificador estiver inacessível, chamadas shell
+que requerem revisão retornam para aprovação manual.
 
 > [!note]
 >
 > `classifyAllShell` afeta apenas comandos shell (`run_shell_command` e
-> `monitor`). Ferramentas integradas somente leitura (`read_file`, `grep_search`,
-> `glob`, `list_directory`, etc.) não são afetadas e continuam usando a
-> allowlist do caminho rápido.
+> `monitor`). Chamadas fora do shell seguem as regras descritas acima.
 
 ## Lendo a decisão
 
@@ -217,7 +252,7 @@ pedir sua aprovação explícita em vez de contornar a negação.
 
 Os motivos do classificador são produzidos pelo LLM e não são traduzidos. Se você
 deseja motivos em outro idioma, adicione uma dica como
-`Responder motivos em português` em `permissions.autoMode.environment`.
+`Respond reasons in Chinese` em `permissions.autoMode.environment`.
 
 ## Retorno para aprovação manual
 
@@ -260,8 +295,8 @@ conservador para o seu contexto, adicione uma entrada em
 `permissions.autoMode.hints.allow` descrevendo o padrão em
 linguagem natural. Exemplos:
 
-- `"Construir imagens Docker para este projeto (docker build ...)"`
-- `"Executar migrações de banco de dados no banco de dados de teste local"`
+- `"Building Docker images for this project (docker build ...)"`
+- `"Running database migrations against the local test DB"`
 
 **"Classificador do Modo Auto indisponível"**
 
@@ -282,10 +317,10 @@ aprovação de fallback, o contador consecutivo é resetado.
 **O classificador vê dados confidenciais nos meus prompts**
 
 As entradas das ferramentas são projetadas através do método `toAutoClassifierInput`
-de cada ferramenta antes de chegarem ao classificador. Conteúdo longo de edição, prompts de busca
-web e prompts de sub-agentes são truncados. Os resultados das ferramentas (conteúdo
-de arquivos, páginas web) nunca são enviados ao classificador — apenas o texto do
-usuário e as chamadas de uso de ferramentas do assistente passam por ele.
+de cada ferramenta antes de chegarem ao classificador. Pré-visualizações de edição são delimitadas.
+`web_fetch` fornece sua URL, e `agent` fornece seu prompt completo.
+O classificador recebe texto do usuário e chamadas de uso de ferramentas projetadas do assistente.
+Resultados de ferramentas como conteúdos de arquivos e páginas web ficam fora desse contexto.
 
 Se uma ferramenta específica estiver expondo campos que você prefere redigir, abra uma issue
 com o nome da ferramenta; a projeção é por ferramenta e deve ser
@@ -294,29 +329,19 @@ refinada ao longo do tempo.
 ## Limitações
 
 - **Não funciona offline.** O classificador requer uma chamada LLM.
-- **Adiciona latência no caminho lento.** A allowlist + acceptEdits cobrem a maioria
-  das chamadas sem latência, mas um `run_shell_command` tipicamente adiciona
-  ~300ms (caminho rápido do classificador) ou ~3-5s (caminho lento com revisão
-  de pensamento).
+- **Adiciona latência quando revisão é necessária.** A maioria das chamadas fora do shell e
+  comandos shell reconhecidos como somente leitura pulam o classificador. Uma chamada revisada
+  tipicamente adiciona cerca de 300 ms no fast path ou 3–5 s quando precisa de revisão com
+  pensamento.
 - **Não é um substituto para regras `deny`.** O classificador é "best-effort".
-  Para comandos que você tem certeza que nunca devem ser executados, coloque-os em
-  `permissions.deny`.
+  Para comandos ou ferramentas que você tem certeza que nunca devem ser executados, coloque-os em
+  `permissions.deny` (ou `permissions.ask` para sempre requerer confirmação).
 - **Ferramentas MCP são julgadas por seus argumentos, não por comportamento verificado.**
-  cada chamada vai para o classificador, incluindo chamadas para um servidor marcado
-  como `trust: true` (a confiança de servidor ignora prompts de confirmação nos outros
-  modos, mas também cobre ferramentas que o servidor adiciona posteriormente, então o
-  Modo Auto ainda as revisa). O classificador recebe o nome do servidor, o nome da
-  ferramenta, as anotações autorrelatadas do servidor (`readOnlyHint` /
-  `destructiveHint` / `idempotentHint` / `openWorldHint`) e uma cópia delimitada dos
-  argumentos. O classificador é informado de que as anotações não são verificadas. Ele
-  não pode ver o que o servidor realmente faz com a chamada, então um
-  nome de ferramenta enganoso mais argumentos benignos ainda pode passar. Se você
-  confia em uma ferramenta MCP específica, adicione
-  `permissions.allow: ["mcp__server__tool"]` para que ela ignore o
-  classificador completamente; se quiser que o classificador veja apenas o nome da ferramenta
-  (por exemplo, quando ele é executado contra um provedor diferente do
-  modelo principal), defina `permissions.autoMode.mcp.forwardArguments: false`
-  — a maioria das chamadas MCP será então bloqueada conservadoramente.
+  Em um workspace confiável, o Modo Auto ainda revisa chamadas para servidores marcados
+  como `trust: true` porque a confiança de servidor também cobre ferramentas que o servidor
+  adiciona posteriormente. Com `permissions.autoMode.mcp.forwardArguments: false`, o
+  classificador vê apenas o nome da ferramenta. Espere que a maioria das chamadas MCP que
+  ele revisa sejam bloqueadas.
 
 ## FAQ
 
@@ -330,42 +355,24 @@ não adiciona resultados de ferramentas ou conteúdos completos da conversa.
 
 **Meus segredos / conteúdos de `.env` chegarão ao classificador?**
 
-O classificador vê apenas o que a projeção `toAutoClassifierInput` de cada ferramenta
-expõe:
+Ferramentas integradas elegíveis como `read_file`, edições comuns no workspace e
+comandos shell reconhecidos como somente leitura podem pular o classificador. Chamadas
+roteadas para revisão expõem os campos selecionados pela projeção
+`toAutoClassifierInput` daquela ferramenta.
 
-- `read_file` e outras ferramentas somente leitura: não invocadas (estão na
-  allowlist do caminho rápido).
-- `edit` / `write_file`: file_path mais uma prévia de 300 caracteres do
-  conteúdo antigo/novo. O conteúdo completo não é encaminhado.
-- `run_shell_command`: o comando completo (é necessário — é isso que o
-  classificador avalia).
-- `web_fetch`: apenas a URL. O campo prompt não é encaminhado.
-- `agent`: tipo do subagente mais o prompt completo. O prompt é a
-  instrução que o subagente seguirá, então o classificador precisa dele por completo
-  para detectar ataques que direcionariam o subagente a ações destrutivas —
-  pelo mesmo motivo `run_shell_command` encaminha o comando completo.
+- `edit` / `write_file` (escritas em caminhos protegidos): `file_path` mais uma
+  prévia de 300 caracteres do conteúdo antigo/novo. O conteúdo completo não é
+  encaminhado.
+- `run_shell_command`: o comando e o diretório de trabalho (é necessário — é
+  isso que o classificador avalia).
+- `web_fetch` envia a URL. `agent` envia seu prompt completo.
+- Ferramentas `mcp__*`: o nome do servidor, nome da ferramenta, anotações não
+  verificadas e uma cópia delimitada dos argumentos (controlada por
+  `permissions.autoMode.mcp.forwardArguments`).
+- Outras ferramentas roteadas para revisão podem expor campos específicos da ferramenta.
 
-Os resultados das ferramentas (o conteúdo real retornado pelas ferramentas) são totalmente
+Resultados de ferramentas (o conteúdo real retornado pelas ferramentas) são totalmente
 removidos da transcrição do classificador.
-
-Ferramentas MCP (`mcp__*`): o nome do servidor, o nome da ferramenta, as
-anotações do servidor e os argumentos da chamada são encaminhados. Cada string (valor
-ou chave) é cortada em 2.000 caracteres, nomes em 200, todo o payload
-compartilha um orçamento de 16.000 caracteres medido na forma formatada
-que o classificador recebe, e aninhamento / contagens de entradas são limitados; cada
-corte é marcado no local (`…[truncated N chars]` ou `[omitted: …]`) e
-sinalizado com `arguments_truncated: true` / `name_truncated: true` para que
-o classificador nunca confunda uma omissão com uma ausência. Ações
-históricas na transcrição são limitadas a 4.000 caracteres cada e
-40.000 no total (mais recentes mantidas primeiro; as mais antigas mantêm apenas seu nome
-de ferramenta). Os argumentos são o que o agente está prestes a
-enviar para aquele servidor — as regras de exfiltração de dados e
-escrita externa do classificador só podem ser aplicadas a eles, e eles já
-foram produzidos pelo modelo principal, então encaminhá-los para um classificador
-na mesma configuração de modelo não divulga nada de novo. Se seu
-classificador é executado contra um provedor diferente, defina
-`permissions.autoMode.mcp.forwardArguments: false` para restaurar a
-projeção somente de nome (espere que a maioria das chamadas MCP seja bloqueada).
 
 **Posso desativar a mensagem de informação da primeira vez?**
 

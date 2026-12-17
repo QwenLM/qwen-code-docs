@@ -21,7 +21,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## Обзор структуры
 
-Home-only хосты показывают брендинг, New session, рабочие пространства, архивные сессии и кнопку сворачивания в одной колонке. Настройка другого доступного первичного элемента или действия footer добавляет икончатую панель шириной 56px рядом с обычной вторичной колонкой 300px. Первичные элементы находятся в панели; действия footer и версия находятся в More. Пользовательские рендереры остаются в широкой колонке Home. Публичной опции макета нет.
+Home-only хосты показывают брендинг, New session, рабочие пространства, архивные сессии и кнопку сворачивания в одной колонке. Настройка другого доступного первичного элемента или действия footer добавляет икончатую панель шириной 56px рядом с обычной вторичной колонкой 300px. Первичные элементы находятся в панели и автоматически сворачиваются в More, когда вертикального пространства недостаточно; Settings находится непосредственно внизу панели над More и элементом сворачивания; остальные действия footer и версия находятся в More. Пользовательские рендереры остаются в широкой колонке Home. Публичной опции макета нет.
 
 **Критическое изменение:** ранее отсутствующий `sidebar` скрывал sidebar, а отсутствующие списки элементов навигации/footer показывали все встроенные элементы при включённом sidebar. Теперь хосты должны передавать `sidebar={false}`, чтобы сохранить прежнее скрытое поведение по умолчанию, или явно перечислить нужные элементы. Standalone Web Shell явно настраивает своё полное меню. `branding.hideWhenCompact` теперь по умолчанию `false`; установите `true`, чтобы сохранить скрытый бренд в компактном drawer.
 
@@ -71,8 +71,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Scheduled Tasks button
   | 'goals'; // 🎯 Goals button
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // close the custom panel and return to chat
+  compact: boolean; // whether the shell is currently in compact layout
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // stable unique host-defined id
+  label: string; // accessible name & rail tooltip / overflow label
+  icon: ReactNode; // 16-17px icon rendered in the rail and More menu
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // renders full-pane custom content in the main area
+  panelKey?: string; // optional shared mount key to preserve subtree/iframe state across custom entries
+  onClick?: () => void; // optional click handler
+  active?: boolean; // controlled active state for items without renderContent
+  disabled?: boolean; // disables the item in both rail and More menu
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // which built-in buttons to show (default: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // host-registered primary rail entries
   render?: () => ReactNode; // additional custom content after built-in buttons
 }
 ```
@@ -121,6 +138,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // which built-in items to show (default: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // custom items shown in More (rail) or footer (single-column)
+  onOpenSettings?: () => void; // optional click override for the Settings button
   render?: () => ReactNode; // custom content in the Home footer
 }
 ```
@@ -131,7 +150,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                        | Footer скрыт; мобильный drawer сохраняет только кнопку закрытия           |
 | `{ items: ['settings', 'theme', 'collapse'] }` | Показаны только указанные элементы; мобильный drawer всегда сохраняет кнопку закрытия |
 
-В макете с панелью действия footer и версия появляются в More; только кнопка collapse/expand остаётся внизу панели. Режим Home-only сохраняет существующее поведение компактного footer.
+В макете с панелью Settings продвигается непосредственно на нижнюю часть панели над More и элементом сворачивания/разворачивания (и поддерживает `footer.onOpenSettings`); остальные действия footer, версия и любые переполненные элементы первичной панели появляются в More. Режим Home-only сохраняет существующее поведение компактного footer.
 
 ```tsx
 sidebar={{
@@ -249,17 +268,17 @@ interface WebShellSidebarSessionActionsOptions {
 
 Управляет тем, какие кнопки действий отображаются в строках сессий:
 
-- **`items`**: Главный переключатель всех действий (и inline, и dropdown). Если элемента нет в `items`, он скрыт везде.
-- **`inlineItems`**: Управляет тем, какие элементы отображаются как **inline-кнопки** (при наведении) на стандартных строках сессий. По умолчанию `['pin']`. Можно использовать только элементы с работающими inline-обработчиками: `'pin'`, `'rename'`, `'export'`, `'delete'`. `'details'`, `'bindPr'`, `'group'`, `'archive'` и `'split'` доступны только через dropdown на стандартных строках.
+- **`items`**: Главный переключатель доступности как для inline-, так и для dropdown-действий. Стандартные строки скрывают элементы, исключённые из этого списка; Recent сохраняет свой фиксированный слот действий и представляет исключённые элементы как отключённые элементы управления, а не включает их.
+- **`inlineItems`**: Управляет тем, какие элементы отображаются как **inline-кнопки** (при наведении) на стандартных строках сессий. По умолчанию `[]`, поэтому необязательные действия, такие как Pin, по умолчанию появляются в меню More. Можно использовать только элементы с работающими inline-обработчиками: `'pin'`, `'rename'`, `'export'`, `'delete'`. На устройствах с грубым указателем все необязательные действия остаются в More независимо от этой опции. `'details'`, `'bindPr'`, `'group'`, `'archive'` и `'split'` доступны только через dropdown на стандартных строках.
 - **Встроенное условие `bindPr`**: показывается только когда сессия поддерживает мутацию метаданных — текущая сессия в первичном или заблокированном рабочем пространстве, или любая другая сессия с возможностью (capability) `workspace_session_metadata` (плюс `workspace_qualified_rest_core`, если эта сессия находится в заблокированном или ограниченном вторичном рабочем пространстве) — и строка не является отдельной сессией (включая строки недавних) — отдельные маршруты метаданных принимают только отображаемое имя. Это не зависит от элемента `rename`: хост может разрешить `bindPr` без `rename`.
 
-Архивные строки в Settings используют Export conversation и Restore как inline-кнопки, а Rename и Delete в More. Их действия по-прежнему подчиняются `items` и встроенным ограничениям доступности; `inlineItems` не меняет этот макет. Существующие стили показывают эти кнопки при наведении или фокусе клавиатурой и держат их видимыми на сенсорных устройствах.
+Архивные строки в Settings используют Export conversation и Restore как inline-кнопки, а Rename и Delete в More. Их действия по-прежнему подчиняются `items` и встроенным ограничениям доступности; `inlineItems` не меняет этот макет. Существующие стили показывают эти кнопки при наведении или фокусе клавиатурой и держат их видимыми на сенсорных устройствах. Строки, загруженные секцией Recent, сохраняют выделенные кнопки Pin и Archive на десктопе. На устройствах с грубым указателем они используют меню More с теми же действиями и проверками отключённого состояния. Recent резервирует этот фиксированный слот действий и отображает исключённые или недоступные действия как отключённые вместо скрытия слота.
 
 **Приоритет видимости на стандартных строках**: И `items`, И встроенное условие элемента, И `inlineItems` должны все сработать, чтобы inline-кнопка отобразилась. Например, `delete` как inline требует, чтобы `items` включал `'delete'` И `inlineItems` включал `'delete'`.
 
 | Значение                                  | Эффект                             |
 | --------------------------------------- | ---------------------------------- |
-| `undefined` (по умолчанию)              | Все действия показаны, pin как inline   |
+| `undefined` (по умолчанию)                   | Все необязательные действия показаны в More |
 | `{ inlineItems: ['pin', 'delete'] }`    | Pin + delete как inline-кнопки     |
 | `{ inlineItems: [] }`                   | Никаких inline-кнопок на стандартных строках |
 | `{ inlineItems: ['rename', 'export'] }` | Rename + export как inline-кнопки  |
@@ -326,7 +345,8 @@ sidebar={{
 | `onSessionIdChange`             | Реагировать на переключение сессий     |
 | `splitSessionIds`               | Управлять сессиями split-view внешне   |
 | `theme` / `onThemeChange`       | Управлять / отслеживать тему           |
-| `language` / `onLanguageChange` | Управлять / отслеживать язык UI        |
+| `language` / `onLanguageChange`                                 | Управлять / отслеживать язык UI                                                       |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | Программно управлять активной пользовательской панелью sidebar или отслеживать её     |
 
 ## Свёрнутое и мобильное состояния
 
@@ -334,7 +354,7 @@ sidebar={{
 | ----------- | -------------------------------------------------------------------------------------------------------------------- |
 | Expanded    | Полный sidebar с текстовыми подписями                                                                                |
 | Collapsed   | Home-only: существующая полоса 56px и сессии при наведении; с панелью: только первичная панель 56px                  |
-| Mobile      | Drawer использует 70% своего контейнера, в пределах ограничений ширины, с backdrop и кнопкой закрытия внизу owning колонки |
+| Mobile      | Сенсорные drawer используют 85% своего контейнера, в пределах ограничений ширины; несенсорные drawer ограниченной ширины остаются на 70% |
 
 Состояние сворачивания сохраняется в `localStorage` под ключом
 `qwen-code-web-shell-sidebar-collapsed`.

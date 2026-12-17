@@ -37,4 +37,11 @@ export default {
   'managed-agent-configuration-reference': 'Managed Agent server configuration reference',
   'managed-session-worktrees': 'Managed Session worktrees',
   'workflow-mode': 'Session Workflow mode',
+  'qwen-serve-channels': 'Channels under the daemon',
+  'qwen-serve-config': 'Daemon configuration reference',
+  'qwen-serve-manage': 'Run and manage the daemon',
+  'qwen-serve-mobile': 'Use Qwen Code on a phone or tablet',
+  'qwen-serve-remote': 'Phone access over a private VPN',
+  'qwen-serve-security': 'Daemon access and security',
+  'qwen-serve-sessions': 'Daemon sessions and workspaces',
 };

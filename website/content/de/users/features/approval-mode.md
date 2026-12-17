@@ -40,6 +40,10 @@ Der Plan-Modus weist Qwen Code an, einen Plan zu erstellen, indem die Codebasis 
 - **Code-Exploration**: Wenn du die Codebasis gründlich untersuchen möchtest, bevor du etwas änderst
 - **Interaktive Entwicklung**: Wenn du die Richtung zusammen mit Qwen Code iterativ entwickeln möchtest
 
+In `default`, `auto-edit` und `auto` kann Qwen Code eigenständig in den Plan-Modus wechseln, wenn die Wahl eines falschen Ansatzes erheblichen Mehraufwand verursachen könnte. Beispielsweise kann eine Migration mehrere gangbare Umstellungsstrategien haben. Qwen Code kann pausieren, um die verbleibende Arbeit zu planen, wenn diese Wahl während der Implementierung auftaucht. Ein einzelnes fehlendes Detail erfordert normalerweise eine Frage. In `yolo` erfordert der Wechsel in den Plan-Modus deine ausdrückliche Anfrage oder Bestätigung.
+
+Die Genehmigung eines Plans stellt standardmäßig deinen vorherigen Genehmigungsmodus wieder her. Wenn du während der Planung eine andere Ausführungsberechtigung wählst, verwendet Qwen Code deine Auswahl.
+
 ### Wie du den Plan-Modus verwendest
 
 **Plan-Modus während einer Sitzung aktivieren**
@@ -143,7 +147,7 @@ Mit sowohl `--input-format stream-json` als auch `--output-format stream-json` k
 Um explizit im Ask Permissions-Modus auszuführen:
 
 ```
-qwen --prompt "Analyze this code for potential bugs"
+qwen --approval-mode default --prompt "Analyze this code for potential bugs"
 ```
 
 ### Beispiel: Sichere Implementierung eines Features
@@ -310,9 +314,9 @@ Der YOLO-Modus gewährt Qwen Code die höchsten Berechtigungen und genehmigt aut
 >
 > **Verwende den YOLO-Modus mit Vorsicht**: Die KI kann jeden Befehl mit deinen Terminalberechtigungen ausführen. Stelle sicher:
 >
-> 1. Du der aktuellen Codebasis vertraust
-> 2. Du alle Aktionen verstehst, die die KI ausführen wird
-> 3. Wichtige Dateien gesichert oder in die Versionskontrolle committet sind
+> 1. Vertraue der aktuellen Codebasis
+> 2. Verstehe alle Aktionen, die die KI ausführen wird
+> 3. Sichere wichtige Dateien oder committe sie in die Versionskontrolle
 
 ### Wie du den YOLO-Modus aktivierst
 

@@ -31,7 +31,7 @@ atual. Para uma conversa falada em tempo real com o agente, consulte
 - Um [contexto seguro](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts):
   abra o Web Shell via `localhost` / `127.0.0.1` ou por HTTPS. Navegadores bloqueiam
   o acesso ao microfone em HTTP simples por IP de LAN — consulte
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls).
 - Permissão de microfone para o site no seu navegador (e para o navegador nas
   configurações de privacidade do seu sistema operacional).
 
@@ -97,7 +97,7 @@ Uma vez habilitado, o botão de microfone aparece na barra de ferramentas do com
 daemon multi-workspace, cada workspace confiável resolve seu próprio modelo de voz e
 configurações; workspaces secundários não confiáveis não oferecem entrada por voz.
 
-## Ditar um prompt [#dictate-a-prompt]
+## Ditar um prompt
 
 - **Modo Hold** (padrão): pressione e segure o botão de microfone, fale e então
   solte para parar.
@@ -139,7 +139,7 @@ apenas nas configurações user/system (um valor de workspace é ignorado), e o 
 é enviado ao provedor junto com a lista integrada.
 
 No terminal interativo, o refinamento da transcrição remove palavras de preenchimento e
-corriga erros de reconhecimento preservando o significado. Ele usa fallback para a transcrição
+corrige erros de reconhecimento preservando o significado. Ele usa fallback para a transcrição
 bruta em caso de falha e é ignorado quando nenhum modelo rápido está configurado. O Web
 Shell não refina transcrições.
 
@@ -149,7 +149,7 @@ Shell não refina transcrições.
   anuncia o recurso de voz (por exemplo quando a superfície HTTP ACP está
   desabilitada com `QWEN_SERVE_ACP_HTTP=0`).
 - **"Microphone needs a secure context"** — abra o Web Shell via
-  `localhost`/`127.0.0.1` ou configure [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  `localhost`/`127.0.0.1` ou configure [TLS](../qwen-serve-security.md#https--tls).
 - **"Microphone blocked"** — permita o microfone para o site (ícone de câmera/cadeado na barra de endereços)
   e para o navegador nas configurações de privacidade do seu sistema operacional.
 - **"No voice model is configured for this workspace"** — selecione um modelo com

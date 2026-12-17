@@ -7,8 +7,8 @@ Qwen Live — это не диктовка: Realtime-модель управля
 ## Требования
 
 - Демон с включенным Web Shell (`qwen serve` без `--no-web`) и включенной ACP HTTP surface (включена по умолчанию; `QWEN_SERVE_ACP_HTTP=0` или профиль `hosted-harness` отключает её).
-- Откройте Web Shell по `https` или `localhost` — вкладка браузера является микрофоном и динамиком, а браузеры предоставляют доступ к микрофону только в [безопасном контексте](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts). Для доступа по LAN или удаленно настройте [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
-- Ключ DashScope Realtime API или настроенный [маршрут модели `realtimeOnly`](../configuration/model-providers.md#маршруты-live-voice), чей `envKey` предоставляет ключ.
+- Откройте Web Shell по `https` или `localhost` — вкладка браузера является микрофоном и динамиком, а браузеры предоставляют доступ к микрофону только в [безопасном контексте](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts). Для доступа по LAN или удаленно настройте [TLS](../qwen-serve-security.md#https--tls).
+- Ключ DashScope Realtime API или настроенный [маршрут модели `realtimeOnly`](../configuration/model-providers.md#live-voice-routes), чей `envKey` предоставляет ключ.
 - Доверенное основное рабочее пространство.
 
 Браузерный эндпоинт работает на всех платформах. Нативное macOS-приложение [Qwen Live Host](#native-macos-host-optional) — опциональное дополнение.
@@ -24,7 +24,7 @@ Qwen Live — это не диктовка: Realtime-модель управля
 5. **Voice** — имя выходного голоса выбранной модели (по умолчанию `Tina`). Оно проверяется у провайдера, пока Live включен.
 6. **Save**. Изменения модели и голоса применяются к следующему звонку.
 
-Конфигурация на основе маршрутов объявляется только в настройках на уровне пользователя или системы — `.qwen/settings.json` проекта не может добавлять или перенаправлять маршрут Live. См. [Live Voice routes](../configuration/model-providers.md#маршруты-live-voice) для описания формы `modelProviders` и ключей `experimental.liveVoice.*`.
+Конфигурация на основе маршрутов объявляется только в настройках на уровне пользователя или системы — `.qwen/settings.json` проекта не может добавлять или перенаправлять маршрут Live. См. [Live Voice routes](../configuration/model-providers.md#live-voice-routes) для описания формы `modelProviders` и ключей `experimental.liveVoice.*`.
 
 ## Начать звонок
 
@@ -48,7 +48,7 @@ Qwen Live — это не диктовка: Realtime-модель управля
 
 Только один эндпоинт может удерживать Live-звонок. Если другая вкладка Web Shell уже подключена, панель предложит **Take over in this tab**. Нативный Host всегда имеет приоритет над вкладкой браузера, и вкладка браузера никогда не может вытеснить нативный Host.
 
-## Native macOS Host (опционально) [#native-macos-host-optional]
+## Native macOS Host (опционально)
 
 По умолчанию Live работает полностью в браузере. На macOS вы можете подключить нативное приложение **Qwen Live Host**, которое добавляет глобальный системный ярлык (по умолчанию `Command+E`) и захват экрана Appshot:
 
@@ -56,7 +56,7 @@ Qwen Live — это не диктовка: Realtime-модель управля
 2. Включите Qwen Live в разделе Live; карточка загрузит, проверит и установит подписанное приложение Host.
 3. Предоставьте запрошенные macOS-разрешения: Microphone, Accessibility и Screen Recording. Live остается недоступным, пока все разрешения не будут готовы.
 
-Без переменной окружения уже установленное приложение Host не может подключиться. См. [Qwen Live (experimental)](../qwen-serve.md#qwen-live-экспериментально) в руководстве по демону для подробностей о развертывании.
+Без переменной окружения уже установленное приложение Host не может подключиться. См. [Qwen Live (experimental)](../qwen-serve.md#qwen-live-experimental) в руководстве по демону для подробностей о развертывании.
 
 ## Устранение неполадок
 
@@ -68,5 +68,5 @@ Qwen Live — это не диктовка: Realtime-модель управля
 ## См. также
 
 - [Voice Input](./voice-input.md) — диктовка речи в текст.
-- [Model Providers — Live Voice routes](../configuration/model-providers.md#маршруты-live-voice)
-- [Daemon mode — Qwen Live](../qwen-serve.md#qwen-live-экспериментально)
+- [Model Providers — Live Voice routes](../configuration/model-providers.md#live-voice-routes)
+- [Daemon mode — Qwen Live](../qwen-serve.md#qwen-live-experimental)

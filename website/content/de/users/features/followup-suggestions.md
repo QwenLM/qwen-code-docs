@@ -14,7 +14,7 @@ Nachdem Qwen Code seine Antwort beendet hat, erscheint nach einer kurzen Verzög
 
 Der Vorschlag wird generiert, indem der Gesprächsverlauf an das Modell gesendet wird, das vorhersagt, was Sie als Nächstes natürlich eingeben würden. Enthält die Antwort einen expliziten Hinweis (z. B. `Tipp: Geben Sie „Kommentare posten“ ein, um Ergebnisse zu veröffentlichen`), wird die vorgeschlagene Aktion automatisch extrahiert.
 
-## Vorschläge annehmen
+## Vorschläge im CLI annehmen
 
 | Taste          | Aktion                                          |
 | -------------- | ----------------------------------------------- |
@@ -25,13 +25,22 @@ Der Vorschlag wird generiert, indem der Gesprächsverlauf an das Modell gesendet
 
 `Enter` füllt die Eingabe, anstatt sie abzuschicken. Wenn Sie also einen vorgeschlagenen Slash-Befehl (z. B. `/clear`) annehmen, wird er nie automatisch ausgeführt – Sie müssen ihn mit einem zweiten `Enter` selbst abschicken.
 
+## Einzelne Vorschläge in der WebShell
+
+Auf dem Desktop drücken Sie `Tab` oder `Rechtspfeil` oder klicken auf den vorgeschlagenen Text, um den Editor zu füllen, ohne abzuschicken. Sie können ihn vor dem Absenden bearbeiten. Send und `Enter` senden nur Ihren Entwurf, niemals die Vorhersage. Wenn Sie beispielsweise `run` eingeben und `run the tests` sehen, sendet `Enter` `run`. Ein leerer Entwurf kann keinen Vorschlag senden. Tags und Anhänge funktionieren auch ohne eingegebenen Text.
+
+Die Tastaturvervollständigung erfordert einen sichtbaren Hinweis, einen Cursor am Ende des Entwurfs und keine Auswahl. Auf Touch-Geräten bewegt der Rechtspfeil der Bearbeitungszeile den Cursor, sobald der Vorschlag durch Tippen ausgeblendet wird, anstatt den Entwurf zu vervollständigen.
+
+Wenn die WebShell eine PR- oder Task-Aktion priorisiert, blendet sie sowohl die Inline-Vorhersage als auch die Liste der Modellvorschläge aus. Sie können eine ausgeblendete Vorhersage nicht mit einem Tastenkürzel annehmen.
+
 ## Anklickbare Follow-up-Chips
 
 In der WebShell setzen Sie `ui.followupSuggestionCount` auf `2` oder `3`, um eine anklickbare Liste von Follow-up-Optionen direkt unter der letzten Assistant-Antwort anzuzeigen, anstelle des einzelnen Inline-Hinweises, sortiert nach Wahrscheinlichkeit:
 
 - Ein Klick auf einen Chip reicht diesen Follow-up sofort ein, während vorhandener Entwurfstext und Anhänge unverändert bleiben.
+- Um zuerst den vollständigen Prompt zu prüfen, verwenden Sie das Bearbeitungselement neben dem Chip. Sie können den Text ändern und separat absenden oder abbrechen, ohne Ihren Entwurf zu ändern. Bei PR-Kurzbefehlen zeigt der Editor die Anweisungen hinter der kurzen Bezeichnung an.
 - Chips ersetzen den Inline-Ghost-Text-Hinweis (und auf Touch-Geräten den einzelnen antippbaren Einfüge-Chip) für diesen Turn – ein Turn erzeugt entweder das eine oder das andere, niemals beides.
-- Die Follow-up-Liste bleibt sichtbar, bis Sie einen Prompt absenden oder die Session wechseln (im Gegensatz zum einzelnen Inline-Hinweis werden die Chips durch Tippen nicht ausgeblendet), und zeichnet den angeklickten Follow-up im Prompt-Verlauf auf.
+- Tippen blendet die Liste nicht aus. Wenn Sie innerhalb von 30 Minuten nach dem ersten Erscheinen der Liste zur Session zurückkehren oder die Seite im selben Tab neu laden, kann die WebShell eine zwischengespeicherte Liste ohne erneuten Modellaufruf wiederherstellen. Sie müssen weiterhin denselben Server, dieselben Anmeldedaten und denselben Workspace verwenden, und die Liste muss weiterhin zur zuletzt abgeschlossenen Foreground-Antwort passen. Verwendete oder verworfene Listen kehren nicht zurück. Nur von Ihnen gesendete Prompts erscheinen im Prompt-Verlauf.
 - Jeder Chip ist 2–80 Zeichen lang ohne Wortanzahl-Limit; Slash- (`/`) und Shell- (`!`) Befehle werden niemals als anklickbare Chips ausgegeben, sodass ein einzelner Klick keinen Befehl automatisch ausführen kann.
 - `1` (der Standardwert) behält den einzelnen Inline-Vorschlag (oder den einzelnen antippbaren Einfüge-Chip auf Touch-Geräten).
 
@@ -43,8 +52,7 @@ Phones und Tablets verwenden den Plain-Textarea-Composer mit touch-spezifischen 
 
 - Tippen Sie auf den Chip, um den Vorschlag in die Eingabe einzufügen, und bearbeiten oder senden Sie ihn dann selbst – dieselbe „einfügen-nicht-absenden“-Semantik wie Tab auf dem Desktop.
 - Tippen Sie auf die Schließen-Schaltfläche des Chips, um den Vorschlag zu ignorieren; das Verwerfen zieht niemals den Fokus in die Eingabe oder öffnet die Tastatur.
-- Bei einem Vorschlag für normalen Text sendet Send mit leerer Eingabe ihn direkt ab; die Eingabe eines normalen Präfix und das Tippen auf Send vervollständigt und sendet ihn ab.
-- Bei einem vom Modell vervollständigten Slash-Befehl übernimmt das erste Send den Befehl über denselben Annahmepfad wie der Chip oder → in einen bearbeitbaren Entwurf, ohne ihn abzusenden. Nachdem Sie das Ergebnis geprüft oder bearbeitet haben, sendet das zweite Send ihn ab. Ein Befehl, der bereits exakt dem Entwurf entspricht, behält den normalen Ein-Send-Pfad; alte Vorschläge werden bei Annahme oder Session-Wechsel gelöscht, anstatt in einer anderen Session aktiviert zu werden.
+- Send füllt oder sendet niemals eine Vorhersage, auch nicht für Slash-Befehle. Tippen Sie auf den einzelnen Chip oder verwenden Sie den →-Pfeil der Bearbeitungszeile, um einen Vorschlag zu füllen, und prüfen Sie dann den Entwurf vor dem Absenden. Ein vollständig eingetippter Befehl funktioniert weiterhin wie gewohnt.
 - Der Chip wird ausgeblendet, sobald Sie mit der Eingabe beginnen.
 - Die Eingabe behält ihren gewöhnlichen Platzhalter, während der Chip angezeigt wird, sodass der Vorschlagstext nur einmal erscheint; der Desktop zeigt ihn weiterhin als Platzhalter und Ghost-Text. Im vollbildmäßigen erweiterten Editor erscheint der Vorschlag als Platzhalter dieser Textarea, solange Ihr Entwurf leer ist.
 - Im erweiterten Touch-Layout bietet die Bearbeitungszeile auch Cursortasten: Auf/Ab bewegt zwischen den Zeilen, die Sie auf dem Bildschirm sehen (einschließlich automatisch umgebrochener Zeilen), behält Ihre Spalte über kurze Zeilen bei und scrollt lange Entwürfe, um den Cursor sichtbar zu halten; Rechts bewegt ein ganzes Zeichen – niemals ein Emoji trennend – oder akzeptiert den sichtbaren Vorschlag, wenn noch Text hinzuzufügen ist, genau wie der Rechtspfeil auf dem Desktop; eine Slash-Taste fügt `/` ein, ohne die Buchstabentastatur zu verlassen. Sie pausieren, während eine IME-Komposition aktiv ist.
@@ -77,8 +85,8 @@ Da die daemon-seitige Generierung für jeden mit der Session verbundenen Client 
 
 Vorschläge werden automatisch verworfen, wenn:
 
-- Sie mit der Eingabe beginnen (nur der einzelne Inline-Hinweis verschwindet. Die anklickbaren Vorschläge bleiben bis zum Absenden oder zum Wechsel der Sitzung sichtbar.)
-- Ein neuer Modell-Turn beginnt
+- Sie mit der Eingabe beginnen (nur der einzelne Inline-Hinweis)
+- Sie einen neuen Prompt absenden oder ein neuer Foreground-Turn beginnt (Hintergrundbenachrichtigungen blenden die Liste nicht aus)
 - Der Vorschlag angenommen wird
 
 ## Schnelles Modell
@@ -141,11 +149,11 @@ Das schnelle Modell wird auch in der `/about`-Ausgabe unter „Fast Model“ ang
 
 Vorschläge durchlaufen Qualitätsfilter, um sicherzustellen, dass sie nützlich sind:
 
-- Müssen 2–12 Wörter (CJK: 2–30 Zeichen) und insgesamt unter 100 Zeichen lang sein. Thai-, Lao-, Khmer- und Myanmar-Text, der ohne Leerzeichen geschrieben wird, wird stattdessen durch Wörterbuch-basierte Wortsegmentierung gezählt (bis zu 12 Wörter oder bis zu 60 Zeichen bei Node-Builds ohne vollständiges ICU)
+- Müssen 2–12 Wörter (CJK: 2–30 Zeichen) und insgesamt unter 100 Zeichen lang sein. Thai-, Lao-, Khmer- und Myanmar-Text ohne Leerzeichen wird stattdessen durch Wörterbuch-basierte Wortsegmentierung gezählt (bis zu 12 Wörter), und Tibetan- und Dzongkha-Text ohne Leerzeichen wird durch Silbensegmentierung gezählt (bis zu 20 Silben). Bei Node-Builds ohne vollständiges ICU werden diese Segmentfenster durch Zeichengrenzen ersetzt (60 Zeichen für Thai, Lao, Khmer und Myanmar; 80 Zeichen für Tibetan und Dzongkha)
 - Dürfen nicht bewertend sein („sieht gut aus“, „danke“)
 - Dürfen keine KI-Stimme verwenden („Lassen Sie mich…“, „Ich werde…“)
 - Dürfen keine mehreren Sätze sein oder Formatierungen enthalten (Markdown, Zeilenumbrüche)
 - Dürfen keine Metakommentare sein („nichts vorzuschlagen“, „Stille“)
 - Dürfen keine Fehlermeldungen oder vorangestellten Bezeichnungen sein („Vorschlag: …“)
-- Ein-Wort-Vorschläge sind nur für gängige Befehle erlaubt (yes, commit, push usw.). Ein einzelnes Wort in Thai, Lao, Khmer oder Myanmar ist erlaubt
+- In Skripten mit Leerzeichen-Trennung sind Ein-Wort-Vorschläge nur für gängige Befehle erlaubt (yes, commit, push usw.). Ein einzelnes Wort oder eine einzelne Silbe in Thai, Lao, Khmer, Myanmar, Tibetan oder Dzongkha ist erlaubt
 - Slash-Befehle (z. B. `/commit`) sind als Ein-Wort-Vorschläge immer erlaubt

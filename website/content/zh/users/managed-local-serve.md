@@ -69,16 +69,76 @@ Java 会在下载 JAR 之前产生安装/配置错误；Qwen 不会下载 Java�
 可选的完整包 `qwen-code-managed-local-<platform>-<arch>.tar.gz` 也可用：
 解压后运行 `./qwen-code/bin/qwen serve --managed --open`。
 
-应用绑定到 `127.0.0.1:4170`。使用 `--port 0` 获取可用
-端口，或选择固定端口。保持终端打开；Ctrl+C 会关闭
+前门守护进程默认绑定到 `127.0.0.1:4170`。使用 `--port 0` 获取
+可用端口，或选择固定端口。保持终端打开；Ctrl+C 会关闭
 普通守护进程、Java 服务和 Harness。systemd 用于运维管理的
 部署，是可选的，此命令不使用它。
 如果公共端口被占用，会按照普通守护进程的有限邻近端口
 重试策略处理；请使用启动器打印的浏览器地址。
 
+### 前门守护进程选项（远程绑定、HTTPS、认证、工作区、调优）
+
+现有的 `qwen serve` 前门调用可以直接添加 `--managed`，无需
+外部反向代理。例如：
+
+```sh
+QWEN_SERVER_TOKEN=your-frontdoor-token \
+qwen serve --managed \
+  --hostname 0.0.0.0 \
+  --port 4170 \
+  --tls-cert /path/to/cert.pem \
+  --tls-key /path/to/key.pem \
+  --allow-origin https://app.example \
+  --workspace /path/to/primary-repo \
+  --workspace /path/to/secondary-repo \
+  --max-sessions 64 \
+  --memory-budget-mb 8192 \
+  --managed-approval-mode auto-edit
+```
+
+- **网络与 TLS**：`--hostname`（包括非回环的 `0.0.0.0`、LAN IP 或
+  `::`）、`--tls-cert`、`--tls-key` 和 `--allow-origin` **仅**适用于
+  融合的前门监听器。Java 控制平面、Hosted Harness 和嵌入式
+  Runtime Broker 始终固定在 `127.0.0.1` 回环地址。
+- **认证**：前门 bearer token 的优先级为 `--token` >
+  非空的 `QWEN_SERVER_TOKEN` > `state.json` 中持久化的 `publicToken`。
+  覆盖前门 token 永远不会修改 `state.json`。无论绑定到
+  回环地址还是远程接口，融合前门始终强制执行
+  `requireAuth: true`（`--no-require-auth` 会被拒绝）。Java 签名密钥和
+  内部凭据永远不会离开前门。
+- **多工作区**：`--workspace`（可重复；第一个为主工作区，默认
+  `process.cwd()`）仅注册本地守护进程工作区。Managed 工作区
+  永远不会自动导入 `--workspace`；需要从 UI
+  将现有目录显式添加到 Managed。
+- **前门调优**：常用守护进程选项如 `--event-ring-size`、
+  `--event-ring-max-bytes`、`--compacted-replay-max-bytes`、
+  `--max-journal-events`、`--max-journal-bytes`、`--max-sessions`、
+  `--max-total-sessions`、`--max-sessions-per-child`、
+  `--max-pending-prompts-per-session`、`--max-connections`、
+  `--max-sse-connections`、`--load-admission` / `--no-load-admission`、
+  `--memory-budget-mb`、`--memory-pressure-mode`、`--child-heap-mode`、
+  `--initialize-timeout-ms`、`--session-restore-timeout-ms`、
+  `--session-reap-interval-ms`、`--session-idle-timeout-ms`、
+  `--session-prompt-settled-close-grace-ms`、`--writer-idle-timeout-ms`、
+  `--channel-idle-timeout-ms`、`--prompt-deadline-ms`、
+  `--permission-response-timeout-ms`、`--openai-logging-dir`、
+  `--conversations-dir`、`--mcp-client-budget`、`--mcp-budget-mode`、
+  `--rate-limit*` 以及 `--token-qr` / `--no-token-qr` 转发到前门
+  守护进程。调优边界、主机名语法和 TLS 证书/密钥的可读性在
+  状态目录被锁定或私有服务被启动之前进行验证。
+- **审批模式**：`--managed-approval-mode` 配置 Managed Hosted Session
+  的部署默认值（`default` 或 `auto-edit`，默认 `default`）。
+  由于 Managed 本地启用了 Hosted Workspace Shell，`yolo` 作为
+  部署默认值会被拒绝；需要时在 WebShell 中按会话选择完全访问（`yolo`）。
+- **拒绝冲突模式**：`--profile`、`--no-web`、`--no-require-auth`、
+  `--no-http-bridge`、`--managed-web-config`、`--oauth-config`、
+  `--experimental-paired-engines`、`--managed-runtime-broker-*`、`--local-control`、
+  `--join`、`--agent-host-*`、`--channel` 和 `--enable-session-shell` 不能
+  与 `--managed` 组合使用。
+
 这一条命令会同时启动普通守护进程和 Managed Agent。同一个
 WebShell 在 Workspaces 下统一列出普通和 Managed 的工作区与会话，Managed 工作区带有 Managed 标签，没有执行模式选项卡。新会话遵循所选工作区或对话。本地会话使用
-运行命令时所在的目录，而 Managed 会话使用其
+配置的 `--workspace` 目录（未指定时为启动目录），而 Managed 会话使用其
 应用创建的 Workspaces 或显式导入的本地项目。两者使用
 同一个已认证的浏览器来源；
 你不需要第二个守护进程命令或浏览器页面。
@@ -89,21 +149,25 @@ WebShell 在 Workspaces 下统一列出普通和 Managed 的工作区与会话�
 所选工作区。守护进程现有的 SSH 工作区支持仍然
 可用；Managed SSH 注册未集成到此共享对话框中。
 
-终端会打印一个带有 token 片段的浏览器 URL。将其视为本地
+终端会打印一个带有 token 片段的浏览器 URL。将其视为前门的
 密码。浏览器使用该 token 认证每个 API 请求；Java
-签名密钥和内部凭据不会传到浏览器。监听器
-仅限回环地址。对于无头机器，省略 `--open` 并在该机器上打开打印的 URL，
-或使用你自行管理的已认证隧道。
+签名密钥和内部凭据不会传到浏览器。对于远程
+绑定（`--hostname 0.0.0.0`），配合 `--tls-cert` 和 `--tls-key` 使用 HTTPS /
+WSS，使凭据在线路上保持加密，并使浏览器安全上下文 API
+正常工作。对于无头机器，省略 `--open` 并手动打开打印的 URL
+（或传递 `--open-with-auth` 以打印带片段的 URL）。
 
-统一应用目前支持本地回环页面。完整
-shell 现有的 Mobile access / Local Control 入口未与
-Managed 启动集成：配对的 LAN 监听器无法打开此统一页面。移动端
-共享需要单独的集成；普通守护进程保留其现有的
+完整 shell 的 Mobile access / Local Control 配对监听器
+（`--local-control`）未与 Managed 启动集成，
+仍然被拒绝与 `--managed` 一起使用。要从其他设备访问统一页面，
+使用 `--hostname` 和 `--tls-cert`/`--tls-key` 直接绑定主前门；
+普通守护进程保留其现有的
 Local Control 行为。
 
 Harness 使用常规的 Qwen 模型配置和提供商凭据。
 在发送第一个 prompt 之前，使用常规的 Qwen CLI 设置配置模型。
-Files 和 Shell 使用 `default` 审批模式；Managed UI 会在操作需要审批时请求
+Files 和 Shell 默认使用 `default` 审批模式（可通过 `--managed-approval-mode auto-edit` 配置为
+`auto-edit`）；Managed UI 会在操作需要审批时请求
 批准。
 
 具备 Shell 能力的 Managed Session 还提供 **Terminal**。浏览器获取一次性票据并通过同一个已认证的本地前门连接。这是人工 shell，而非模型工具：经授权的运维人员可以服务器操作系统账户身份运行任意命令，无需逐条命令的模型审批。本地 worker 没有容器隔离，因此启动器仅适用于你信任该账户的运维人员。此本地启动器始终启用 Terminal 且不提供关闭选项。其余的本地控制在于谁能访问打印的页面及其 bearer token，而不在于 Terminal 是否启用。模型操作的 Shell 审批不是终端授权。
@@ -132,9 +196,10 @@ Java 还持有排他的数据库文件锁。私有服务端口
 打开 **Workspace → Choose existing directory**，浏览或输入其绝对
 路径，然后添加该文件夹。服务授予 OWNER 访问权限并保留现有文件不动。新任务在所选项目中启动。新导入的是共享外部目录：独立的本地安装可以导入同一个项目，无需转移其父目录或替换现有的全局存储标记。父目录在每个安装中仍然是共享的导航和 worktree 布局边界。你也可以创建一个空的 Workspace。
 
-启动目录对本地会话仍然可用，不会被自动导入。
-`--workspace` 在 Managed 本地模式下仍然不受支持；在
-UI 中选择项目。新导入的元数据对安装私有，位于 `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` 下；将其与完整的 Managed 数据目录一起保留。现有导入和应用拥有的存储保留其早期的标记约定；不要编辑、删除、暂存或提交这些标记。导入的项目文件保留在私有 Managed 数据目录之外，需要自行备份。
+启动目录（或命令行上传递的任何 `--workspace` 目录）
+仅对本地会话可用，永远不会自动导入到 Managed
+存储中；在 UI 中为 Managed 显式选择本地项目。
+新导入的元数据对安装私有，位于 `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` 下；将其与完整的 Managed 数据目录一起保留。现有导入和应用拥有的存储保留其早期的标记约定；不要编辑、删除、暂存或提交这些标记。导入的项目文件保留在私有 Managed 数据目录之外，需要自行备份。
 
 共享项目允许与独立终端相同的编辑冲突。使用独立的 worktree 来隔离编辑。对于新的共享导入，整存储迁移、物理恢复和独占文件历史回退不可用；此安装自己的 Runtime 进程的恢复仍然可用。早期导入不会自动转换。参见[共享项目设计](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-28-managed-local-shared-projects.md)。
 
@@ -250,5 +315,5 @@ SDK 作为独立的用户依赖解析：可执行服务器 JAR 包含其 Java
 
 请参阅双语[设计文档](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md)了解
 所有权边界和验证标准，以及
-[Java 服务器参考](../../packages/managed-agent-server/README.md)了解
+[Java 服务器参考](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md)了解
 面向运维的 MySQL 部署。

@@ -1,9 +1,11 @@
 
 # `qwen serve` のローカル起動テンプレート
 
-開発者ワークステーション上で `qwen serve` を長期間稼働するバックグラウンドプロセスとして実行するためのリファレンステンプレートです。通常のローカルバックグラウンド用途には、[メインガイド](./qwen-serve.md#inspect-and-control-a-local-daemon) にあるビルトインの `qwen daemon start` ライフサイクルコマンドから始めてください。サービスマネージャーによる監視、再起動後の自動起動、またはカスタムログ設定が必要な場合に、これらのテンプレートを使用してください。リスナーをループバック以外に公開する前に、[デプロイメントとセキュリティの注意](./qwen-serve.md#deployment-and-security-notes) を確認してください。
+開発者ワークステーション上で `qwen serve` を長期間稼働するバックグラウンドプロセスとして実行するためのリファレンステンプレートです。通常のローカルバックグラウンド用途には、[デーモン管理ガイド](./qwen-serve-manage.md#inspect-and-control-a-local-daemon) にあるビルトインの `qwen daemon start` ライフサイクルコマンドから始めてください。サービスマネージャーによる監視、再起動後の自動起動、またはカスタムログ設定が必要な場合に、これらのテンプレートを使用してください。リスナーをループバック以外に公開する前に、[デプロイメントとセキュリティの注意](./qwen-serve.md#before-you-expose-it) を確認してください。
 
 > **対象読者**: 再起動後もデーモンを稼働させ、ログを永続的な場所に出力し、クリーンな `restart-on-failure` の仕組みを求めている開発者。シェルセッション中だけデーモンが必要であれば、素の `qwen serve` (フォアグラウンド、Ctrl-C で停止) で十分です。分離されたローカルプロセスが必要なだけであれば、`qwen daemon start` の方がシンプルです。
+
+スマートフォンからのアクセスには、まずフォアグラウンドで [Local Control と HTTPS](./qwen-serve-mobile.md) をテストしてください。以下のテンプレートでは Local Control は有効になりません。
 
 ## ベアラトークンの生成 (1回のみ)
 
@@ -13,7 +15,7 @@ chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-上記のパスとファイル名はこれらのサービスマネージャーテンプレートの例であり、Qwen Code が自動的に検出するビルトインの場所ではありません。`qwen daemon start` で起動したデーモンは、代わりにビルトインの `--save-token` サイドカーと `qwen daemon token` コマンドを選択できます。[Inspect and control a local daemon](./qwen-serve.md#inspect-and-control-a-local-daemon) を参照してください。以下の systemd と launchd のテンプレートは `qwen serve` を直接呼び出すため、トークンを明示的に渡します。トークン選択ルールについては [Authentication](./qwen-serve.md#authentication) を参照してください。
+上記のパスとファイル名はこれらのサービスマネージャーテンプレートの例であり、Qwen Code が自動的に検出するビルトインの場所ではありません。`qwen daemon start` で起動したデーモンは、代わりにビルトインの `--save-token` サイドカーと `qwen daemon token` コマンドを選択できます。[Inspect and control a local daemon](./qwen-serve-manage.md#inspect-and-control-a-local-daemon) を参照してください。以下の systemd と launchd のテンプレートは `qwen serve` を直接呼び出すため、トークンを明示的に渡します。トークン選択ルールについては [Authentication](./qwen-serve-security.md#authentication) を参照してください。
 
 > **この `export` は現在のシェルセッションのみにスコープしてください。** `~/.bashrc` / `~/.zshrc` には追加しないでください — プロファイルレベルの export は、そのシェルから起動されるすべてのプロセス (IDE サブプロセス、ブラウザデバッガ、無関係なプロジェクトの `npm` スクリプト) にベアラトークンを公開してしまいます。長期実行のセットアップでは、以下の systemd `EnvironmentFile=` / launchd `EnvironmentVariables` の仕組みを使用してください。どちらもトークンをデーモンプロセスのみにスコープします。
 
@@ -229,14 +231,14 @@ curl -H "Authorization: Bearer $QWEN_SERVER_TOKEN" \
 - **launchd `KeepAlive` と `SuccessfulExit=false`** (上記テンプレート) — systemd の動作に一致。生の `<true/>` だとクリーンな終了後も再起動します。`ThrottleInterval=10` は永続的な障害時の再起動ストームをレート制限し、systemd の `RestartSec=5` に相当します。
 - **tmux / nohup** — 自動再起動はありません。デーモンがクラッシュすると、再実行するまで PID が死んだままになります。
 
-**単一のデーモンプロセスのライフタイム内**では、クライアントの切断は、ユーザーガイドの [Durability model](./qwen-serve.md#durability-model) セクションに従い、SSE `Last-Event-ID` の再開によって回復します — リプレイリングはインメモリです。
+**単一のデーモンプロセスのライフタイム内**では、クライアントの切断は、ユーザーガイドの [Durability model](./qwen-serve-sessions.md#durability-model) セクションに従い、SSE `Last-Event-ID` の再開によって回復します — リプレイリングはインメモリです。
 
-デーモンの**再起動**は、実行中のすべてのライブセッションを中断し、インメモリのリプレイリングをクリアします。永続化されたセッション内容はディスク上に残り、新しいデーモンプロセスに対して読み込むことができます。同じワークスペースバインディングルールが適用されます。利用可能な回復ルートについては [Loading and resuming a persisted session](./qwen-serve.md#loading-and-resuming-a-persisted-session) を参照してください。
+デーモンの**再起動**は、実行中のすべてのライブセッションを中断し、インメモリのリプレイリングをクリアします。永続化されたセッション内容はディスク上に残り、新しいデーモンプロセスに対して読み込むことができます。同じワークスペースバインディングルールが適用されます。利用可能な回復ルートについては [Loading and resuming a persisted session](./qwen-serve-sessions.md#loading-and-resuming-a-persisted-session) を参照してください。
 
 ## スコープと関連するデプロイメントガイダンス
 
-- **コンテナとリバースプロキシ** — このページではローカルのサービスマネージャーテンプレートのみを提供しています。リスナー、ブラウザオリジン、および証明書の要件については、[Remote Web Shell and phone access](./qwen-serve.md#remote-web-shell-and-phone-access) および [HTTPS / TLS](./qwen-serve.md#https--tls-for-mobile--cross-device-access) を参照してください。マルチテナントデプロイメントには、独立したセキュリティプリンシパルごとに別々のデーモンを持つ外部オーケストレーターが必要です。
+- **コンテナとリバースプロキシ** — このページではローカルのサービスマネージャーテンプレートのみを提供しています。リスナー、ブラウザオリジン、および証明書の要件については、[Bind to a network interface](./qwen-serve-security.md#bind-to-a-network-interface) および [HTTPS / TLS](./qwen-serve-security.md#https--tls) を参照してください。マルチテナントデプロイメントには、独立したセキュリティプリンシパルごとに別々のデーモンを持つ外部オーケストレーターが必要です。
 - **クロスホストフェデレーション / マルチデーモン調整** — 1つのデーモンで複数の登録されたワークスペースランタイムをホストできますが、デーモン間でセッション状態を調整することはありません。
 - **Windows ネイティブサービス** (`nssm`、Service Control Manager ラッパー) — 当面は [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) を使用し、上記の systemd セクションに従ってください。
 
-現在のセキュリティモデルとトークンオプションについては、メインユーザーガイドの [デプロイメントとセキュリティの注意](./qwen-serve.md#deployment-and-security-notes) および [Authentication](./qwen-serve.md#authentication) を参照してください。
+現在のセキュリティモデルとトークンオプションについては、[Before you expose it](./qwen-serve.md#before-you-expose-it) および [Authentication](./qwen-serve-security.md#authentication) を参照してください。

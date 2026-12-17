@@ -1,18 +1,20 @@
 # Modelos de inicialização local para `qwen serve`
 
-Modelos de referência para executar `qwen serve` como um processo em segundo plano de longa duração em uma estação de trabalho de desenvolvedor. Para uso local comum em segundo plano, comece com os comandos de ciclo de vida integrados `qwen daemon start` no [guia principal](./qwen-serve.md#inspect-and-control-a-local-daemon). Use estes modelos quando precisar de supervisão por gerenciador de serviço, inicialização após reinicialização ou uma configuração de log personalizada. Revise as [notas de implantação e segurança](./qwen-serve.md#deployment-and-security-notes) antes de expor o listener além do loopback.
+Modelos de referência para executar `qwen serve` como um processo em segundo plano de longa duração em uma estação de trabalho de desenvolvedor. Para uso local comum em segundo plano, comece com os comandos de ciclo de vida integrados `qwen daemon start` no [guia de gerenciamento do daemon](./qwen-serve-manage.md#inspect-and-control-a-local-daemon). Use estes modelos quando precisar de supervisão por gerenciador de serviço, inicialização após reinicialização ou uma configuração de log personalizada. Revise as [notas de implantação e segurança](./qwen-serve.md#before-you-expose-it) antes de expor o listener além do loopback.
 
 > **Público‑alvo**: desenvolvedores que querem o daemon ativo após reinicializações, com logs indo para algum local durável e uma história limpa de `restart-on-failure`. Se você precisa do daemon apenas durante uma única sessão de shell, o `qwen serve` simples (em primeiro plano, Ctrl‑C para parar) funciona; se você precisa apenas de um processo local desacoplado, `qwen daemon start` é mais simples.
+
+Para acesso por telefone, primeiro teste [Controle local e HTTPS](./qwen-serve-mobile.md) em primeiro plano. Os modelos abaixo não habilitam o Controle Local.
 
 ## Gerar um bearer token (uma vez)
 
 ```bash
-openssl rand -hex 32 > ~/.qwen-serve-token  # gerenciado pelo usuário, NÃO é um caminho embutido
+openssl rand -hex 32 > ~/.qwen-serve-token  # exemplo de caminho gerenciado pelo usuário
 chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-O caminho e o nome do arquivo acima são exemplos para estes modelos de gerenciador de serviço, não um local embutido que o Qwen Code descobre automaticamente. Daemons iniciados via `qwen daemon start` podem, em vez disso, optar pelo sidecar integrado `--save-token` e pelo comando `qwen daemon token`; veja [Inspecionar e controlar um daemon local](./qwen-serve.md#inspect-and-control-a-local-daemon). Os modelos de systemd e launchd abaixo ainda passam o token explicitamente porque invocam `qwen serve` diretamente. Veja [Autenticação](./qwen-serve.md#authentication) para as regras de seleção de token.
+O caminho e o nome do arquivo acima são exemplos para estes modelos de gerenciador de serviço, não um local embutido que o Qwen Code descobre automaticamente. Daemons iniciados via `qwen daemon start` podem, em vez disso, optar pelo sidecar integrado `--save-token` e pelo comando `qwen daemon token`; veja [Inspecionar e controlar um daemon local](./qwen-serve.md#inspect-and-control-a-local-daemon). Os modelos de systemd e launchd abaixo ainda passam o token explicitamente porque invocam `qwen serve` diretamente. Veja [Autenticação](./qwen-serve-security.md#authentication) para as regras de seleção de token.
 
 > **Mantenha este `export` no escopo apenas da sessão atual do shell.** Não o adicione ao `~/.bashrc` / `~/.zshrc` — uma exportação em nível de perfil expõe o bearer token a todo processo iniciado a partir desse shell (subprocessos da IDE, depuradores de navegador, scripts `npm` de projetos não relacionados). Para configurações de longa duração, use os mecanismos `EnvironmentFile=` do systemd / `EnvironmentVariables` do launchd descritos abaixo — ambos limitam o token apenas ao processo do daemon.
 
@@ -66,6 +68,9 @@ Type=simple
 WorkingDirectory=%h/project-a
 # Run `which qwen` to find the absolute path. systemd does NOT read $PATH.
 ExecStart=/PATH/TO/qwen serve --hostname 127.0.0.1 --port 4170 --workspace %h/project-a --workspace %h/project-b
+# Replace the first entry with trusted directories that contain qwen's
+# interpreter and user-installed tools. systemd does not read shell profiles.
+Environment=PATH=/PATH/TO/USER/BIN:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 # Read the bearer token from a chmod 600 file rather than inlining it
 # in the unit. `Environment=` would expose the token in the unit file
 # (typically 644 = world-readable). EnvironmentFile keeps the token in
@@ -100,7 +105,7 @@ systemctl --user disable --now qwen-serve.service
 
 Sem `loginctl enable-linger`, a instância do systemd em nível de usuário é encerrada quando o usuário faz logout e só reinicia no próximo login — em uma máquina de desenvolvimento headless, o daemon não sobreviveria ao término de uma sessão SSH. `enable-linger` é o que faz com que as reinicializações realmente funcionem.
 
-**Alternativa em todo o sistema** (máquinas de desenvolvimento compartilhadas, menos comum): coloque a unidade em `/etc/systemd/system/qwen-serve@.service` com `User=%i`, gerencie via `sudo systemctl enable --now qwen-serve@<username>.service`. O corpo do `[Service]` é o mesmo, mas a exposição de `Environment=` legível por todos é ainda mais problemática nesse nível, portanto use sempre `EnvironmentFile=` apontando para o arquivo `chmod 600` do usuário. Prefira nível de usuário + linger para estações de trabalho de usuário único.
+**Alternativa em todo o sistema** (máquinas de desenvolvimento compartilhadas, menos comum): coloque a unidade em `/etc/systemd/system/qwen-serve@.service` com `User=%i`, gerencie via `sudo systemctl enable --now qwen-serve@<username>.service`. O mesmo corpo de `[Service]` caso contrário. O `PATH` não sensível pode permanecer em `Environment=`, mas nunca coloque o bearer token lá: use `EnvironmentFile=` apontando para o arquivo `chmod 600` do usuário. Prefira nível de usuário + linger para estações de trabalho de usuário único.
 
 ## macOS: agente de usuário do launchd
 
@@ -134,6 +139,10 @@ Sem `loginctl enable-linger`, a instância do systemd em nível de usuário é e
   <string>/Users/YOUR-USERNAME/project-a</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <!-- launchd does not read shell profiles. Replace the first entry with
+         trusted directories containing qwen's interpreter and user tools. -->
+    <key>PATH</key>
+    <string>/PATH/TO/USER/BIN:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <!-- DO NOT COMMIT this file with a real token. Also chmod 600 the
          plist itself so the inlined token is not world-readable. -->
     <key>QWEN_SERVER_TOKEN</key>
@@ -178,6 +187,8 @@ launchctl load   ~/Library/LaunchAgents/com.qwenlm.qwen-serve.plist
 launchctl unload ~/Library/LaunchAgents/com.qwenlm.qwen-serve.plist      # para parar
 tail -f ~/Library/Logs/qwen-serve/out.log ~/Library/Logs/qwen-serve/err.log
 ```
+
+Após iniciar ou reiniciar qualquer serviço, abra uma nova sessão do daemon e verifique se as ferramentas que ele precisa são resolvidas sem alterar o `PATH` dentro do comando, por exemplo `command -v gh`. Se uma ferramenta estiver faltando, adicione seu diretório absoluto confiável ao `PATH` do serviço e recarregue o serviço; não dependa de `~/.zshrc`, `~/.bashrc` ou outro perfil de shell interativo.
 
 Após editar o plist (por exemplo, rotacionando o token), você deve executar `unload` e depois `load` novamente — o `launchctl` não recarrega automaticamente alterações no plist como o `systemd daemon-reload` faz. Observação: cada `load` trunca os arquivos de log; salve‑os se estiver investigando um incidente antes de rotacionar.
 
@@ -249,8 +260,8 @@ Uma **reinicialização** do daemon interrompe todas as sessões ao vivo em anda
 
 ## Escopo e orientação relacionada de implantação
 
-- **Contêineres e proxies reversos** — esta página fornece apenas modelos de gerenciador de serviço local. Para requisitos de listener, origem do navegador e certificado, veja [Web Shell remoto e acesso por telefone](./qwen-serve.md#remote-web-shell-and-phone-access) e [HTTPS / TLS](./qwen-serve.md#https--tls-for-mobile--cross-device-access). Implantações multi-tenant requerem um orquestrador externo com daemons separados para principais de segurança independentes.
+- **Contêineres e proxies reversos** — esta página fornece apenas modelos de gerenciador de serviço local. Para requisitos de listener, origem do navegador e certificado, veja [Vincular a uma interface de rede](./qwen-serve-security.md#bind-to-a-network-interface) e [HTTPS / TLS](./qwen-serve-security.md#https--tls). Implantações multi-tenant requerem um orquestrador externo com daemons separados para principais de segurança independentes.
 - **Federação entre hosts / coordenação de múltiplos daemons** — um daemon pode hospedar múltiplos runtimes de workspace registrados, mas daemons não coordenam estado de sessão entre si.
 - **Serviço nativo do Windows** (`nssm`, wrapper do Service Control Manager) — por enquanto use [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) e siga a seção do systemd acima.
 
-Veja as [notas de implantação e segurança](./qwen-serve.md#deployment-and-security-notes) e [Autenticação](./qwen-serve.md#authentication) no guia do usuário principal para o modelo de segurança atual e opções de token.
+Veja [Antes de expor](./qwen-serve.md#before-you-expose-it) e [Autenticação](./qwen-serve-security.md#authentication) para o modelo de segurança atual e opções de token.

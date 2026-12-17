@@ -85,6 +85,8 @@ npm install -g @qwen-code/qwen-code@nightly
 
 ### リリースがキューで待機している場合
 
+`ECS_RELEASE_HOST_RUNNER_ENABLED=true` を設定すると、リリースビルドは x64 の `ecs-qwen-release-host` ランナー上で別の OSS ジョブ用にエクスポーターレンダラーをステージングします。このプールをプロビジョニングし、`production-release` の Aliyun OIDC ロールを確認してから有効化してください。ホステッドパブリッシャーは npm に公開する前に、OSS に対して最終レンダラーマニフェストを検証します。プールが無効な場合、ホステッドジョブはレンダラーのビルドとアップロードを自身で行います。
+
 `Publish Release` は GitHub ホステッドランナーで実行され、ECS プールに移動できません:[npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) はクラウドホステッドランナーのみをサポートしているため、セルフホステッドパブリッシャーは認証に失敗し、provenance を生成できません。`audio-capture-prebuilds.yml` の macOS と Windows の leg もホステッドされています。これらはネイティブツールチェーンに対してビルドを行うためです。Linux の leg のみ `ecs-qwen-release-host` を選択します。
 
 ホステッドランナーの並行性はアカウント全体で共有され、PR レビュー、自動修正、トリアージの自動化と共有されているため、これらのホステッドステップはそれらのトラフィックの後ろでキューに入ります。キューに入ったステップは失敗したリリースではありません:GitHub がまだランナーを割り当てておらず、ログはまだ空であり、`timeout-minutes` のカウントは実行が始まってからのみ開始されます。2026-11-01 では、publish がランナーを 2 時間 33 分待機し、その後 5 分 37 秒で完了しました。その周辺の nightly はビルド完了後 3～4 秒でディスパッチされていました。手動リリースが時間的に重要な場合は、nightly を使用するか、Asia/Shanghai の業務時間ピーク外でディスパッチしてください。

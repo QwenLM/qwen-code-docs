@@ -24,7 +24,7 @@ Voice Input ist Diktat, keine Konversation: Es erzeugt Text für den aktuellen P
 - Ein [sicherer Kontext](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts):
   Öffne die WebShell über `localhost` / `127.0.0.1` oder über HTTPS. Browser
   blockieren den Mikrofonzugriff bei normalem HTTP über eine LAN-IP — siehe
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls).
 - Mikrofonberechtigung für die Seite im Browser (und für den Browser in den
   Datenschutz-Einstellungen des Betriebssystems).
 
@@ -152,7 +152,7 @@ verfeinert Transkripte nicht.
   der Daemon bewirbt die Voice-Funktion nicht (z. B. wenn die ACP-HTTP-Oberfläche
   mit `QWEN_SERVE_ACP_HTTP=0` deaktiviert ist).
 - **"Microphone needs a secure context"** — Öffne die WebShell über
-  `localhost`/`127.0.0.1` oder konfiguriere [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  `localhost`/`127.0.0.1` oder konfiguriere [TLS](../qwen-serve-security.md#https--tls).
 - **"Microphone blocked"** — Erlaube das Mikrofon für die Seite
   (Kamera-/Schloss-Symbol in der Adressleiste) und für den Browser in den
   Datenschutz-Einstellungen des Betriebssystems.

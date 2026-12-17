@@ -31,7 +31,7 @@ ASR-модели и вставляет транскрипт в композер 
 - [Безопасный контекст](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts):
   открывайте Web Shell через `localhost` / `127.0.0.1` или по HTTPS. Браузеры блокируют
   доступ к микрофону по обычному HTTP через LAN IP — см.
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls).
 - Разрешение на использование микрофона для сайта в браузере (и для браузера в
   настройках конфиденциальности вашей операционной системы).
 
@@ -98,7 +98,7 @@ system-defaults; см.
 демоне с несколькими рабочими пространствами каждое доверенное рабочее пространство использует свою голосовую модель и
 настройки; недоверенные вторичные рабочие пространства не предлагают голосовой ввод.
 
-## Диктовка промпта [#dictate-a-prompt]
+## Диктовка промпта
 
 - **Режим hold** (по умолчанию): нажмите и удерживайте кнопку микрофона, говорите, затем
   отпустите, чтобы остановить.
@@ -150,7 +150,7 @@ system-defaults; см.
   анонсирует функцию голоса (например, когда HTTP-поверхность ACP
   отключена через `QWEN_SERVE_ACP_HTTP=0`).
 - **"Microphone needs a secure context"** — откройте Web Shell через
-  `localhost`/`127.0.0.1` или настройте [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access).
+  `localhost`/`127.0.0.1` или настройте [TLS](../qwen-serve-security.md#https--tls).
 - **"Microphone blocked"** — разрешите микрофон для сайта (иконка камеры/замка в адресной строке)
   и для браузера в настройках конфиденциальности ОС.
 - **"No voice model is configured for this workspace"** — выберите модель командой

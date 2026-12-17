@@ -16,6 +16,8 @@ Este documento lista os atalhos de teclado disponíveis no Qwen Code.
 | `Alt/Option+M`                   | Alterna a saída de Markdown entre visualizações renderizadas avançadas e o modo bruto/código. No macOS, o terminal deve enviar Option como Meta.                                                                                                                                                                 |
 | `Shift+Tab` (`Tab` no Windows)   | Alterna entre os modos de aprovação (`plan` → `default` → `auto-edit` → `auto` → `yolo`)                                                                                                                                                                                |
 
+Ao confirmar uma saída com `Ctrl+C` ou `Ctrl+D`, pressione o mesmo atalho novamente dentro de um segundo. Essa janela de confirmação também se aplica enquanto o diálogo de autenticação estiver aberto. Enquanto uma tentativa de login estiver em andamento, `Ctrl+C` é ignorado; com o buffer de entrada vazio, pressione `Ctrl+D` duas vezes dentro da mesma janela para sair.
+
 ## Prompt de entrada
 
 | Atalho                                                | Descrição                                                                                                                           |
@@ -68,6 +70,8 @@ Estes atalhos se aplicam enquanto um comando shell interativo em primeiro plano 
 ## Diálogo de Tarefas em segundo plano
 
 Foque o pill de Tarefas em segundo plano no rodapé (use `Down Arrow` a partir de um compositor vazio — isso atravessa o painel de agente ao vivo e, se presente, a barra de abas da Arena primeiro) e pressione `Enter` para abrir o diálogo. Ele lista agentes em segundo plano, shells, monitores, execuções de fluxo de trabalho e memory dreams.
+
+Uma aprovação de fluxo de trabalho que abre a lista automaticamente permanece selecionada quando outras tarefas iniciam ou terminam e a lista é reordenada.
 
 | Atalho                    | Descrição                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -136,7 +140,7 @@ Quando `ui.useTerminalBuffer` está ativado e `ui.mouseTracking` está habilitad
 
 Dentro do tmux, alguns terminais traduzem gestos de trackpad ou da roda do mouse em sequências simples de `Up Arrow` e `Down Arrow` antes que o `qwen-code` as receba. Esses bytes são idênticos aos pressionamentos reais das teclas de seta, então o `qwen-code` não consegue distinguir se você pretendia rolar a viewport ou navegar pelo histórico de prompts.
 
-Se a rolagem com trackpad alterar o histórico de prompts no tmux, certifique-se de que `ui.useTerminalBuffer` esteja habilitado; em seguida, use `Shift+Up` / `Shift+Down`, ou a roda do mouse quando o tmux encaminhar os eventos da roda para o aplicativo (requer `ui.mouseTracking`). Se preferir o scrollback do host, ajuste as associações de mouse do tmux para os eventos da roda.
+Se a rolagem com trackpad alterar o histórico de prompts no tmux, certifique-se de que `ui.useTerminalBuffer` esteja habilitado; em seguida, use `Shift+Up` / `Shift+Down`, ou a roda do mouse quando o tmux encaminhar os eventos da roda para o aplicativo (requer `ui.mouseTracking`). Se preferir que `Up Arrow` / `Down Arrow` simples rolem a viewport enquanto o compositor está vazio, defina `ui.arrowKeysScrollTranscript` como `true` — o histórico de entrada então passa para `Ctrl+P` / `Ctrl+N` a partir de um compositor vazio. Se preferir o scrollback do host, ajuste as associações de mouse do tmux para os eventos da roda.
 
 ## Integração com IDE
 
