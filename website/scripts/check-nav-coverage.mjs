@@ -6,8 +6,8 @@
 // appended it after the curated entries with a filename-derived title. That
 // went unnoticed for three months.
 //
-// This catches the same shape early: a page or directory that exists under
-// `content/en` but has no entry in its parent `_meta.ts`.
+// This catches pages and sections under `content/en` missing from their
+// parent `_meta.ts`. Nextra cannot route directories containing only assets.
 //
 // Scope notes:
 //   - Pages as well as directories. Sections are the loudest failure, but the
@@ -40,7 +40,7 @@ function metaKeys(metaPath) {
 }
 
 /**
- * Find pages and directories with no entry in their parent `_meta.ts`.
+ * Find pages and directories containing pages missing from their parent `_meta.ts`.
  *
  * A level whose directory has no `_meta.ts` at all is skipped: Nextra orders it
  * automatically and there is no mirror to fall behind.
@@ -54,18 +54,23 @@ export function findUnlistedEntries(contentRoot) {
   const walk = (dir, relative) => {
     const keys = metaKeys(path.join(dir, '_meta.ts'));
     const child = (name) => (relative ? `${relative}/${name}` : name);
+    let hasPage = false;
 
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (NON_PAGE_DIRS.has(entry.name)) continue;
+        if (!walk(path.join(dir, entry.name), child(entry.name))) continue;
+        hasPage = true;
         if (keys && !keys.has(entry.name)) unlisted.push(child(entry.name));
-        walk(path.join(dir, entry.name), child(entry.name));
         continue;
       }
       const page = entry.name.match(/^(.+)\.mdx?$/);
-      if (!page || page[1] === 'index') continue;
+      if (!page) continue;
+      hasPage = true;
+      if (page[1] === 'index') continue;
       if (keys && !keys.has(page[1])) unlisted.push(child(page[1]));
     }
+    return hasPage;
   };
 
   walk(contentRoot, '');
