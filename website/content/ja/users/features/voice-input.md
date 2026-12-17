@@ -29,7 +29,7 @@ Qwen Code は音声をプロンプトテキストに文字起こしできます�
 - [セキュアコンテキスト](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)：
   Web Shell は `localhost` / `127.0.0.1` または HTTPS 経由で開いてください。ブラウザーは
   LAN IP 上のプレーン HTTP でマイクアクセスをブロックします —
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)を参照。
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls)を参照。
 - サイトに対するマイクの許可（および OS のプライバシー設定でのブラウザーに対する許可）。
 
 上記のデーモン、セキュアコンテキスト、ブラウザー許可の要件は Web Shell に適用されます。
@@ -94,7 +94,7 @@ Chat Completions を呼び出し、ストリーミングモデルは同じホス
 マルチワークスペースデーモンでは、各信頼されたワークスペースが独自の音声モデルと
 設定を解決します。信頼されていないセカンダリワークスペースでは音声入力は提供されません。
 
-## プロンプトをディクテーションする [#dictate-a-prompt]
+## プロンプトをディクテーションする
 
 - **Hold モード**（デフォルト）：マイクボタンを長押しして話し、離して停止します。
 - **Tap モード**（`general.voice.mode: "tap"`）：1 回クリックで録音開始、
@@ -146,7 +146,7 @@ Qwen ASR モデルにのみ適用されます。`keytermsFile` 設定はユー�
   デーモンが音声機能をアドバタイズしていません（例：ACP HTTP サーフェスが
   `QWEN_SERVE_ACP_HTTP=0` で無効になっている場合）。
 - **"Microphone needs a secure context"** — Web Shell を
-  `localhost`/`127.0.0.1` 経由で開くか、[TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)を
+  `localhost`/`127.0.0.1` 経由で開くか、[TLS](../qwen-serve-security.md#https--tls)を
   設定してください。
 - **"Microphone blocked"** — サイト（アドレスバーのカメラ/ロックアイコン）および
   OS のプライバシー設定でブラウザーに対するマイクを許可してください。

@@ -2,6 +2,8 @@
 
 Diese Anleitung beschreibt die Einrichtung eines Qwen Code Kanals auf DingTalk (钉钉).
 
+Um Benachrichtigungen oder geplante Ergebnisse an einen benutzerdefinierten Gruppen-Robot ohne Anwendungs-Bot zu senden, verwende [DingTalk Webhook Sending](./dingtalk-webhook). Die folgende Einrichtung gilt für die konversationelle Integration des Anwendungs-Bots.
+
 ## Voraussetzungen
 
 - Ein DingTalk-Organisationskonto
@@ -31,7 +33,7 @@ Füge den Kanal zu `~/.qwen/settings.json` hinzu:
       "clientId": "$DINGTALK_CLIENT_ID",
       "clientSecret": "$DINGTALK_CLIENT_SECRET",
       "useConnectionManager": true,
-      "senderPolicy": "open",
+      "privatePolicy": "open",
       "sessionScope": "user",
       "cwd": "/path/to/your/project",
       "instructions": "You are a concise coding assistant responding via DingTalk.",
@@ -102,6 +104,47 @@ du andere Felder bearbeitest.
 
 Setze `"useConnectionManager": false`, um den Connection Manager von Qwen Code zu deaktivieren und auf das Keepalive- und automatische Reconnect-Verhalten des SDKs zurückzufallen.
 
+### Turn Output Mode
+
+Die [gemeinsame `outputMode`-Einstellung](./overview#turn-output-mode) steuert, wann DingTalk Assistenten-Ergebnisse zustellt. DingTalk ist derzeit der einzige Adapter, der in diese Richtlinie integriert ist. Der Standard ist `per_turn`, auch wenn `outputMode` weggelassen wird:
+
+- `per_task`: wartet, bis die Hauptaufgabe und ihre zugehörigen Hintergrund-Aufgaben und Benachrichtigungen abgeschlossen sind, und stellt dann eine einzige finale Ergebniskarte mit der letzten nicht-leeren Assistentenantwort der Aufgabe zu.
+- `per_response`: jede vollständige Assistentenantwort erhält ihre eigene abgeschlossene Ergebniskarte. Token-Chunks aktualisieren die aktuelle Karte; sie erzeugen keine neuen Karten. Hintergrund-Assistentenantworten werden ebenfalls separat zugestellt.
+- `per_turn`: die Haupt-Statuskarte wird mit der letzten nicht-leeren Assistentenantwort des Turns abgeschlossen, sobald der Haupt-Prompt endet. Jeder spätere Benachrichtigungs-Turn im Hintergrund behält seine eigene letzte nicht-leere Assistentenantwort und sendet sie als separate abgeschlossene Karte.
+
+Hintergrund-Shell-, Monitor- und Workflow-Ausgaben enthalten in `per_turn` und `per_task` eine Überschrift mit ihrer Art, ihrem Status und ihrem Aufgabenlabel, sofern verfügbar. In `per_response` wird der Antworttext unverändert zugestellt. Hintergrund-Agent-Antworten behalten in jedem Modus ihren ursprünglichen Text.
+
+Im Standardmodus `per_turn` verlängern Hintergrund-Aufgaben niemals die Lebensdauer der Hauptkarte, und ein späterer Callback kann sie nicht überschreiben. Beispielsweise erzeugt ein Hauptergebnis gefolgt von elf separaten Hintergrund-Benachrichtigungs-Turns eine Hauptergebniskarte und elf Folge-Ergebniskarten. Wähle `per_task`, um auf die zugehörige Hintergrundarbeit dieser Aufgabe zu warten und stattdessen ein einziges finales Ergebnis zu erhalten. Das Ergebnis stammt vom Assistenten; es wird keine zusätzliche Zusammenfassung generiert und Zwischenantworten werden nicht konkateniert.
+
+```json
+{
+  "channels": {
+    "my-dingtalk": {
+      "type": "dingtalk",
+      "clientId": "$DINGTALK_CLIENT_ID",
+      "clientSecret": "$DINGTALK_CLIENT_SECRET",
+      "outputMode": "per_turn",
+      "interactiveCards": {
+        "enabled": true,
+        "statusCard": { "enabled": true }
+      }
+    }
+  }
+}
+```
+
+Interaktive Statuskarten bieten die native Kartendarstellung. Wenn Statuskarten nicht verfügbar sind oder alle interaktiven Karten deaktiviert sind, gilt dieselbe Ausgaberichtlinie über gewöhnliche Nachrichten: `per_task` wartet auf die vollständige Aufgabe, `per_response` sendet jede vollständige Antwort, und `per_turn` sendet ein Ergebnis pro Turn. Hintergrund-Ergebnisse, die das Karteninhaltslimit überschreiten, weichen ebenfalls auf gewöhnliche Nachrichten aus. Plattform-Nachrichtenlängenbeschränkungen können langen Text aufteilen. Datei- und Bildzustellung behält ihre bestehenden Regeln.
+
+Die Einstellung gilt für DingTalk-Konversationsantworten und ihre zugehörigen Hintergrund-Folgeaktionen. Sie fasst keine unabhängigen Aufgaben in derselben Konversation zusammen. Channel-Loops und Webhook-Runs behalten ihre bestehende Darstellung.
+
+`per_task` wartet auf Agent-, Hintergrund-Shell-, Monitor- und Workflow-Arbeit, die mit diesem Prompt verknüpft ist, einschließlich Arbeit, die von ihren Benachrichtigungs-Turns gestartet wurde. Pausierte Aufgaben und langlaufende Monitor halten sie offen, bis sie abgeschlossen sind oder du abbrichst. Zukünftige geplante Runs und unabhängig verwaltete Daemon-Child-Sessions sind separate Arbeit und werden nicht in diese Aufgabengrenze einbezogen.
+
+Wenn Todo Stop Guard vor einer in derselben Session in der Warteschlange stehenden Nachricht nachgibt, endet die wartende `per_task`-Anfrage als abgebrochen, damit die wartende Nachricht starten kann. Ihre behaltene Antwort wird nicht als erfolgreiches Aufgabenergebnis zugestellt. Zugehörige Hintergrundarbeit bleibt der Session verfügbar.
+
+Eigenständige Hintergrund-Turns, die unterbrochen werden oder nach zehn Minuten nicht beendet sind, können ein als teilweise gekennzeichnetes Ergebnis zustellen. Dies öffnet eine abgeschlossene Hauptkarte nicht erneut.
+
+Nur `per_task`, `per_response` und `per_turn` werden akzeptiert. Die nicht veröffentlichten Werte `final_only` und `process_and_result` sind keine Aliase; ersetze sie durch den gewünschten Modus. Das Entfernen von `outputMode` stellt den Standard `per_turn` wieder her. Es gibt keinen separaten Schalter zur Hintergrund-Aggregation.
+
 ## Ausführen
 
 ```bash
@@ -169,6 +212,8 @@ Du kannst Fotos und Dokumente an den Bot senden, nicht nur Text.
 
 **Dateien:** Sende eine PDF-, Code-Datei oder ein beliebiges Dokument. Der Bot lädt sie von DingTalks Servern herunter und speichert sie lokal, damit der Agent sie mit seinen Dateiwerkzeugen lesen kann. Audio- und Videodateien werden ebenfalls unterstützt. Dies funktioniert mit jedem Modell.
 
+**Generierte Dateien:** Bitte den Agenten explizit, eine fertige lokale Datei zu senden, und er kann die Datei als natives DingTalk-Attachment zurückgeben. Dateien müssen nicht leer, nicht größer als 20 MB und innerhalb des konfigurierten Workspace oder des temporären Systemverzeichnisses liegen. Eine Antwort kann höchstens fünf Dateien senden. Upload- oder Zustellfehler werden stattdessen im finalen Text gemeldet.
+
 ## Weitergeleitete Chat-Verläufe
 
 Du kannst eine Reihe von Nachrichten aus einem anderen Chat an den Bot weiterleiten (DingTalks „combined forward"), entweder als eigenständige Nachricht oder als Nachricht, auf die du antwortest. Der Bot expandiert den Verlauf in Text für den Agenten: Titel und Zusammenfassung des Verlaufs werden zu einer Kopfzeile, und jede weitergeleitete Nachricht wird unter `[Chat record messages]` als `Absender: Nachricht` aufgelistet. Eine weitergeleitete Nachricht, deren Inhalt nicht textbasiert ist, wird als Platzhalter angezeigt – `[image]`, `[file: <Name>]`, `[audio]`, `[video]`.
@@ -193,8 +238,8 @@ Das mehrzeilige Layout oben ist das, was der Agent in einem 1:1-Chat sieht. In e
 ## Tipps
 
 - **Verwende DingTalk-Markdown-bewusste Anweisungen** – DingTalk unterstützt Überschriften, Fettdruck, Links, Codeblöcke und Tabellen. Halte Tabellen kompakt, da schmale Bildschirme horizontal scrollen können.
-- **Zugriff einschränken** – In einem Organisationskontext kann `senderPolicy: "open"` akzeptabel sein. Für strengere Kontrolle verwende `"allowlist"` oder `"pairing"`. Details findest du unter [DM Pairing](./overview#dm-pairing).
-- **Referenzierte Nachrichten** – Das Zitieren (Antworten auf) einer Benutzernachricht fügt den zitierten Text als Kontext für den Agenten hinzu. Wenn die zitierte Nachricht ein Bild, eine Datei, eine Audio- oder Videonachricht ist, lädt der Bot sie herunter und fügt sie auf dieselbe Weise bei wie bei direktem Senden. Das Zitieren von Bot-Antworten wird noch nicht unterstützt.
+- **Zugriff einschränken** – In einem Organisationskontext kann `privatePolicy: "open"` akzeptabel sein. Für strengere Kontrolle verwende `"allowlist"` oder `"pairing"`. Details findest du unter [DM Pairing](./overview#dm-pairing).
+- **Referenzierte Nachrichten** – Das Zitieren (Antworten auf) einer Benutzernachricht fügt den zitierten Text als Kontext für den Agenten hinzu. Rich-Text-Zitate bewahren ihre Textreihenfolge und fügen eingebettete Bilder bei. Wenn die zitierte Nachricht ein Bild, eine Datei, eine Audio- oder Videonachricht ist, lädt der Bot sie herunter und fügt sie auf dieselbe Weise bei wie bei direktem Senden. Das Zitieren von Bot-Antworten wird noch nicht unterstützt.
 
 ## Fehlerbehebung
 
@@ -216,6 +261,6 @@ Das mehrzeilige Layout oben ist das, was der Agent in einem 1:1-Chat sieht. In e
 
 Dies bedeutet, dass DingTalk keinen Antwort-Endpunkt im Nachrichten-Callback enthalten hat. Dies kann passieren, wenn die Berechtigungen des Bots falsch konfiguriert sind. Überprüfe die Bot-Einstellungen im Developer Portal.
 
-### „Sorry, something went wrong processing your message“
+### „Unable to process this message“
 
-Dies bedeutet normalerweise, dass der Agent auf einen Fehler gestoßen ist. Überprüfe die Terminalausgabe auf Details.
+Die Antwort identifiziert die Fehlerkategorie und schlägt einen nächsten Schritt vor. Wenn das Problem weiterhin besteht, gib dem Bot-Administrator die in der Antwort angezeigte Referenz weiter; dieselbe Referenz erscheint neben dem detaillierten Fehler im Channel-Prozess-Log.

@@ -85,6 +85,8 @@ Wenn ein Schritt im Release-Workflow fehlschlägt, wird automatisch ein neues Is
 
 ### Wenn ein Release in der Warteschlange wartet
 
+Mit `ECS_RELEASE_HOST_RUNNER_ENABLED=true` plant der Release-Build den Export-Renderer für einen separaten OSS-Job auf einem x64 `ecs-qwen-release-host` Runner. Provisionieren Sie diesen Pool und bestätigen Sie die `production-release` Aliyun OIDC Rolle vor der Aktivierung. Der gehostete Publisher verifiziert das finale Renderer-Manifest gegen OSS vor der Veröffentlichung auf npm. Bei deaktiviertem Pool baut und lädt der gehostete Job den Renderer selbst hoch.
+
 `Publish Release` läuft auf einem GitHub-gehosteten Runner und kann nicht in die ECS-Pools verschoben werden: [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) unterstützt nur Cloud-gehostete Runner, daher würde ein selbst gehosteter Publisher bei der Authentifizierung fehlschlagen und keine Provenienz ausgeben. Die macOS- und Windows-Steps von `audio-capture-prebuilds.yml` sind ebenfalls gehostet, da sie gegen native Toolchains bauen; nur die Linux-Steps wählen `ecs-qwen-release-host`.
 
 Die gehostete Concurrency ist accountweit und wird mit der PR-Review-, Autofix- und Triage-Automatisierung geteilt, sodass diese gehosteten Steps hinter diesem Traffic in der Warteschlange stehen. Ein Step in der Warteschlange ist kein fehlgeschlagenes Release: GitHub hat ihm noch keinen Runner zugewiesen, sein Log ist noch leer, und `timeout-minutes` beginnt erst zu zählen, wenn er läuft. Am 2026-11-01 wartete ein Publish 2h33m auf einen Runner und wurde dann in 5m37s abgeschlossen, während die Nightlies in der Umgebung 3–4s nach ihrem Build-Abschluss versandt wurden. Bevorzugen Sie das Nightly, oder verschieben Sie den Versand außerhalb der Asia/Shanghai-Hauptgeschäftszeit, wenn ein manuelles Release zeitkritisch ist.
@@ -105,7 +107,7 @@ Nach dem Veröffentlichen eines neuen Releases sollte ein Smoke-Test durchgefüh
 Das obige Muster zum Erstellen von Patch- oder Hotfix-Releases von aktuellen oder älteren Commits hinterlässt das Repository im folgenden Zustand:
 
 1.  Der Tag (`vX.Y.Z-patch.1`): Dieser Tag zeigt korrekt auf den ursprünglichen Commit auf main, der den stabilen Code enthält, den Sie veröffentlichen wollten. Dies ist entscheidend. Jeder, der diesen Tag auscheckt, erhält den genauen Code, der veröffentlicht wurde.
-2.  Der Branch (`release-vX.Y.Z-patch.1`): Dieser Branch enthält einen neuen Commit zusätzlich zum getaggten Commit. Dieser neue Commit enthält nur die Versionsnummernänderung in package.json (und anderen zugehörigen Dateien wie package-lock.json).
+2.  Der Branch (`release-vX.Y.Z-patch.1`): Dieser Branch enthält einen neuen Commit zusätzlich zum getaggten Commit. Dieser neue Commit enthält nur die Versionsnummernänderung in package.json (und den anderen Workspace-Manifesten).
 
 Diese Trennung ist gut. Sie hält die History Ihres main-Branches frei von releasespezifischen Versionssprüngen, bis Sie sich entscheiden, sie zusammenzuführen.
 
@@ -229,6 +231,6 @@ Dies teilt NPM mit, dass jeder Ordner im `packages`-Verzeichnis ein separates Pa
 
 ### Vorteile von Workspaces
 
-- **Vereinfachte Abhängigkeitsverwaltung**: Das Ausführen von `npm install` vom Stammverzeichnis des Projekts installiert alle Abhängigkeiten für alle Pakete im Workspace und verknüpft sie miteinander. Das bedeutet, dass Sie `npm install` nicht in jedem Paketverzeichnis ausführen müssen.
-- **Automatische Verknüpfung**: Pakete innerhalb des Workspace können voneinander abhängen. Wenn Sie `npm install` ausführen, erstellt NPM automatisch Symlinks zwischen den Paketen. Das bedeutet, dass Änderungen an einem Paket sofort für andere Pakete verfügbar sind, die davon abhängen.
+- **Vereinfachte Abhängigkeitsverwaltung**: Das Ausführen von `corepack pnpm install --frozen-lockfile` vom Stammverzeichnis des Projekts installiert die Abhängigkeiten jedes Pakets im Workspace und verknüpft die Pakete miteinander, sodass Sie nicht in jedem Paketverzeichnis installieren müssen.
+- **Automatische Verknüpfung**: Pakete innerhalb des Workspace können voneinander abhängen. Wenn Sie vom Stammverzeichnis installieren, erstellt pnpm Symlinks zwischen den Paketen. Das bedeutet, dass Änderungen an einem Paket sofort für andere Pakete verfügbar sind, die davon abhängen.
 - **Vereinfachte Skriptausführung**: Sie können Skripte in jedem Paket vom Stammverzeichnis des Projekts aus mit dem Flag `--workspace` ausführen. Um beispielsweise das `build`-Skript im `cli`-Paket auszuführen, können Sie `npm run build --workspace @qwen-code/qwen-code` ausführen.

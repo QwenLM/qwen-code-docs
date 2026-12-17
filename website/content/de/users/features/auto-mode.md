@@ -1,27 +1,71 @@
 # Auto Mode
 
-Auto Mode verwendet einen LLM-Klassifizierer, um jeden Tool-Aufruf zu bewerten und zu entscheiden, ob er automatisch genehmigt werden soll. Er liegt zwischen Auto-Edit (das nur Dateiänderungen automatisch genehmigt) und YOLO (das alles automatisch genehmigt).
+Auto Mode verwendet einen LLM-Klassifizierer, um Tool-Aufrufe, die eine Überprüfung erfordern, zu bewerten und zu entscheiden, ob sie automatisch genehmigt werden sollen. Er liegt zwischen Auto-Edit (das nur Datei-Edits automatisch genehmigt) und YOLO (das alles automatisch genehmigt).
 
 Diese Seite ist die Referenz für die Konfiguration und Fehlerbehebung von Auto Mode. Eine Einführung findest du in der
 [Approval Mode overview](./approval-mode.md#4-auto-mode---classifier-driven-approval).
 
 ## Funktionsweise
 
-Wenn du dich im Auto Mode befindest und der Agent versucht, ein Tool auszuführen, durchläuft Qwen Code drei Ebenen in folgender Reihenfolge:
+Wenn du dich im Auto Mode befindest, prüft Qwen Code die Tool-Berechtigungen, bevor der Klassifizierer aufgerufen wird.
 
-1. **acceptEdits Fast-Path** — Edit / Write, deren Zielpfad sich im Workspace befindet, werden automatisch genehmigt, ohne den Klassifizierer aufzurufen.
-   **Ausnahme:** Schreibvorgänge auf Qwen Codes eigene Selbstmodifikations-Oberflächen
-   (`.qwen/settings*.json`, `QWEN.md`, `AGENTS.md`, `QWEN.local.md`,
-   konfigurierte Kontext-Dateinamen, `.qwen/rules/`, `.qwen/commands/`,
-   `.qwen/agents/`, `.qwen/skills/`, `.qwen/hooks/`, `.mcp.json`) und
-   Persistenz-Oberflächen (`.git/`, `.husky/`, `package.json`, `.npmrc`,
-   `Makefile`, `.github/workflows/`, usw.) werden auch dann durch den Klassifizierer geleitet, wenn sie sich im Workspace befinden. Symlinks, die auf geschützte Pfade zeigen, werden ebenfalls aufgelöst und abgelehnt. Shell-Befehle, die diese Pfade über `cd && bash -lc '...'` oder andere Wrapper erreichen, durchlaufen ebenfalls den Klassifizierer.
-2. **Safe-Tool-Allowlist** — Nur lesende und nur Metadaten verändernde integrierte Tools
-   (Read, Grep, Glob, LS, LSP, TodoWrite, AskUserQuestion usw.) werden
-   automatisch genehmigt, ohne den Klassifizierer aufzurufen.
-3. **LLM-Klassifizierer** — Alles andere (Shell-Befehle, Web-Fetches,
-   Sub-Agent-Spawns, Edits außerhalb des Workspaces, MCP-Tools) wird an
-   einen zweistufigen Klassifizierer gesendet:
+1. **Non-Shell-Fast-Path** — Integrierte Dateilese- und Suchoperationen, ausgewählte
+   Metadaten-Tools und gewöhnliche In-Workspace-Datei- und Notebook-Edits können den
+   Klassifizierer überspringen.
+   - Edits/Writes, die auf Ziele außerhalb des Workspace abzielen (`external_write`), und Shell-
+     Aufrufe, deren Arbeitsverzeichnis außerhalb des Workspace liegt
+     (`external_directory`), fallen auf manuelle Genehmigung zurück.
+   - Drittanbieter-MCP-Tools (`mcp__*`) durchlaufen den Klassifizierer, es sei denn, eine
+     Tool-Ebene `permissions.allow`-Regel gilt. In einem vertrauenswürdigen Workspace
+     durchlaufen Tools von einem Server, der mit `trust: true` markiert ist, dennoch den Klassifizierer,
+     selbst mit dieser Regel.
+   - Ausstehende Subagent-Launches, Web-Anfragen, Task-Änderungen, Medienverarbeitung,
+     Scheduling, Skill-Aufrufe und Artifact-Publikation durchlaufen den
+     Klassifizierer. Cross-Workspace-`create_sub_session`-Aufrufe erfordern eine Überprüfung,
+     selbst wenn eine explizite Allow-Regel gilt.
+   - Writes, die auf geschützte Konfigurations-, Instruktions- oder Persistenz-Oberflächen abzielen
+     (`AGENTS.md`, `QWEN.md`, `QWEN.local.md`, konfigurierte Kontext-
+     Dateinamen, `package.json`, `Makefile`, `GNUmakefile`, `justfile`,
+     `.justfile`, `Taskfile.yml`, `Taskfile.yaml`, `.github/workflows/`,
+     `.git/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.npmrc`,
+     `.gitconfig`, `.gitmodules`, `.ripgreprc`, Shell-rc/Profile-Dateien, globale
+     `~/.qwen/` / `QWEN_HOME` Konfigurations- und Erweiterungsverzeichnisse, und
+     Projekt-`.qwen/`-Konfiguration einschließlich `commands/`, `agents/`, und
+     `skills/`) werden durch den Klassifizierer geleitet. Runtime-Daten in `worktrees/`,
+     `memory/`, `agent-memory/`, `agent-memory-local/`, `plans/`, `todo.md`,
+     und `projects/*/memory/` sind von der `.qwen/`-Verzeichnis-weiten
+     Prüfung ausgenommen. Symlinks, die auf geschützte Pfade aufgelöst werden, werden ebenfalls abgefangen.
+2. **Shell-Risiko-Screening & destruktive Schutzmechanismen** — Shell-Befehle
+   (`run_shell_command` und `monitor`) behalten deterministische Vor-Klassifizierer-Schutzmechanismen
+   für destruktive Git/IaC-Befehle (`git reset --hard`, `git checkout -- .`,
+   `git clean -f`, `git stash drop`, `terraform`/`pulumi`/`cdk destroy`) und
+   `git commit --amend` auf ausführbaren Befehlsköpfen (wobei inerter Text in
+   Anführungszeichen, Kommentaren und Daten-Heredocs ignoriert wird, wenn die Shell aufgelöst werden kann).
+   Nur als read-only erkannte Befehle können den Klassifizierer überspringen.
+   Projekt-Skripte wie `npm test` durchlaufen die Überprüfung, selbst wenn
+   `permissions.allow` übereinstimmt. Jedes Segment eines zusammengesetzten Befehls,
+   einschließlich Redirections bei einem Heredoc-Header, trägt zur Read-Only-
+   Entscheidung bei.
+   Die folgenden Bedingungen können eine Überprüfung für einen ansonsten erlaubten Aufruf erfordern.
+   - Writes, Redirections (einschließlich `$HOME`/`${HOME}`), `git config`-Writes,
+     Heredocs/Herestrings oder Interpreter/Archiv-Befehle, die auf geschützte
+     oder System-Persistenz-Pfade abzielen (einschließlich über Wrapper wie
+     `cd .qwen && bash -lc '...'`), oder Befehle, die bekannte
+     Benutzer-Credentials lesen/exfiltrieren (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, usw.).
+   - Gefährliche Befehle (zum Beispiel `git push --force`, `git branch -D`,
+     `rm -r`/`-f`/`--recursive`/`--force`, `kubectl delete`, `curl | sh`,
+     oder destruktive SQL-Statements) oder Entfernungen, die auf kritische/Workspace-
+     Vorgängerpfade abzielen.
+   - Integrierte Hochrisiko-Befehlspresets (`rm`, `dd`, `mkfs*`, `chmod`, `chown`,
+     `systemctl`, `shutdown`, `iptables`, `git reset`/`checkout`/`restore`/
+     `clean`/`rm`/`stash drop|clear`, `find -delete`, usw.), es sei denn, sie sind durch eine
+     explizite `permissions.allow`-Regel abgedeckt.
+   - Vom Modell markiertes Risiko (`risk: true` bei `run_shell_command`), es sei denn, es ist durch eine
+     explizite `permissions.allow`-Regel abgedeckt.
+   - Ein Shell-Parse-Error, selbst mit einer expliziten `permissions.allow`-Regel.
+   - `permissions.autoMode.classifyAllShell: true` ist aktiviert.
+3. **LLM-Klassifizierer** — Aufrufe, die in Schritt 1 oder 2 markiert wurden, werden von einem
+   zweistufigen Klassifizierer ausgewertet:
    - **Stufe 1 (schnell)** — gibt nur `{ shouldBlock }` aus. Dauert ca. ~300 ms.
      Wenn `shouldBlock` `false` ist, wird die Aktion erlaubt und der Aufruf
      fortgesetzt.
@@ -37,25 +81,20 @@ Diese Überprüfung erhält denselben gefilterten Kontext und dieselbe Richtlini
 
 > [!tip]
 >
-> Shell-Befehle, die das Berechtigungssystem als nur lesend erkennt (z. B.
-> `ls`, `cat`, `git log`), werden automatisch genehmigt, bevor sie den
-> Klassifizierer erreichen. Setze `permissions.autoMode.classifyAllShell: true`, um
-> dies zu überschreiben und alle Shell-Befehle durch den Klassifizierer zu leiten –
-> siehe [Classify all shell commands](#classify-all-shell-commands) weiter unten.
+> Gewöhnliche Non-Shell-Tools und erkannte read-only Shell-Aufrufe können den
+> Klassifizierer überspringen. Verwende
+> [Classify all shell commands](#classify-all-shell-commands), um Shell-Aufrufe zu überprüfen,
+> die ansonsten genehmigt würden.
 
-## Harte Regeln haben immer Vorrang
+## Harte Regeln gewinnen trotzdem
 
 Auto Mode ersetzt **keine** harten Berechtigungsregeln. Bevor der Klassifizierer läuft:
 
 - `permissions.deny`-Regeln blockieren die Aktion mit dem Grund der Regel. Der
   Klassifizierer bekommt sie nie zu sehen.
-- `permissions.allow`-Regeln mit spezifischen Spezifiern (z. B.
-  `Bash(git status)`, `Read(./docs/**)`) erlauben weiterhin automatisch ohne den
-  Klassifizierer – **außer** wenn der Aufruf auf einen Schreibvorgang an einem
-  geschützten Selbstmodifikations- oder Persistenzpfad aufgelöst wird (siehe die Liste unter
-  "Funktionsweise"). In diesem Fall prüft Auto Mode den Aufruf erneut über
-  den Klassifizierer, damit eine Allow-Regel für `Bash(*)` nicht stillschweigend zur Erlaubnis wird, Qwen Code-Einstellungen, Commands, Hooks,
-  Skills oder MCP-Server umzuschreiben.
+- `permissions.allow` kann gewöhnliche Tool-Aufrufe autorisieren. Shell-Aufrufe benötigen
+  weiterhin eine Read-Only-Entscheidung und müssen die Risiko-Prüfungen bestehen. Eine übereinstimmende Allow-
+  Regel kann das Shell-Risiko-Flag oder Advisory-Presets aufheben.
 - `permissions.ask`-Regeln erzwingen eine manuelle Bestätigung, auch im Auto Mode.
 
 ## Zu weit gefasste Allow-Regeln werden im Auto Mode entfernt
@@ -132,7 +171,10 @@ Um den System-Prompt des Klassifizierers klein zu halten:
 
 ### Alle Shell-Befehle klassifizieren
 
-Standardmäßig werden nur lesende Shell-Befehle (`ls`, `cat`, `git status`, …) automatisch genehmigt, ohne den Klassifizierer aufzurufen – das Berechtigungssystem erkennt sie auf Ebene 3 als sicher und überspringt den Klassifizierer vollständig. Setze `classifyAllShell` auf `true`, um **jeden** Shell-Befehl durch den Klassifizierer zu zwingen, auch nur lesende:
+In-Workspace-Befehle, die Qwen Code als read-only erkennt, wie ein
+routinemäßiges `git status`, können den Klassifizierer überspringen. Projekt-Skripte wie
+`npm test` erfordern weiterhin eine Überprüfung unter einer expliziten Allow-Regel.
+Setze `classifyAllShell` auf `true`, um Shell-Befehle, die ansonsten genehmigt würden, an den Klassifizierer zu senden.
 
 ```json
 {
@@ -149,9 +191,7 @@ Dies ist nützlich für Produktions- oder Hochsicherheitsumgebungen, in denen du
 > [!note]
 >
 > `classifyAllShell` betrifft nur Shell-Befehle (`run_shell_command` und
-> `monitor`). Integrierte nur lesende Tools (`read_file`, `grep_search`,
-> `glob`, `list_directory` usw.) sind davon unberührt und verwenden weiterhin die
-> Fast-Path-Allowlist.
+> `monitor`). Non-Shell-Aufrufe folgen den oben beschriebenen Regeln.
 
 ## Auswerten der Entscheidung
 
@@ -208,16 +248,27 @@ Du hast entweder die 3-aufeinanderfolgende-Blockierung- oder die 2-aufeinanderfo
 
 **Der Klassifizierer sieht sensible Daten in meinen Prompts**
 
-Tool-Inputs werden durch die `toAutoClassifierInput`-Methode jedes Tools projiziert, bevor sie den Klassifizierer erreichen. Lange Edit-Inhalte, Web-Fetch-Prompts und Sub-Agent-Prompts werden gekürzt. Tool-Ergebnisse (Dateiinhalte, Webseiten) werden niemals an den Klassifizierer gesendet – nur der Text des Benutzers und die Tool-Use-Aufrufe des Assistenten werden durchgereicht.
+Tool-Inputs werden durch die `toAutoClassifierInput`-Methode jedes Tools projiziert, bevor sie den Klassifizierer erreichen. Edit-Previews sind begrenzt.
+`web_fetch` liefert seine URL, und `agent` liefert seinen vollständigen Prompt.
+Der Klassifizierer erhält Benutzertext und projizierte Assistant-Tool-Use-Aufrufe.
+Tool-Ergebnisse wie Dateiinhalte und Webseiten bleiben außerhalb dieses Kontexts.
 
 Wenn ein bestimmtes Tool Felder offenlegt, die du lieber schwärzen möchtest, erstelle ein Issue mit dem Tool-Namen; die Projektion erfolgt pro Tool und soll im Laufe der Zeit weiter verschärft werden.
 
 ## Einschränkungen
 
 - **Nicht offline-fähig.** Der Klassifizierer erfordert einen LLM-Aufruf.
-- **Fügt Latenz auf dem langsamen Pfad hinzu.** Allowlist + acceptEdits decken die meisten Aufrufe ohne Latenz ab, aber ein `run_shell_command` fügt typischerweise ~300 ms (schneller Klassifizierer-Pfad) oder ~3-5 s (langsamer Pfad mit Thinking-Review) hinzu.
-- **Kein Ersatz für `deny`-Regeln.** Der Klassifizierer arbeitet nach dem Best-Effort-Prinzip. Für Befehle, von denen du sicher bist, dass sie niemals ausgeführt werden sollten, packe sie in `permissions.deny`.
-- **MCP-Tools werden anhand ihrer Argumente beurteilt, nicht anhand verifizierten Verhaltens.** MCP-Tools von Drittanbietern (`mcp__*`) stehen niemals auf der Fast-Path-Allowlist; jeder Aufruf geht an den Klassifizierer, einschließlich Aufrufe an einen Server, der mit `trust: true` markiert ist (Server-Trust überspringt Bestätigungs-Prompts in den anderen Modi, aber er umfasst auch Tools, die der Server später hinzufügt, daher überprüft Auto Mode sie weiterhin). Der Klassifizierer erhält den Servernamen, den Tool-Namen, die vom Server selbst gemeldeten Annotationen (`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`) und eine begrenzte Kopie der Argumente. Dem Klassifizierer wird mitgeteilt, dass die Annotationen nicht verifiziert sind. Er kann nicht sehen, was der Server tatsächlich mit dem Aufruf macht, daher kann ein irreführender Tool-Name plus harmlose Argumente trotzdem durchgehen. Wenn du einem bestimmten MCP-Tool vertraust, füge `permissions.allow: ["mcp__server__tool"]` hinzu, damit es den Klassifizierer vollständig umgeht; wenn der Klassifizierer nur den Tool-Namen sehen soll (z. B. wenn er gegen einen anderen Provider läuft als das Hauptmodell), setze `permissions.autoMode.mcp.forwardArguments: false` – die meisten MCP-Aufrufe werden dann konservativ blockiert.
+- **Fügt Latenz hinzu, wenn eine Überprüfung erforderlich ist.** Die meisten Non-Shell-Aufrufe und erkannten
+  read-only Shell-Befehle überspringen den Klassifizierer. Ein überprüfter Aufruf fügt typischerweise
+  etwa 300 ms auf dem schnellen Pfad hinzu oder 3–5 s, wenn er eine Thinking-Überprüfung benötigt.
+- **Kein Ersatz für `deny`-Regeln.** Der Klassifizierer arbeitet nach dem Best-Effort-Prinzip.
+  Für Befehle oder Tools, von denen du sicher bist, dass sie niemals ausgeführt werden sollten, packe sie in
+  `permissions.deny` (oder `permissions.ask`, um immer eine Bestätigung zu erfordern).
+- **MCP-Tools werden anhand ihrer Argumente beurteilt, nicht anhand verifizierten Verhaltens.**
+  In einem vertrauenswürdigen Workspace überprüft Auto Mode weiterhin Aufrufe an Server, die mit
+  `trust: true` markiert sind, da Server-Trust auch Tools abdeckt, die der Server später hinzufügt.
+  Mit `permissions.autoMode.mcp.forwardArguments: false` sieht der Klassifizierer
+  nur den Tool-Namen. Erwarte, dass die meisten MCP-Aufrufe, die er überprüft, blockiert werden.
 
 ## FAQ
 
@@ -227,17 +278,21 @@ Auto Mode verwendet den für dein Fast Model konfigurierten Endpunkt oder dein S
 
 **Erreichen meine Secrets / `.env`-Inhalte den Klassifizierer?**
 
-Der Klassifizierer sieht nur das, was die `toAutoClassifierInput`-Projektion jedes Tools offenlegt:
+Geeignete integrierte Tools wie `read_file`, gewöhnliche Workspace-Edits und
+erkannte read-only Shell-Befehle können den Klassifizierer überspringen. Aufrufe, die zur
+Überprüfung geleitet werden, legen die Felder offen, die durch die `toAutoClassifierInput`-Projektion dieses Tools ausgewählt werden.
 
-- `read_file` und andere nur lesende Tools: werden nicht aufgerufen (sie sind auf der Fast-Path-Allowlist).
-- `edit` / `write_file`: file_path plus eine 300-Zeichen-Vorschau des alten/neuen Inhalts. Der vollständige Inhalt wird nicht weitergeleitet.
-- `run_shell_command`: der vollständige Befehl (das muss er – das ist es, was der Klassifizierer bewertet).
-- `web_fetch`: nur die URL. Das Prompt-Feld wird nicht weitergeleitet.
-- `agent`: Subagent-Typ plus der vollständige Prompt. Der Prompt ist die Anweisung, der der Sub-Agent folgen wird, daher benötigt der Klassifizierer ihn vollständig, um Angriffe zu erkennen, die den Sub-Agenten zu destruktiven Aktionen lenken würden – aus demselben Grund leitet `run_shell_command` den vollständigen Befehl weiter.
+- `edit` / `write_file` (Protected-Path-Writes): `file_path` plus eine
+  300-Zeichen-Vorschau des alten/neuen Inhalts. Der vollständige Inhalt wird nicht weitergeleitet.
+- `run_shell_command`: der Befehl und das Arbeitsverzeichnis (das muss er – das ist es,
+  was der Klassifizierer bewertet).
+- `web_fetch` sendet die URL. `agent` sendet seinen vollständigen Prompt.
+- `mcp__*`-Tools: der Servername, Tool-Name, nicht verifizierte Annotationen und eine
+  begrenzte Kopie der Argumente (gesteuert durch
+  `permissions.autoMode.mcp.forwardArguments`).
+- Andere Tools, die zur Überprüfung geleitet werden, können tool-spezifische Felder offenlegen.
 
 Tool-Ergebnisse (der tatsächliche von Tools zurückgegebene Inhalt) werden vollständig aus dem Klassifizierer-Transkript entfernt.
-
-MCP-Tools (`mcp__*`): Der Servername, der Tool-Name, die Annotationen des Servers und die Aufrufargumente werden weitergeleitet. Jeder String (Wert oder Schlüssel) wird bei 2.000 Zeichen abgeschnitten, Namen bei 200, die gesamte Payload teilt sich ein Budget von 16.000 Zeichen, gemessen an der vom Klassifizierer empfangenen Pretty-Print-Form, und Verschachtelung / Eintragsanzahlen sind begrenzt; jeder Schnitt wird an Ort und Stelle markiert (`…[truncated N chars]` oder `[omitted: …]`) und mit `arguments_truncated: true` / `name_truncated: true` gekennzeichnet, damit der Klassifizierer eine Auslassung niemals als Abwesenheit missversteht. Historische Aktionen im Transkript sind auf jeweils 4.000 Zeichen und insgesamt 40.000 Zeichen begrenzt (neueste zuerst; ältere behalten nur ihren Tool-Namen). Die Argumente sind das, was der Agent gleich an diesen Server senden wird – die Data-Exfiltration- und External-Write-Regeln des Klassifizierers können nur auf sie angewendet werden, und sie wurden bereits vom Hauptmodell erzeugt, daher offenbart die Weiterleitung an einen Klassifizierer mit derselben Modellkonfiguration nichts Neues. Wenn dein Klassifizierer gegen einen anderen Provider läuft, setze `permissions.autoMode.mcp.forwardArguments: false`, um zur Name-only-Projektion zurückzukehren (erwarte, dass die meisten MCP-Aufrufe blockiert werden).
 
 **Kann ich die Informationsmeldung beim ersten Mal deaktivieren?**
 

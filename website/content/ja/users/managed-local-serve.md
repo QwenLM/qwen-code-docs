@@ -56,7 +56,7 @@ qwen serve --managed --open
 マニフェストのみが含まれています。新しいバージョン/ターゲットディレクトリに 1 つのエディションをインストールし、
 軽量版とバンドル版のアーカイブをオーバーレイしないでください。軽量ランチャーは
 JAVA_HOME が空でない場合は `JAVA_HOME/bin/java` を使用し、そうでない場合は PATH 上の最初の
-実行可能な `java` を使用します。Java 21  specifically 必要とし、アプリケーション状態を作成する前に
+実行可能な `java` を使用します。特に Java 21 を必要とし、アプリケーション状態を作成する前に
 実行ファイルをチェックします。PATH に別の動作する Java が含まれていても、不正な JAVA_HOME はエラーになります。例：
 
 ```sh
@@ -71,18 +71,44 @@ JAR をダウンロードする前にインストール/設定エラーが発生
 オプションの完全な `qwen-code-managed-local-<platform>-<arch>.tar.gz` も
 機能します。展開して `./qwen-code/bin/qwen serve --managed --open` を実行してください。
 
-アプリケーションは `127.0.0.1:4170` にバインドします。利用可能なポートには `--port 0` を使用するか、
+フロントドアデーモンはデフォルトで `127.0.0.1:4170` にバインドします。利用可能なポートには `--port 0` を使用するか、
 固定ポートを選択してください。ターミナルを開いたままにします。Ctrl+C で通常の
 デーモン、Java サービス、Harness がシャットダウンします。systemd はオペレーター管理の
 デプロイメントではオプションであり、このコマンドでは使用されません。
 占有されたパブリックポートは通常のデーモンの制限付き近傍ポート
 再試行に従います。ランチャーによって表示されるブラウザアドレスを使用してください。
 
+### フロントドアデーモンオプション（リモートバインド、HTTPS、認証、ワークスペース、チューニング）
+
+既存の `qwen serve` フロントドアの呼び出しに `--managed` を直接追加できます。外部リバースプロキシは不要です。例：
+
+```sh
+QWEN_SERVER_TOKEN=your-frontdoor-token \
+qwen serve --managed \
+  --hostname 0.0.0.0 \
+  --port 4170 \
+  --tls-cert /path/to/cert.pem \
+  --tls-key /path/to/key.pem \
+  --allow-origin https://app.example \
+  --workspace /path/to/primary-repo \
+  --workspace /path/to/secondary-repo \
+  --max-sessions 64 \
+  --memory-budget-mb 8192 \
+  --managed-approval-mode auto-edit
+```
+
+- **ネットワークと TLS**：`--hostname`（非ループバックの `0.0.0.0`、LAN IP、`::` を含む）、`--tls-cert`、`--tls-key`、`--allow-origin` は統合フロントドアリスナー**のみ**に適用されます。Java コントロールプレーン、Hosted Harness、および埋め込み Runtime Broker は常に `127.0.0.1` ループバックに固定されます。
+- **認証**：フロントドアのベアラートークンの優先順位は `--token` > 空でない `QWEN_SERVER_TOKEN` > `state.json` に永続化された `publicToken` です。フロントドアのトークンをオーバーライドしても `state.json` が変更されることはありません。ループバックにバインドされているかリモートインターフェースにバインドされているかに関わらず、統合フロントドアは常に `requireAuth: true` を強制します（`--no-require-auth` は拒否されます）。Java 署名鍵と内部クレデンシャルがフロントドアから外に出ることはありません。
+- **マルチワークスペース**：`--workspace`（繰り返し可能。最初がプライマリ、デフォルトは `process.cwd()`）は Local Daemon ワークスペースのみを登録します。Managed ワークスペースは `--workspace` を自動的にインポートしません。既存のディレクトリを UI から明示的に Managed に追加してください。
+- **フロントドアのチューニング**：`--event-ring-size`、`--event-ring-max-bytes`、`--compacted-replay-max-bytes`、`--max-journal-events`、`--max-journal-bytes`、`--max-sessions`、`--max-total-sessions`、`--max-sessions-per-child`、`--max-pending-prompts-per-session`、`--max-connections`、`--max-sse-connections`、`--load-admission` / `--no-load-admission`、`--memory-budget-mb`、`--memory-pressure-mode`、`--child-heap-mode`、`--initialize-timeout-ms`、`--session-restore-timeout-ms`、`--session-reap-interval-ms`、`--session-idle-timeout-ms`、`--session-prompt-settled-close-grace-ms`、`--writer-idle-timeout-ms`、`--channel-idle-timeout-ms`、`--prompt-deadline-ms`、`--permission-response-timeout-ms`、`--openai-logging-dir`、`--conversations-dir`、`--mcp-client-budget`、`--mcp-budget-mode`、`--rate-limit*`、`--token-qr` / `--no-token-qr` などの一般的なデーモンオプションはフロントドアデーモンに転送されます。チューニングの境界、ホスト名構文、TLS 証明書/キーの読み取り可能性は、ステートディレクトリがロックされる前、またはプライベートサービスが生成される前に検証されます。
+- **承認モード**：`--managed-approval-mode` は Managed Hosted セッションのデプロイメントデフォルトを設定します（`default` または `auto-edit`、デフォルトは `default`）。Managed local は Hosted ワークスペースシェルを有効にするため、`yolo` はデプロイメントデフォルトとして拒否されます。必要に応じて、WebShell でセッションごとに Full Access（`yolo`）を選択してください。
+- **拒否される競合モード**：`--profile`、`--no-web`、`--no-require-auth`、`--no-http-bridge`、`--managed-web-config`、`--oauth-config`、`--experimental-paired-engines`、`--managed-runtime-broker-*`、`--local-control`、`--join`、`--agent-host-*`、`--channel`、`--enable-session-shell` は `--managed` と組み合わせることはできません。
+
 この 1 つのコマンドで通常のデーモンと Managed Agent の両方が開始されます。同じ
 WebShell は Workspaces の下に通常のワークスペースと Managed ワークスペースおよびセッションを一緒に表示し、
 Managed ワークスペースには Managed ラベルが付き、実行モードタブはありません。新しいセッションは選択された
 ワークスペースまたは会話に従います。ローカルセッションは
-コマンドを実行したディレクトリを使用し、Managed セッションはアプリケーションで作成された
+設定された `--workspace` ディレクトリ（省略時は起動ディレクトリ）を使用し、Managed セッションはアプリケーションで作成された
 ワークスペースまたは明示的にインポートされたローカルプロジェクトを使用します。両方とも
 同じ認証済みブラウザオリジンを使用します。
 2 つ目のデーモンコマンドやブラウザページは必要ありません。
@@ -93,22 +119,17 @@ Managed ワークスペースには Managed ラベルが付き、実行モード
 選択されたワークスペースを継承します。デーモンの既存の SSH ワークスペースサポートは
 引き続き利用可能です。Managed SSH 登録はこの共有ダイアログには統合されていません。
 
-ターミナルはトークンフラグメントを含むブラウザ URL を表示します。これをローカル
-パスワードとして扱ってください。ブラウザはトークンを使用してすべての API リクエストを認証します。Java
-署名鍵と内部クレデンシャルはブラウザに渡されません。リスナーは
-ループバックのみです。ヘッドレスマシンでは、`--open` を省略し、表示された URL を
-そのマシンで開くか、自分で管理する認証済みトンネルを使用してください。
+ターミナルはトークンフラグメントを含むブラウザ URL を表示します。これをフロントドアの
+パスワードとして扱ってください。ブラウザはトークンを使用してすべての API リクエストを認証します。Java 署名鍵と内部クレデンシャルがブラウザに渡されることはありません。リモートバインド（`--hostname 0.0.0.0`）の場合、`--tls-cert` と `--tls-key` を組み合わせて HTTPS / WSS を使用し、ワイヤー上でクレデンシャルを暗号化し、ブラウザのセキュアコンテキスト API を機能させてください。ヘッドレスマシンでは、`--open` を省略して表示された URL を手動で開くか、`--open-with-auth` を渡してフラグメント URL を表示させてください。
 
-統合アプリケーションは現在ローカルループバックページをサポートしています。フル
-シェルの既存の Mobile access / Local Control エントリーは Managed 起動と統合されていません。ペアリングされた
-LAN リスナーはこの統合ページを開くことはできません。モバイル
-共有には別の統合が必要です。通常のデーモンは既存の
-Local Control 動作を維持します。
+フルシェルの Mobile access / Local Control ペアリングリスナー（`--local-control`）は Managed 起動と統合されておらず、`--managed` と組み合わせた場合は拒否されます。別のデバイスから統合ページにアクセスするには、`--hostname` と `--tls-cert`/`--tls-key` を使用してプライマリフロントドアを直接バインドしてください。通常のデーモンは既存の Local Control 動作を維持します。
 
 Harness は通常の Qwen モデル設定とプロバイダークレデンシャルを使用します。
 最初のプロンプトを送信する前に、通常の Qwen CLI 設定を使用してモデルを設定してください。
-Files と Shell は `default` 承認モードを使用します。Managed UI は
+Files と Shell はデフォルトで `default` 承認モードを使用します（`--managed-approval-mode auto-edit` で `auto-edit` に設定可能）。Managed UI は
 承認を必要とするアクションの前に承認を求めます。
+
+シェル機能を備えた Managed セッションは **Terminal** も提供します。ブラウザはワンタイムチケットを取得し、同じ認証済みローカルフロントドアを通じて接続します。これは人間用のシェルであり、モデルツールではありません。認可されたオペレーターは、コマンドごとのモデル承認なしに、サーバー OS アカウントとして任意のコマンドを実行できます。ローカルワーカーにはコンテナ分離がないため、このランチャーはそのアカウントを信頼できるオペレーター専用です。このローカルランチャーは常に Terminal を有効にし、オプトアウトは提供されません。残りのローカル制御は、表示されたページとそのベアラートークンにアクセスできるユーザーであり、Terminal が有効かどうかではありません。モデルアクションのシェル承認はターミナル認可ではありません。
 
 再起動後、既存のセッションの継続はその前の SQL
 ライターリースの有効期限が切れるまで待機する場合があります（デフォルトでは 60 秒）。元のデータディレクトリを保持し、
@@ -132,14 +153,10 @@ qwen serve --managed --managed-data-dir /absolute/private/data --open
 起動時に既存の冪等 Workspace API を介してアプリケーション所有のデフォルトワークスペースとその
 OWNER 権限が作成されます。既存のローカルプロジェクトを使用するには、
 **Workspace → Choose existing directory** を開き、その絶対
-パスを参照または入力してから、フォルダを追加します。サービスはその親を登録し、OWNER
-アクセスを自動的に付与し、既存のファイルをそのまま保持します。新しいタスクは
+パスを参照または入力してから、フォルダを追加します。サービスは OWNER アクセスを付与し、既存のファイルをそのまま保持します。新しいタスクは
 選択されたプロジェクトで開始されます。新しいインポートは共有外部ディレクトリです。独立したローカルインストールは、親を転送したり既存のグローバルストレージマーカーを置き換えたりせずに、同じプロジェクトをインポートできます。親は各インストール内で共有ナビゲーションおよびワークツリーレイアウト境界のままです。空のワークスペースを作成することもできます。
 
-起動ディレクトリはローカルセッションで引き続き利用可能であり、自動的に
-インポートされません。`--workspace` は Managed local モードではサポートされていません。UI で
-プロジェクトを選択してください。新しいインポートメタデータは `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` の下のインストールにプライベートです。完全な Managed データディレクトリと一緒に保持してください。既存のインポートとアプリケーション所有のストレージは以前のマーカー契約を保持します。`.qwen-managed-storage.json` メンテナンスマーカーは
-Git ワークツリーの外部に保持されます。編集、削除、スタッシュ、コミットしないでください。インポートされた
+起動ディレクトリ（またはコマンドラインで渡された `--workspace` ディレクトリ）はローカルセッションでのみ利用可能であり、Managed ストレージには自動的にインポートされません。Managed のローカルプロジェクトは UI で明示的に選択してください。新しいインポートメタデータは `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` の下のインストールにプライベートです。完全な Managed データディレクトリと一緒に保持してください。既存のインポートとアプリケーション所有のストレージは以前のマーカー契約を保持します。それらのマーカーを編集、削除、スタッシュ、コミットしないでください。インポートされた
 プロジェクトファイルはプライベート Managed データディレクトリの外部に残り、独自の
 バックアップが必要です。
 
@@ -261,4 +278,4 @@ SDK を別のユーザー依存関係として解決しません。実行可能�
 
 所有権境界と検証基準については、バイリンガルの[設計](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md)を
 参照してください。オペレーター向けの MySQL デプロイメントについては
-[Java サーバーリファレンス](../../packages/managed-agent-server/README.md)を参照してください。
+[Java サーバーリファレンス](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md)を参照してください。

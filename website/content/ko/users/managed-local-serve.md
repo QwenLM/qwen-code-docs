@@ -55,23 +55,49 @@ Java는 JAR 다운로드 전에 설치/구성 오류를 발생시키며, Qwen은
 선택 사항인 완전한 `qwen-code-managed-local-<platform>-<arch>.tar.gz`도
 작동합니다. 압축을 풀고 `./qwen-code/bin/qwen serve --managed --open`을 실행하십시오.
 
-애플리케이션은 `127.0.0.1:4170`에 바인딩됩니다. 사용 가능한 포트를 사용하려면 `--port 0`을 사용하거나 고정 포트를 선택하십시오. 터미널을 열어 두십시오. Ctrl+C는 일반 데몬, Java 서비스 및 Harness를 종료합니다. systemd는 운영자가 관리하는 배포에 대해 선택 사항이며 이 명령에서 사용되지 않습니다.
+프론트도어 데몬은 기본적으로 `127.0.0.1:4170`에 바인딩됩니다. 사용 가능한 포트를 사용하려면 `--port 0`을 사용하거나 고정 포트를 선택하십시오. 터미널을 열어 두십시오. Ctrl+C는 일반 데몬, Java 서비스 및 Harness를 종료합니다. systemd는 운영자가 관리하는 배포에 대해 선택 사항이며 이 명령에서 사용되지 않습니다.
 점유된 공개 포트는 일반 데몬의 유계된 근접 포트 재시도를 따릅니다. 런처가 출력한 브라우저 주소를 사용하십시오.
 
+### 프론트도어 데몬 옵션(원격 바인딩, HTTPS, 인증, 워크스페이스, 튜닝)
+
+기존 `qwen serve` 프론트도어 호출은 외부 역방향 프록시 없이 `--managed`를 직접 추가할 수 있습니다. 예:
+
+```sh
+QWEN_SERVER_TOKEN=your-frontdoor-token \
+qwen serve --managed \
+  --hostname 0.0.0.0 \
+  --port 4170 \
+  --tls-cert /path/to/cert.pem \
+  --tls-key /path/to/key.pem \
+  --allow-origin https://app.example \
+  --workspace /path/to/primary-repo \
+  --workspace /path/to/secondary-repo \
+  --max-sessions 64 \
+  --memory-budget-mb 8192 \
+  --managed-approval-mode auto-edit
+```
+
+- **네트워크 및 TLS**: `--hostname`(루프백이 아닌 `0.0.0.0`, LAN IP 또는 `::` 포함), `--tls-cert`, `--tls-key` 및 `--allow-origin`은 융합된 프론트도어 리스너에만 적용됩니다. Java 제어 플레인, Hosted Harness 및 임베디드 Runtime Broker는 항상 `127.0.0.1` 루프백에 고정됩니다.
+- **인증**: 프론트도어 베어러 토큰 우선순위는 `--token` > 비어 있지 않은 `QWEN_SERVER_TOKEN` > `state.json`의 지속된 `publicToken`입니다. 프론트도어 토큰을 재정의해도 `state.json`이 수정되지 않습니다. 루프백이나 원격 인터페이스에 바인딩되든, 융합된 프론트도어는 항상 `requireAuth: true`를 적용합니다(`--no-require-auth`는 거부됨). Java 서명 키와 내부 자격 증명은 프론트도어를 떠나지 않습니다.
+- **다중 워크스페이스**: `--workspace`(반복 가능; 첫 번째가 기본, 기본값 `process.cwd()`)는 로컬 데몬 워크스페이스만 등록합니다. Managed 워크스페이스는 `--workspace`를 자동으로 가져오지 않습니다. UI에서 기존 디렉토리를 Managed에 명시적으로 추가하십시오.
+- **프론트도어 튜닝**: 일반적인 데몬 옵션인 `--event-ring-size`, `--event-ring-max-bytes`, `--compacted-replay-max-bytes`, `--max-journal-events`, `--max-journal-bytes`, `--max-sessions`, `--max-total-sessions`, `--max-sessions-per-child`, `--max-pending-prompts-per-session`, `--max-connections`, `--max-sse-connections`, `--load-admission` / `--no-load-admission`, `--memory-budget-mb`, `--memory-pressure-mode`, `--child-heap-mode`, `--initialize-timeout-ms`, `--session-restore-timeout-ms`, `--session-reap-interval-ms`, `--session-idle-timeout-ms`, `--session-prompt-settled-close-grace-ms`, `--writer-idle-timeout-ms`, `--channel-idle-timeout-ms`, `--prompt-deadline-ms`, `--permission-response-timeout-ms`, `--openai-logging-dir`, `--conversations-dir`, `--mcp-client-budget`, `--mcp-budget-mode`, `--rate-limit*` 및 `--token-qr` / `--no-token-qr`는 프론트도어 데몬으로 전달됩니다. 튜닝 경계, 호스트 이름 구문 및 TLS 인증서/키 읽기 가능성은 상태 디렉토리가 잠기거나 비공개 서비스가 생성되기 전에 검증됩니다.
+- **승인 모드**: `--managed-approval-mode`는 Managed Hosted 세션의 배포 기본값을 구성합니다(`default` 또는 `auto-edit`, 기본값 `default`). Managed 로컬은 Hosted 워크스페이스 shell을 활성화하므로 `yolo`는 배포 기본값으로 거부됩니다. 필요한 경우 WebShell에서 세션별로 전체 접근(`yolo`)을 선택하십시오.
+- **충돌 모드 거부**: `--profile`, `--no-web`, `--no-require-auth`, `--no-http-bridge`, `--managed-web-config`, `--oauth-config`, `--experimental-paired-engines`, `--managed-runtime-broker-*`, `--local-control`, `--join`, `--agent-host-*`, `--channel` 및 `--enable-session-shell`은 `--managed`와 함께 사용할 수 없습니다.
+
 이 하나의 명령으로 일반 데몬과 Managed Agent가 모두 시작됩니다. 동일한
-WebShell은 일반 및 Managed 워크스페이스와 세션을 Workspaces 아래에 함께 나열하며, Managed 워크스페이스에는 Managed 라벨이 표시되고 실행 모드 탭은 없습니다. 새 세션은 선택한 워크스페이스나 대화를 따릅니다. 로컬 세션은 명령을 실행한 디렉토리를 사용하고, Managed 세션은 애플리케이션이 생성한 Workspaces 또는 명시적으로 가져온 로컬 프로젝트를 사용합니다. 둘 다 동일한 인증된 브라우저 origin을 사용하므로
+WebShell은 일반 및 Managed 워크스페이스와 세션을 Workspaces 아래에 함께 나열하며, Managed 워크스페이스에는 Managed 라벨이 표시되고 실행 모드 탭은 없습니다. 새 세션은 선택한 워크스페이스나 대화를 따릅니다. 로컬 세션은 구성된 `--workspace` 디렉토리를 사용하며(생략 시 실행 디렉토리 사용), Managed 세션은 애플리케이션이 생성한 Workspaces 또는 명시적으로 가져온 로컬 프로젝트를 사용합니다. 둘 다 동일한 인증된 브라우저 origin을 사용하므로
 두 번째 데몬 명령이나 브라우저 페이지가 필요하지 않습니다.
 
 **Add workspace**에서 제출하기 전에 **Local (daemon)** 또는 **Managed (Managed Agent)**를
 선택하십시오. 선택은 기본적으로 현재 대화의 서비스로 설정됩니다.
 워크스페이스 행과 **New session**은 해당 서비스를 표시하며, 새 세션은 선택한 워크스페이스를 상속합니다. 데몬의 기존 SSH 워크스페이스 지원은 계속 사용 가능하며, Managed SSH 등록은 이 공유 대화 상자에 통합되지 않습니다.
 
-터미널은 토큰 프래그먼트가 포함된 브라우저 URL을 출력합니다. 이를 로컬 비밀번호로 취급하십시오. 브라우저는 토큰을 사용하여 모든 API 요청을 인증하며, Java 서명 키와 내부 자격 증명은 브라우저에 전달되지 않습니다. 리스너는 루프백 전용입니다. 헤드리스 머신의 경우 `--open`을 생략하고 해당 머신에서 출력된 URL을 열거나 직접 관리하는 인증된 터널을 사용하십시오.
+터미널은 토큰 프래그먼트가 포함된 브라우저 URL을 출력합니다. 이를 프론트도어 비밀번호로 취급하십시오. 브라우저는 토큰을 사용하여 모든 API 요청을 인증하며, Java 서명 키와 내부 자격 증명은 브라우저에 전달되지 않습니다. 원격 바인딩(`--hostname 0.0.0.0`)의 경우 `--tls-cert` 및 `--tls-key`와 함께 사용하여 HTTPS / WSS를 구성하면 전송 중 자격 증명이 암호화되고 브라우저 보안 컨텍스트 API가 작동합니다. 헤드리스 머신의 경우 `--open`을 생략하고 출력된 URL을 수동으로 여십시오(또는 `--open-with-auth`를 전달하여 프래그먼트 URL을 출력).
 
-통합 애플리케이션은 현재 로컬 루프백 페이지를 지원합니다. 전체 shell의 기존 Mobile access / Local Control 항목은 Managed 부팅과 통합되지 않습니다. 페어링된 LAN 리스너는 이 통합 페이지를 열 수 없습니다. 모바일 공유는 별도의 통합이 필요하며, 일반 데몬은 기존 Local Control 동작을 유지합니다.
+전체 shell의 Mobile access / Local Control 페어링 리스너(`--local-control`)는 Managed 부팅과 통합되지 않으며 `--managed`와 함께 사용하면 거부됩니다. 다른 장치에서 통합 페이지에 접근하려면 `--hostname` 및 `--tls-cert`/`--tls-key`로 기본 프론트도어를 직접 바인딩하십시오. 일반 데몬은 기존 Local Control 동작을 유지합니다.
 
 Harness는 일반 Qwen 모델 구성 및 제공자 자격 증명을 사용합니다.
-첫 프롬프트를 보내기 전에 일반 Qwen CLI 설정을 사용하여 모델을 구성하십시오. Files와 Shell은 `default` 승인 모드를 사용하며, Managed UI는 승인이 필요한 작업 전에 승인을 요청합니다.
+첫 프롬프트를 보내기 전에 일반 Qwen CLI 설정을 사용하여 모델을 구성하십시오. Files와 Shell은 기본적으로 `default` 승인 모드를 사용하며(`--managed-approval-mode auto-edit`를 통해 `auto-edit`로 구성 가능), Managed UI는 승인이 필요한 작업 전에 승인을 요청합니다.
 
 shell 기능을 갖춘 Managed 세션은 **Terminal**도 제공합니다. 브라우저는 일회성 티켓을 얻고 동일한 인증된 로컬 정문을 통해 연결됩니다. 이것은 모델 도구가 아닌 인간용 shell입니다: 승인된 운영자는 서버 OS 계정으로 명령별 모델 승인 없이 임의 명령을 실행할 수 있습니다. 로컬 worker에는 컨테이너 격리가 없으므로, 런처는 해당 계정을 신뢰할 수 있는 운영자만 사용해야 합니다. 이 로컬 런처는 항상 Terminal을 활성화하며 옵트아웃을 제공하지 않습니다. 나머지 로컬 제어는 Terminal 활성화 여부가 아니라 출력된 페이지와 해당 베어러 토큰에 도달할 수 있는 주체에 달려 있습니다. 모델 작업에 대한 shell 승인은 터미널 권한 부여가 아닙니다.
 
@@ -91,7 +117,7 @@ qwen serve --managed --managed-data-dir /absolute/private/data --open
 시작 시 기존 멱등 Workspace API를 통해 애플리케이션 소유의 기본 워크스페이스와 OWNER 권한이 생성됩니다. 기존 로컬 프로젝트를 사용하려면
 **Workspace → Choose existing directory**를 열고 절대 경로를 탐색하거나 입력한 후 폴더를 추가하십시오. 서비스가 OWNER 접근 권한을 부여하고 기존 파일을 그대로 유지합니다. 새 작업은 선택한 프로젝트에서 시작됩니다. 새 가져오기는 공유되는 외부 디렉토리입니다: 독립적인 로컬 설치는 부모를 전송하거나 기존 전역 스토리지 마커를 교체하지 않고도 동일한 프로젝트를 가져올 수 있습니다. 부모는 각 설치 내에서 공유 탐색 및 worktree 레이아웃 경계로 남습니다. 빈 워크스페이스를 생성할 수도 있습니다.
 
-시작 디렉토리는 로컬 세션에서 계속 사용 가능하며 자동으로 가져오지지 않습니다. `--workspace`는 Managed 로컬 모드에서 지원되지 않습니다. UI에서 프로젝트를 선택하십시오. 새 가져오기 메타데이터는 `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` 아래에서 설치에 비공개이며, 완전한 Managed 데이터 디렉토리와 함께 보존하십시오. 기존 가져오기 및 애플리케이션 소유 스토리지는 이전 마커 계약을 유지합니다. 해당 마커를 편집, 삭제, 스태시 또는 커밋하지 마십시오. 가져온 프로젝트 파일은 개인 Managed 데이터 디렉토리 외부에 유지되며 자체 백업이 필요합니다.
+시작 디렉토리(또는 명령줄에서 전달된 `--workspace` 디렉토리)는 로컬 세션에서만 사용 가능하며 자동으로 Managed 스토리지에 가져오지지 않습니다. Managed용 로컬 프로젝트는 UI에서 명시적으로 선택하십시오. 새 가져오기 메타데이터는 `runtime/imported-projects/<storage ID>/.qwen-managed-storage.json` 아래에서 설치에 비공개이며, 완전한 Managed 데이터 디렉토리와 함께 보존하십시오. 기존 가져오기 및 애플리케이션 소유 스토리지는 이전 마커 계약을 유지합니다. 해당 마커를 편집, 삭제, 스태시 또는 커밋하지 마십시오. 가져온 프로젝트 파일은 개인 Managed 데이터 디렉토리 외부에 유지되며 자체 백업이 필요합니다.
 
 공유 프로젝트는 독립 터미널과 동일한 편집 충돌을 허용합니다. 편집을 격리하려면 독립 worktree를 사용하십시오. 전체 스토리지 마이그레이션, 물리적 복구 및 배타적 파일 기록 되감기는 새로운 공유 가져오기에 사용할 수 없습니다. 이 설치의 자체 런타임 프로세스 복구는 계속 사용할 수 있습니다. 이전 가져오기는 자동으로 변환되지 않습니다. [공유 프로젝트 디자인](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-28-managed-local-shared-projects.md)을 참조하십시오.
 
@@ -159,4 +185,4 @@ npm run package:standalone -- \
 
 CLI는 Maven Central이 아닌 OSS/GitHub에서 다운로드합니다. SDK를 별도의 사용자 종속성으로 해결하지 않습니다. 실행 가능한 서버 JAR에 Java 종속성이 포함되어 있습니다. 런타임 자산은 첫 사용 다운로드가 성공하기 전에 정확한 CLI 릴리스에 대해 존재해야 합니다. 이 PR의 로컬 검증은 해당 자산을 게시하거나 프로덕션 릴리스 환경을 우회하지 않습니다.
 
-소유권 경계 및 검증 기준에 대한 이중 언어 [디자인](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) 및 운영자 지향 MySQL 배포에 대한 [Java 서버 참조](../../packages/managed-agent-server/README.md)를 참조하십시오.
+소유권 경계 및 검증 기준에 대한 이중 언어 [디자인](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-20-managed-local-serve.md) 및 운영자 지향 MySQL 배포에 대한 [Java 서버 참조](https://github.com/QwenLM/qwen-code/blob/main/packages/managed-agent-server/README.md)를 참조하십시오.

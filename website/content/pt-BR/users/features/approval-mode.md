@@ -40,6 +40,10 @@ O modo Plan instrui o Qwen Code a criar um plano analisando a base de código co
 - **Exploração de código**: Quando você quer pesquisar a base de código detalhadamente antes de alterar qualquer coisa
 - **Desenvolvimento interativo**: Quando você quer iterar sobre a direção com o Qwen Code
 
+Em `default`, `auto-edit` e `auto`, o Qwen Code pode entrar no modo Plan por conta própria quando escolher a abordagem errada poderia causar retrabalho substancial. Por exemplo, uma migração pode ter várias estratégias de transição viáveis. O Qwen Code pode pausar para planejar o trabalho restante se essa escolha surgir durante a implementação. Um único detalhe faltando geralmente pede uma pergunta. Em `yolo`, mudar para o modo Plan requer sua solicitação ou confirmação explícita.
+
+Aprovar um plano restaura seu modo de aprovação anterior por padrão. Se você escolher outra permissão de execução durante o planejamento, o Qwen Code usa sua seleção.
+
 ### Como usar o modo Plan
 
 **Ative o modo Plan durante uma sessão**
@@ -118,7 +122,7 @@ O modo Ask Permissions é a maneira padrão de trabalhar com o Qwen Code. Neste 
 
 **Ative o modo Ask Permissions durante uma sessão**
 
-Você pode alternar para o modo Ask Permissions durante uma sessão usando **Shift+Tab** (ou **Tab** no Windows) para percorrer os modos de permissão. Se você estiver em qualquer outro modo, pressionar **Shift+Tab** (ou **Tab** no Windows) eventualmente voltará ao modo Ask Permissions, indicado pela ausência de qualquer indicador de modo na parte inferior do terminal.
+Você pode alternar para o modo Ask Permissions durante uma sessão usando **Shift+Tab** (ou **Tab** no Windows) para percorrer os modos de permissão. Se você estiver em qualquer outro modo, pressionar **Shift+Tab** (ou **Tab** no Windows) eventualmente voltará ao modo Ask Permissions, mostrado como `⏸ Ask permissions` na parte inferior do terminal.
 
 **Inicie uma nova sessão no modo Ask Permissions**
 

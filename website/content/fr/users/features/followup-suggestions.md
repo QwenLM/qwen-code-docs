@@ -14,7 +14,7 @@ Une fois que Qwen Code a fini de répondre, une suggestion apparaît sous forme 
 
 La suggestion est générée en envoyant l'historique de la conversation au modèle, qui prédit ce que vous taperiez naturellement ensuite. Si la réponse contient un conseil explicite (par exemple, `Tip: type post comments to publish findings`), l'action suggérée est extraite automatiquement.
 
-## Accepter les suggestions
+## Accepter les suggestions dans le CLI
 
 | Touche       | Action                                                |
 | ------------ | ----------------------------------------------------- |
@@ -25,13 +25,22 @@ La suggestion est générée en envoyant l'historique de la conversation au mod�
 
 `Enter` remplit la saisie sans la soumettre, donc accepter une commande slash suggérée (par exemple `/clear`) ne s'exécute jamais automatiquement — vous la soumettez vous-même avec un second `Enter`.
 
+## Suggestions uniques dans le Web Shell
+
+Sur bureau, appuyez sur `Tab` ou `Right Arrow`, ou cliquez sur le texte suggéré, pour remplir l'éditeur sans envoyer. Vous pouvez le modifier avant de le soumettre. Send et `Enter` soumettent uniquement votre brouillon, jamais la prédiction. Par exemple, si vous tapez `run` et voyez `run the tests`, appuyer sur `Enter` envoie `run`. Un brouillon vide ne peut pas envoyer une suggestion. Les tags et pièces jointes fonctionnent toujours sans texte saisi.
+
+La complétion au clavier nécessite une indication visible, un curseur à la fin du brouillon et aucune sélection. Au tactile, une fois que la frappe masque la suggestion, la flèche droite de la ligne d'édition déplace le curseur au lieu de compléter le brouillon.
+
+Lorsque le Web Shell priorise une action PR ou une tâche, il masque à la fois la prédiction inline et la liste de suggestions du modèle. Vous ne pouvez pas accepter une prédiction masquée avec un raccourci.
+
 ## Chips de suivi cliquables
 
 Dans le Web Shell, définissez `ui.followupSuggestionCount` à `2` ou `3` pour afficher une liste cliquable d'options de suivi directement sous la dernière réponse de l'assistant, à la place de l'indication inline unique, ordonnées par probabilité décroissante :
 
 - Cliquer sur un chip soumet ce suivi immédiatement tout en laissant le texte de brouillon et les pièces jointes existants intacts.
+- Pour examiner le prompt complet d'abord, utilisez le contrôle d'édition à côté du chip. Vous pouvez modifier le texte et l'envoyer séparément ou annuler sans modifier votre brouillon. Pour les raccourcis PR, l'éditeur affiche les instructions derrière le libellé court.
 - Les chips remplacent l'indication ghost-text inline (et sur les appareils tactiles, le chip unique de remplissage) pour ce tour — un tour produit l'un ou l'autre, jamais les deux.
-- La liste de suivi reste visible jusqu'à ce que vous soumettiez un prompt ou changiez de session (contrairement à l'indication inline unique, taper ne masque pas les chips), et enregistre le suivi cliqué dans l'historique des prompts.
+- La frappe ne masque pas la liste. Si vous revenez à la session ou rechargez la page dans le même onglet dans les 30 minutes suivant l'apparition de la liste, le Web Shell peut restaurer une liste en cache sans autre appel de modèle. Vous devez toujours utiliser le même serveur, les mêmes identifiants et le même workspace, et la liste doit toujours correspondre à la dernière réponse au premier plan terminée. Les listes utilisées ou rejetées ne réapparaissent pas. Seuls les prompts que vous envoyez apparaissent dans l'historique des prompts.
 - Chaque chip fait de 2 à 80 caractères sans limite de nombre de mots ; les commandes slash (`/`) et shell (`!`) ne sont jamais émises sous forme de chips cliquables, afin qu'un seul clic ne puisse pas exécuter automatiquement une commande.
 - `1` (la valeur par défaut) conserve la suggestion inline unique (ou le chip unique de remplissage sur tactile).
 
@@ -43,8 +52,7 @@ Les téléphones et tablettes utilisent le composer textarea en texte brut avec 
 
 - Tapez sur le chip pour remplir la suggestion dans la saisie, puis modifiez-la ou envoyez-la vous-même — les mêmes sémantiques de remplissage sans soumission que Tab sur bureau.
 - Tapez sur le bouton de rejet du chip pour ignorer la suggestion ; le rejet ne place jamais le focus dans la saisie et n'affiche pas le clavier.
-- Pour une suggestion de texte ordinaire, Send avec une saisie vide la soumet directement ; taper un préfixe ordinaire et taper Send la complète et la soumet.
-- Pour une commande slash complétée par le modèle, le premier Send accepte la commande dans un brouillon modifiable via le même chemin d'acceptation que le chip ou →, sans la soumettre. Après avoir inspecté ou modifié le résultat, le second Send la soumet. Une commande qui correspond déjà exactement au brouillon conserve le chemin normal d'un seul Send ; les anciennes suggestions sont effacées lors de l'acceptation ou du changement de session plutôt que de s'activer dans une autre session.
+- Send ne remplit ni n'envoie jamais une prédiction, même pour les commandes slash. Tapez sur le chip unique ou utilisez la touche → de la ligne d'édition pour remplir une suggestion, puis vérifiez le brouillon avant de l'envoyer. Une commande entièrement tapée fonctionne toujours comme d'habitude.
 - Le chip se masque dès que vous commencez à taper.
 - La saisie conserve son placeholder ordinaire pendant que le chip est affiché, donc le texte de suggestion n'apparaît qu'une seule fois ; le bureau l'affiche toujours comme placeholder et ghost text. Dans l'éditeur étendu plein écran, la suggestion apparaît comme placeholder de cette textarea pendant que votre brouillon est vide.
 - Dans la disposition tactile avancée, la ligne d'édition propose également des touches de curseur : haut/bas déplacent entre les lignes que vous voyez à l'écran (y compris les lignes avec retour à la ligne automatique), conservent votre colonne sur les lignes courtes, et font défiler les brouillons longs pour garder le curseur visible ; droite déplace d'un caractère entier — sans jamais couper un emoji — ou accepte la suggestion visible lorsqu'il reste du texte à ajouter, exactement comme Right Arrow sur bureau ; une touche slash insère `/` sans quitter le clavier de lettres. Elles se mettent en pause pendant qu'une composition IME est active.
@@ -64,7 +72,7 @@ Le CLI interactif exige en plus :
 - La session est interactive — le CLI ne génère jamais de suggestions en mode non interactif ou SDK
 - Le modèle a terminé sa réponse (pas pendant le streaming)
 - Il n'y a pas d'erreur dans la réponse la plus récente
-- Aucune boîte de dialogue de confirmation n'est en attente (par exemple, confirmation shell, autorisations). Un renderer lit cet état directement ; l'autre se base sur ses propres appels d'outils en attente et ne peut pas voir une boîte de dialogue shell ouverte en cours de tour, donc une suggestion peut quand même être générée derrière celle-ci. Rien n'est affiché dans ce cas — le composer est démonté pendant que la boîte de dialogue est ouverte — donc le coût est simplement l'appel de génération de ce tour, pas une suggestion sur laquelle vous pourriez agir par erreur
+- Aucune boîte de dialogue de confirmation n'est en attente (par exemple, confirmation shell, autorisations). Un renderer lit cet état directement ; l'autre se base sur ses propres appels d'outils en attente et ne peut pas voir une boîte de dialogue shell ouverte en cours de tour, donc une suggestion peut quand même être générée derrière celle-ci. Rien n'est affiché dans ce cas — le composer est démonté pendant que la boîte de dialogue est ouverte — donc le coût est simplement l'appel de génération de ce tour, pas une suggestion sur laquelle vous pourriez agir par erreur.
 
 Le démon exige en plus :
 
@@ -77,8 +85,8 @@ Parce que la génération côté démon a lieu pour chaque client attaché à la
 
 Les suggestions sont automatiquement ignorées lorsque :
 
-- Vous commencez à taper (indication inline unique seulement ; les chips cliquables restent visibles jusqu'à la soumission ou au changement de session)
-- Un nouveau tour de modèle commence
+- Vous commencez à taper (indication inline unique seulement)
+- Vous soumettez un nouveau prompt ou un nouveau tour au premier plan commence (les notifications en arrière-plan ne masquent pas la liste)
 - La suggestion est acceptée
 
 ## Modèle rapide
@@ -141,11 +149,11 @@ Le modèle rapide est également affiché dans la sortie `/about` sous « Fast M
 
 Les suggestions passent par des filtres de qualité pour garantir leur utilité :
 
-- Doivent contenir 2 à 12 mots (CJK : 2 à 30 caractères), moins de 100 caractères au total. Le texte thaï, lao, khmer et birman écrit sans espaces est compté par segmentation dictionary word (jusqu'à 12 mots, ou jusqu'à 60 caractères sur les builds Node sans ICU complet)
-- Ne peuvent pas être évaluatives (« looks good », « thanks »)
-- Ne peuvent pas utiliser le ton d'un assistant vocal (« Let me... », « I'll... »)
+- Doivent contenir 2 à 12 mots (CJK : 2 à 30 caractères), moins de 100 caractères au total. Le texte thaï, lao, khmer et birman écrit sans espaces est compté par segmentation par mots du dictionnaire à la place (jusqu'à 12 mots), et le texte tibétain et dzongkha écrit sans espaces est compté par segmentation par syllabes (jusqu'à 20 syllabes). Sur les builds Node sans ICU complet, ces fenêtres de segmentation sont remplacées par des limites de caractères (60 caractères pour le thaï, le lao, le khmer et le birman ; 80 caractères pour le tibétain et le dzongkha)
+- Invitées à éviter les phrases évaluatives (« looks good », « thanks ») dans toutes les langues ; le filtre déterministe rejette les phrases évaluatives anglaises courantes
+- Invitées à éviter le ton d'assistant IA (« Let me... », « I'll... ») dans toutes les langues ; le filtre déterministe rejette les préfixes de ton IA anglais courants
 - Ne peuvent pas contenir plusieurs phrases ou du formatage (markdown, sauts de ligne)
 - Ne peuvent pas être des méta-commentaires (« nothing to suggest », « silence »)
 - Ne peuvent pas être des messages d'erreur ou des libellés préfixés (« Suggestion: ... »)
-- Dans les scripts délimités par des espaces, les suggestions d'un seul mot ne sont autorisées que pour les commandes courantes (yes, commit, push, etc.). Un seul mot en thaï, lao, khmer ou birman est autorisé
+- Dans les scripts délimités par des espaces, les suggestions d'un seul mot ne sont autorisées que pour les commandes courantes (yes, commit, push, etc.). Un seul mot ou une seule syllabe en thaï, lao, khmer, birman, tibétain ou dzongkha est autorisé
 - Les commandes slash (par exemple `/commit`) sont toujours autorisées comme suggestions d'un seul mot

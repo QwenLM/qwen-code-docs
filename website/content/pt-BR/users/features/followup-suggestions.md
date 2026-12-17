@@ -14,24 +14,33 @@ Após o Qwen Code terminar de responder, uma sugestão aparece como texto de pla
 
 A sugestão é gerada enviando o histórico da conversa ao modelo, que prevê o que você digitaria naturalmente a seguir. Se a resposta contiver uma dica explícita (por exemplo, `Tip: type post comments to publish findings`), a ação sugerida é extraída automaticamente.
 
-## Aceitando Sugestões
+## Aceitando sugestões no CLI
 
 | Tecla          | Ação                                            |
 | -------------- | ----------------------------------------------- |
 | `Tab`          | Aceitar a sugestão e preenchê-la na entrada      |
 | `Enter`        | Aceitar a sugestão e preenchê-la na entrada      |
 | `Right Arrow`  | Aceitar a sugestão e preenchê-la na entrada      |
-| Qualquer digitação    | Descartar a dica embutida e digitar normalmente (chips de múltiplas opções permanecem visíveis até o envio) |
+| Qualquer digitação    | Descartar a dica embutida única e digitar normalmente (chips de múltiplas opções permanecem visíveis até o envio) |
 
 `Enter` preenche a entrada em vez de enviar, portanto, aceitar um comando slash sugerido (ex.: `/clear`) nunca é executado automaticamente — você mesmo o envia com um segundo `Enter`.
+
+## Sugestões únicas na Web Shell
+
+No desktop, pressione `Tab` ou `Right Arrow`, ou clique no texto sugerido, para preencher o editor sem enviar. Você pode editá-lo antes de enviar. Send e `Enter` enviam apenas seu rascunho, nunca a previsão. Por exemplo, se você digitar `run` e ver `run the tests`, pressionar `Enter` envia `run`. Um rascunho vazio não pode enviar uma sugestão. Tags e anexos ainda funcionam sem texto digitado.
+
+A conclusão por teclado requer uma dica visível, um cursor no final do rascunho e nenhuma seleção. No touch, quando a digitação oculta a sugestão, a seta direita da linha de edição move o cursor em vez de completar o rascunho.
+
+Quando a Web Shell prioriza uma ação de PR ou tarefa, ela oculta tanto a previsão embutida quanto a lista de sugestões do modelo. Você não pode aceitar uma previsão oculta com um atalho.
 
 ## Chips de acompanhamento clicáveis
 
 Na Web Shell, defina `ui.followupSuggestionCount` como `2` ou `3` para exibir uma lista clicável de opções de acompanhamento logo abaixo da resposta mais recente do assistente, em vez da dica embutida única, ordenadas da mais provável para a menos provável:
 
 - Clicar em um chip envia aquele acompanhamento imediatamente, mantendo intacto qualquer texto de rascunho e anexos existentes.
+- Para revisar o prompt completo primeiro, use o controle de edição ao lado do chip. Você pode alterar o texto e enviá-lo separadamente ou cancelar sem alterar seu rascunho. Para atalhos de PR, o editor mostra as instruções por trás do rótulo curto.
 - Os chips substituem a dica de texto fantasma embutida (e, em dispositivos touch, o único chip de preenchimento tocável) para aquele turno — um turno produz uma face ou outra, nunca ambas.
-- A lista de acompanhamentos permanece visível até você enviar um prompt ou trocar de sessão (ao contrário da dica embutida única, digitar não oculta os chips), e registra o acompanhamento clicado no histórico de prompts.
+- Digitar não oculta a lista. Se você retornar à sessão ou recarregar a página na mesma aba dentro de 30 minutos de a lista ter aparecido pela primeira vez, a Web Shell pode restaurar uma lista em cache sem outra chamada de modelo. Você ainda deve estar usando o mesmo servidor, credenciais e workspace, e a lista ainda deve corresponder à resposta em primeiro plano concluída mais recente. Listas usadas ou dispensadas não retornam. Apenas os prompts que você enviar aparecem no histórico de prompts.
 - Cada chip tem de 2 a 80 caracteres sem limite de contagem de palavras; comandos slash (`/`) e shell (`!`) nunca são emitidos como chips clicáveis, para que um único clique não possa executar um comando automaticamente.
 - `1` (o padrão) mantém a sugestão embutida única (ou o único chip de preenchimento tocável em touch).
 
@@ -43,15 +52,14 @@ Celulares e tablets usam o composer de textarea simples com controles de sugest�
 
 - Toque no chip para preencher a sugestão na entrada, depois edite ou envie você mesmo — a mesma semântica de preencher-não-enviar do Tab no desktop.
 - Toque no botão de dispensar do chip para ignorar a sugestão; dispensar nunca move o foco para a entrada nem abre o teclado.
-- Para uma sugestão de texto comum, Send com entrada vazia a envia diretamente; digitar um prefixo comum e tocar em Send completa e envia.
-- Para um comando slash completado pelo modelo, o primeiro Send aceita o comando em um rascunho editável pelo mesmo caminho de aceitação do chip ou →, sem enviá-lo. Após inspecionar ou editar o resultado, o segundo Send o envia. Um comando que já corresponde exatamente ao rascunho mantém o caminho normal de um único Send; sugestões antigas são limpas na aceitação ou na troca de sessão, em vez de serem ativadas em outra sessão.
+- Send nunca preenche ou envia uma previsão, mesmo para comandos slash. Toque no chip único ou use a tecla → da linha de edição para preencher uma sugestão, depois revise o rascunho antes de enviar. Um comando totalmente digitado ainda funciona como de costume.
 - O chip é ocultado assim que você começa a digitar.
 - A entrada mantém seu placeholder comum enquanto o chip é exibido, então o texto da sugestão aparece apenas uma vez; no desktop, ela continua aparecendo como placeholder e texto fantasma. No editor expandido em tela cheia, a sugestão aparece como placeholder dessa textarea enquanto seu rascunho está vazio.
 - No layout touch avançado, a linha de edição também oferece teclas de cursor: cima/baixo movem entre as linhas que você vê na tela (incluindo linhas com quebra suave), mantêm sua coluna em linhas curtas e rolam rascunhos longos para manter o cursor visível; direita move um caractere inteiro — nunca dividindo um emoji — ou aceita a sugestão visível quando ainda há texto a adicionar, exatamente como a seta direita no desktop; uma tecla slash insere `/` sem sair do teclado de letras. Elas pausam enquanto uma composição IME está ativa.
 
 ## Quando as Sugestões Aparecem
 
-O CLI interativo e o daemon decidem isso separadamente, e eles não aplicam as mesmas condições: o CLI controla a geração em seus próprios renderizadores, enquanto o daemon controla no lado do servidor para cada cliente conectado à sessão.
+O CLI interativo e o daemon decidem isso separadamente, e eles não aplicam as mesmas condições: o CLI controla a geração em si, enquanto o daemon controla no lado do servidor para cada cliente conectado à sessão.
 
 Ambos os lados requerem todas as seguintes condições:
 
@@ -77,8 +85,8 @@ Como a geração no lado do daemon ocorre para cada cliente conectado à sessão
 
 As sugestões são descartadas automaticamente quando:
 
-- Você começa a digitar (apenas dica embutida única; chips clicáveis permanecem visíveis até o envio ou troca de sessão)
-- Um novo turno do modelo começa
+- Você começa a digitar (apenas dica embutida única)
+- Você envia um novo prompt ou um novo turno em primeiro plano começa (notificações em segundo plano não dispensam a lista)
 - A sugestão é aceita
 
 ## Modelo Rápido
@@ -141,11 +149,11 @@ O modelo rápido também é mostrado na saída de `/about` em "Fast Model".
 
 As sugestões passam por filtros de qualidade para garantir que sejam úteis:
 
-- Devem ter de 2 a 12 palavras (CJK: de 2 a 30 caracteres), no máximo 100 caracteres no total. Textos em tailandês, laosiano, khmer e birmanês escritos sem espaços são contados por segmentação de palavras por dicionário (até 12 palavras, ou até 60 caracteres em builds Node sem ICU completo)
-- Não podem ser avaliativas ("parece bom", "obrigado")
-- Não podem usar voz de IA ("Deixe-me...", "Eu vou...")
+- Devem ter de 2 a 12 palavras (CJK: de 2 a 30 caracteres), no máximo 100 caracteres no total. Textos em tailandês, laosiano, khmer e birmanês escritos sem espaços são contados por segmentação de palavras por dicionário (até 12 palavras), e textos em tibetano e dzongkha escritos sem espaços são contados por segmentação de sílabas (até 20 sílabas). Em builds Node sem ICU completo, essas janelas de segmentação são substituídas por limites de caracteres (60 caracteres para tailandês, laosiano, khmer e birmanês; 80 caracteres para tibetano e dzongkha)
+- São instruídas a evitar frases avaliativas ("parece bom", "obrigado") em todos os idiomas; o filtro determinístico rejeita frases avaliativas comuns em inglês
+- São instruídas a evitar voz de IA ("Deixe-me...", "Eu vou...") em todos os idiomas; o filtro determinístico rejeita prefixos comuns de voz de IA em inglês
 - Não podem ter múltiplas frases ou conter formatação (markdown, quebras de linha)
 - Não podem ser metacomentários ("nada a sugerir", "silêncio")
 - Não podem ser mensagens de erro ou rótulos prefixados ("Sugestão: ...")
-- Em scripts delimitados por espaços, sugestões de uma palavra só são permitidas para comandos comuns (yes, commit, push, etc.). Uma palavra em tailandês, laosiano, khmer ou birmanês é permitida
+- Em scripts delimitados por espaços, sugestões de uma palavra só são permitidas para comandos comuns (yes, commit, push, etc.). Uma palavra ou sílaba em tailandês, laosiano, khmer, birmanês, tibetano ou dzongkha é permitida
 - Comandos slash (ex.: `/commit`) são sempre permitidos como sugestões de uma palavra

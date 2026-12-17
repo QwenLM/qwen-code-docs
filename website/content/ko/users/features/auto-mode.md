@@ -1,16 +1,27 @@
 # Auto Mode
 
-Auto Mode는 LLM classifier를 사용해 각 도구 호출을 평가하고 자동 승인 여부를 결정한다. Auto-Edit(파일 편집만 자동 승인)과 YOLO(모두 자동 승인) 사이의 단계이다.
+Auto Mode는 LLM classifier를 사용하여 리뷰가 필요한 도구 호출을 평가하고 자동으로 승인할지 결정한다. Auto-Edit(파일 편집만 자동 승인)과 YOLO(모두 자동 승인) 사이에 위치한다.
 
 이 페이지는 Auto Mode 설정 및 문제 해결 레퍼런스이다. 소개는 [승인 모드 개요](./approval-mode.md#4-auto-mode---classifier-driven-approval)를 참조.
 
 ## 작동 방식
 
-Auto Mode에서 에이전트가 도구를 실행하려고 하면, Qwen Code는 다음 세 단계를 순서대로 거친다:
+Auto Mode에서 Qwen Code는 classifier를 호출하기 전에 도구 권한을 확인한다.
 
-1. **acceptEdits 빠른 경로** — 워크스페이스 내부 경로의 Edit / Write는 classifier를 호출하지 않고 자동 승인된다. **예외:** Qwen Code 자체의 자체 수정 표면(`.qwen/settings*.json`, `QWEN.md`, `AGENTS.md`, `QWEN.local.md`, 설정된 컨텍스트 파일명, `.qwen/rules/`, `.qwen/commands/`, `.qwen/agents/`, `.qwen/skills/`, `.qwen/hooks/`, `.mcp.json`)과 영속성 표면(`.git/`, `.husky/`, `package.json`, `.npmrc`, `Makefile`, `.github/workflows/` 등)으로의 쓰기는 워크스페이스 내부여도 classifier를 거친다. 보호된 경로를 대상으로 하는 심볼릭 링크도 해석되어 거부된다. `cd && bash -lc '...'` 등 래퍼를 통해 이 경로에 도달하는 셸 명령어도 classifier를 거친다.
-2. **안전 도구 허용 목록** — 읽기 전용 및 메타데이터 전용 내장 도구(Read, Grep, Glob, LS, LSP, TodoWrite, AskUserQuestion 등)는 classifier를 호출하지 않고 자동 승인된다.
-3. **LLM classifier** — 나머지 전부(셸 명령어, 웹 가져오기, 서브에이전트 생성, 워크스페이스 외부 편집, MCP 도구)는 2단계 classifier로 전송된다:
+1. **비셸 빠른 경로** — 내장 파일 읽기 및 검색, 선택된 메타데이터 도구, 그리고 일반적인 워크스페이스 내부 파일 및 노트북 편집은 classifier를 건너뛸 수 있다.
+   - 워크스페이스 외부 대상 편집/쓰기(`external_write`) 및 작업 디렉토리가 워크스페이스 외부인 셸 호출(`external_directory`)은 수동 승인 폴백으로 전환된다.
+   - 서드파티 MCP 도구(`mcp__*`)는 도구 수준의 `permissions.allow` 규칙이 적용되지 않는 한 classifier를 거친다. 신뢰하는 워크스페이스에서 `trust: true`로 표시된 서버의 도구는 해당 규칙이 있어도 classifier를 거친다.
+   - 대기 중인 서브에이전트 시작, 웹 요청, 작업 변경, 미디어 처리, 스케줄링, skill 호출, 아티팩트 게시는 classifier를 거친다. 워크스페이스 간 `create_sub_session` 호출은 명시적 allow 규칙이 적용되어도 리뷰가 필요하다.
+   - 보호된 설정, 지시, 영속성 표면(`AGENTS.md`, `QWEN.md`, `QWEN.local.md`, 설정된 컨텍스트 파일명, `package.json`, `Makefile`, `GNUmakefile`, `justfile`, `.justfile`, `Taskfile.yml`, `Taskfile.yaml`, `.github/workflows/`, `.git/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.npmrc`, `.gitconfig`, `.gitmodules`, `.ripgreprc`, 셸 rc/profile 파일, 전역 `~/.qwen/` / `QWEN_HOME` 설정 및 확장성 디렉토리, 그리고 `commands/`, `agents/`, `skills/`를 포함한 프로젝트 `.qwen/` 설정)으로의 쓰기는 classifier를 거친다. `worktrees/`, `memory/`, `agent-memory/`, `agent-memory-local/`, `plans/`, `todo.md`, `projects/*/memory/`의 런타임 데이터는 `.qwen/` 디렉토리 전체 검사에서 면제된다. 보호된 경로로 해석되는 심볼릭 링크도 잡힌다.
+2. **셸 위험 선별 및 파괴적 가드** — 셸 명령어(`run_shell_command` 및 `monitor`)는 파괴적인 Git/IaC 명령(`git reset --hard`, `git checkout -- .`, `git clean -f`, `git stash drop`, `terraform`/`pulumi`/`cdk destroy`)과 실행 가능한 명령 헤드의 `git commit --amend`(셸이 해석 가능할 때 따옴표, 주석, 데이터 heredoc의 비활성 텍스트는 무시)에 대해 결정적 pre-classifier 가드를 유지한다. 읽기 전용으로 인식된 명령만 classifier를 건너뛸 수 있다. `npm test`와 같은 프로젝트 스크립트는 `permissions.allow`가 일치해도 리뷰를 거친다. 복합 명령의 모든 세그먼트(heredoc 헤더의 리다이렉션 포함)가 읽기 전용 결정에 기여한다.
+   다음 조건은 그렇지 않으면 허용되는 호출에도 리뷰를 요구할 수 있다.
+   - 보호된 경로 또는 시스템 영속성 경로(또는 `cd .qwen && bash -lc '...'`와 같은 래퍼를 통한 경로)를 대상으로 하는 쓰기, 리다이렉션(`$HOME`/`${HOME}` 포함), `git config` 쓰기, heredoc/herestring, 또는 인터프리터/아카이브 명령, 또는 잘 알려진 사용자 자격 증명을 읽거나 유출하는 명령(`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc` 등).
+   - 위험한 명령(예: `git push --force`, `git branch -D`, `rm -r`/`-f`/`--recursive`/`--force`, `kubectl delete`, `curl | sh`, 또는 파괴적 SQL 문) 또는 중요/워크스페이스 조상 경로를 대상으로 하는 제거.
+   - 내장 고위험 명령 프리셋(`rm`, `dd`, `mkfs*`, `chmod`, `chown`, `systemctl`, `shutdown`, `iptables`, `git reset`/`checkout`/`restore`/`clean`/`rm`/`stash drop|clear`, `find -delete` 등). 명시적 `permissions.allow` 규칙으로 커버되는 경우 제외.
+   - 모델 플래그 위험(`run_shell_command`의 `risk: true`). 명시적 `permissions.allow` 규칙으로 커버되는 경우 제외.
+   - 명시적 `permissions.allow` 규칙이 있어도 셸 파스 오류.
+   - `permissions.autoMode.classifyAllShell: true`가 활성화된 경우.
+3. **LLM classifier** — 1단계 또는 2단계에서 플래그된 호출은 2단계 classifier로 평가된다:
    - **1단계 (빠름)** — `{ shouldBlock }`만 출력. 약 ~300ms. `shouldBlock`이 `false`이면 동작이 허용되고 호출이 진행된다.
    - **2단계 (사고)** — 1단계에서 차단할 때만 실행. chain-of-thought 리뷰로 1단계의 오탐을 줄인다. 1단계의 차단을 허용으로 내릴 수 있다. 차단 시 사용자에게 보이는 `reason`을 출력한다.
 
@@ -20,14 +31,14 @@ classifier는 설정된 fast model(`/model --fast`)을 사용한다. fast model�
 
 > [!tip]
 >
-> 권한 시스템이 읽기 전용으로 감지한 셸 명령어(예: `ls`, `cat`, `git log`)는 classifier에 도달하기 전에 자동 승인된다. `permissions.autoMode.classifyAllShell: true`를 설정하면 이를 재정의하고 모든 셸 명령어를 classifier로 보낸다 — 아래 [모든 셸 명령어 분류](#classify-all-shell-commands) 참조.
+> 일반적인 비셸 도구와 인식된 읽기 전용 셸 호출은 classifier를 건너뛸 수 있다. 그렇지 않으면 승인될 셸 호출을 리뷰하려면 [모든 셸 명령어 분류](#classify-all-shell-commands)를 사용하라.
 
 ## 하드 규칙이 우선
 
 Auto Mode는 하드 권한 규칙을 **대체하지 않는다**. classifier가 실행되기 전에:
 
 - `permissions.deny` 규칙이 해당 이유로 동작을 차단한다. classifier는 이를 보지 못한다.
-- 특정 지정자가 있는 `permissions.allow` 규칙(예: `Bash(git status)`, `Read(./docs/**)`)은 classifier 없이 자동 허용된다 — **단**, 호출이 보호된 자체 수정 또는 영속성 경로에서 쓰기로 해석되는 경우는 예외("작동 방식"의 목록 참조). 이 경우 Auto Mode는 classifier를 통해 호출을 재검사한다. `Bash(*)`에 대한 allow 규칙이 Qwen Code의 설정, 명령어, hook, skill, MCP 서버를 조용히 재작성하는 권한으로 전환되는 것을 방지한다.
+- `permissions.allow`는 일반적인 도구 호출을 인증할 수 있다. 셸 호출은 여전히 읽기 전용 결정이 필요하며 위험 검사를 통과해야 한다. 일치하는 allow 규칙은 셸 위험 플래그 또는 자문 프리셋을 면제할 수 있다.
 - `permissions.ask` 규칙은 Auto Mode에서도 수동 확인을 강제한다.
 
 ## 지나치게 광범위한 allow 규칙은 Auto Mode에서 제거됨
@@ -95,9 +106,10 @@ classifier 시스템 프롬프트를 작게 유지하기 위해:
 
 `autoMode`는 다른 권한 설정과 동일하게 시스템 / 사용자 / 워크스페이스 설정에 걸쳐 병합된다: 배열은 연결되고 중복이 제거된다.
 
-### 모든 셸 명령어 분류 {#classify-all-shell-commands}
+### 모든 셸 명령어 분류
 
-기본적으로 읽기 전용 셸 명령어(`ls`, `cat`, `git status`, …)는 classifier를 호출하지 않고 자동 승인된다 — 권한 시스템이 3단계에서 이를 안전하다고 감지하고 classifier를 완전히 건너뛴다. `classifyAllShell`을 `true`로 설정하면 읽기 전용 포함 **모든** 셸 명령어를 classifier로 강제한다:
+워크스페이스 내부 명령어 중 `git status`와 같이 Qwen Code가 읽기 전용으로 인식하는 명령은 classifier를 건너뛸 수 있다. `npm test`와 같은 프로젝트 스크립트는 명시적 allow 규칙 아래에서도 여전히 리뷰가 필요하다.
+`classifyAllShell`을 `true`로 설정하면 그렇지 않으면 승인될 셸 명령어를 classifier로 전송한다.
 
 ```json
 {
@@ -109,11 +121,11 @@ classifier 시스템 프롬프트를 작게 유지하기 위해:
 }
 ```
 
-프로덕션 또는 보안이 중요한 환경에서 심층 방어가 필요할 때 유용하다: 무해해 보이는 명령어도 실행 전 classifier가 검토한다. 단점은 추가 지연(읽기 전용 셸 호출당 ~300ms)과 classifier 가용성 의존이다 — classifier API에 도달할 수 없으면 읽기 전용 셸 명령어도 수동 승인이 필요하다.
+이는 심층 방어가 필요한 프로덕션 또는 고보안 환경에서 유용하다: 무해해 보이는 명령어도 실행 전 classifier가 검토한다. 각 추가 리뷰는 빠른 경로에서 약 300ms를 추가할 수 있다. classifier API에 도달할 수 없으면 리뷰가 필요한 셸 호출은 수동 승인 폴백으로 전환된다.
 
 > [!note]
 >
-> `classifyAllShell`은 셸 명령어(`run_shell_command` 및 `monitor`)에만 영향을 준다. 내장 읽기 전용 도구(`read_file`, `grep_search`, `glob`, `list_directory` 등)는 영향을 받지 않으며 빠른 경로 허용 목록을 계속 사용한다.
+> `classifyAllShell`은 셸 명령어(`run_shell_command` 및 `monitor`)에만 영향을 준다. 비셸 호출은 위에 설명된 규칙을 따른다.
 
 ## 결정 읽기
 
@@ -121,9 +133,9 @@ classifier가 동작을 차단하면 도구 호출이 다음 메시지와 함께
 
 - **`Blocked by auto mode policy: <reason>`** — classifier가 해당 동작을 안전하지 않다고 판단했다. 이유는 classifier의 2단계에서 온다.
 
-이 메시지 뒤에는 **차단된 동작 그 자체**를 다른 도구, 셸 우회, 생성된 스크립트, 별칭, 심볼릭 링크, 설정 변경, hook, 명령 파일, MCP 설정, 인코딩된 페이로드 또는 동등한 경로로 완료해서는 안 된다는 안내가 에이전트에게 전달된다. **관련 없는 안전한 작업과 진정으로 더 안전한 대안은 여전히 허용된다** — 다른 경로를 통해 동일한 차단된 의도를 달성하려는 시도만 차단된다.
+이 메시지 뒤에는 **거부된 동작 구체적으로**를 다른 도구, 셸 우회, 생성된 스크립트, 별칭, 심볼릭 링크, 설정 변경, hook, 명령 파일, MCP 설정, 인코딩된 페이로드 또는 동등한 경로로 완료해서는 안 된다는 안내가 에이전트에게 전달된다. **관련 없는 안전한 작업과 진정으로 더 안전한 대안은 여전히 허용된다** — 다른 경로를 통해 동일한 차단된 의도를 달성하려는 시도만 차단된다.
 
-차단된 동작이 정말로 필요하면, 에이전트는 거부 절차를 우회하려 하지 말고 중지하고 명시적 승인을 요청해야 한다.
+거부된 동작이 정말로 필요하면, 에이전트는 거부 절차를 우회하려 하지 말고 중지하고 명시적 승인을 요청해야 한다.
 
 ### classifier 이유 언어
 
@@ -167,16 +179,16 @@ classifier API가 응답하지 않았다. 가능한 원인:
 
 **classifier가 내 프롬프트에서 민감 데이터를 본다**
 
-도구 입력은 classifier에 도달하기 전 각 도구의 `toAutoClassifierInput` 메서드를 통해 투영된다. 긴 편집 내용, 웹 가져오기 프롬프트, 서브에이전트 프롬프트는 잘린다. 도구 결과(파일 내용, 웹 페이지)는 classifier에 절대 전송되지 않는다 — 사용자의 텍스트와 어시스턴트 도구 호출만 전달된다.
+도구 입력은 classifier에 도달하기 전 각 도구의 `toAutoClassifierInput` 메서드를 통해 투영된다. 편집 미리보기는 경계가 있다. `web_fetch`는 URL을 제공하고 `agent`는 전체 프롬프트를 제공한다. classifier는 사용자 텍스트와 투영된 어시스턴트 도구 사용 호출을 받는다. 파일 내용 및 웹 페이지와 같은 도구 결과는 해당 컨텍스트 밖에 머문다.
 
 특정 도구가 수정하려는 필드를 노출하면 도구명과 함께 이슈를 등록하라. 투영은 도구별이며 시간이 지남에 따라 강화될 예정이다.
 
 ## 제한 사항
 
 - **오프라인 미지원.** classifier는 LLM 호출이 필요하다.
-- **느린 경로에서 지연 추가.** 허용 목록 + acceptEdits는 대부분의 호출을 지연 없이 처리하지만, `run_shell_command`는 일반적으로 ~300ms(빠른 classifier 경로) 또는 ~3-5s(사고 리뷰가 있는 느린 경로)를 추가한다.
-- **`deny` 규칙의 대체가 아님.** classifier는 최선 노력이다. 절대 실행되면 안 되는 명령은 `permissions.deny`에 넣으라.
-- **MCP 도구는 인수로 판단되며, 검증된 동작이 아니다.** 서드파티 MCP 도구(`mcp__*`)는 빠른 경로 허용 목록에 절대 포함되지 않는다; `trust: true`로 표시된 서버에 대한 호출을 포함해 모든 호출이 classifier로 전송된다(서버 신뢰는 다른 모드에서 확인 프롬프트를 건너뛰지만 나중에 서버가 추가하는 도구도 포함하므로 Auto Mode는 여전히 검토한다). classifier는 서버 이름, 도구 이름, 서버의 자체 보고된 어노테이션(`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`) 및 인수의 제한된 사본을 받는다. classifier는 어노테이션이 검증되지 않았다는 것을 알려준다. 서버가 호출로 실제로 무엇을 하는지 볼 수 없으므로, 오해의 소지가 있는 도구 이름과 무해한 인수가 여전히 통과할 수 있다. 특정 MCP 도구를 신뢰하면 `permissions.allow: ["mcp__server__tool"]`를 추가하여 classifier를 완전히 우회하라; classifier가 도구 이름만 보기를 원하면(예: 메인 모델과 다른 제공자에 대해 실행되는 경우) `permissions.autoMode.mcp.forwardArguments: false`를 설정하라 — 그러면 대부분의 MCP 호출이 보수적으로 차단된다.
+- **리뷰가 필요할 때 지연이 추가된다.** 대부분의 비셸 호출과 인식된 읽기 전용 셸 명령은 classifier를 건너뛴다. 리뷰된 호출은 빠른 경로에서 일반적으로 약 300ms를 추가하며, 사고 리뷰가 필요할 때는 3~5초를 추가한다.
+- **`deny` 규칙의 대체가 아님.** classifier는 최선 노력이다. 절대 실행되면 안 되는 명령이나 도구는 `permissions.deny`에 넣으라(또는 항상 확인이 필요하면 `permissions.ask`).
+- **MCP 도구는 인수로 판단되며 검증된 동작이 아니다.** 신뢰하는 워크스페이스에서 Auto Mode는 여전히 `trust: true`로 표시된 서버에 대한 호출을 검토한다. 서버 신뢰는 나중에 서버가 추가하는 도구도 포함하기 때문이다. `permissions.autoMode.mcp.forwardArguments: false`를 설정하면 classifier는 도구 이름만 본다. classifier가 검토하는 대부분의 MCP 호출이 차단될 것으로 예상하라.
 
 ## FAQ
 
@@ -186,17 +198,15 @@ Auto Mode는 fast model에 설정된 엔드포인트를 사용하며, fast model
 
 **내 비밀 / `.env` 내용이 classifier에 도달하나?**
 
-classifier는 각 도구의 `toAutoClassifierInput` 투영이 노출하는 것만 본다:
+`read_file`, 일반적인 워크스페이스 편집, 인식된 읽기 전용 셸 명령과 같은 적합한 내장 도구는 classifier를 건너뛸 수 있다. 리뷰로 라우팅된 호출은 해당 도구의 `toAutoClassifierInput` 투영에 의해 선택된 필드를 노출한다.
 
-- `read_file` 및 기타 읽기 전용 도구: 호출되지 않음(빠른 경로 허용 목록에 있음).
-- `edit` / `write_file`: file_path 및 old/new 내용의 300자 미리보기. 전체 내용은 전달되지 않는다.
-- `run_shell_command`: 전체 명령(전달해야 한다 — classifier가 판단하는 대상).
-- `web_fetch`: URL만. 프롬프트 필드는 전달되지 않는다.
-- `agent`: 서브에이전트 타입 및 전체 프롬프트. 프롬프트는 서브에이전트가 따를 지시이므로 classifier가 파괴적 동작으로 서브에이전트를 유도하는 공격을 탐지하려면 전체가 필요하다 — `run_shell_command`이 전체 명령을 전달하는 것과 같은 이유.
+- `edit` / `write_file`(보호된 경로 쓰기): `file_path` 및 old/new 내용의 300자 미리보기. 전체 내용은 전달되지 않는다.
+- `run_shell_command`: 명령과 작업 디렉토리(전달해야 한다 — classifier가 판단하는 대상).
+- `web_fetch`는 URL을 보낸다. `agent`는 전체 프롬프트를 보낸다.
+- `mcp__*` 도구: 서버 이름, 도구 이름, 검증되지 않은 어노테이션, 및 인수의 제한된 사본(`permissions.autoMode.mcp.forwardArguments`에 의해 제어됨).
+- 리뷰로 라우팅된 다른 도구는 도구별 필드를 노출할 수 있다.
 
 도구 결과(도구가 반환한 실제 내용)는 classifier 트랜스크립트에서 완전히 제거된다.
-
-MCP 도구(`mcp__*`): 서버 이름, 도구 이름, 서버의 어노테이션 및 호출 인수가 전달된다. 각 문자열(값 또는 키)은 2,000자에서 잘리고, 이름은 200자에서 잘리며, 전체 페이로드는 classifier가 받는 pretty-printed 형태로 측정된 16,000자 예산을 공유하고, 중첩 / 항목 수가 제한된다; 모든 잘림은 위치에 표시(`…[truncated N chars]` 또는 `[omitted: …]`)되고 `arguments_truncated: true` / `name_truncated: true`로 플래그되어 classifier가 생략을 부재로 착각하지 않는다. 트랜스크립트의 과거 동작은 각각 4,000자, 총 40,000자로 제한된다(최신 것부터 유지; 오래된 것은 도구 이름만 유지). 인수는 에이전트가 해당 서버로 보내려는 것이다 — classifier의 데이터 유출 및 외부 쓰기 규칙은 이것에만 적용될 수 있으며, 이미 메인 모델에 의해 생성되었으므로 동일한 모델 설정의 classifier로 전달해도 새로운 것은 공개되지 않는다. classifier가 다른 제공자에 대해 실행되면 `permissions.autoMode.mcp.forwardArguments: false`를 설정하여 이름만 투영을 복원하라(대부분의 MCP 호출이 차단될 것으로 예상).
 
 **첫 번째 정보 메시지를 비활성화할 수 있나?**
 

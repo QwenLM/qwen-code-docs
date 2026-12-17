@@ -85,6 +85,8 @@ Se alguma etapa do workflow de lançamento falhar, ele criará automaticamente u
 
 ### Quando um lançamento fica na fila
 
+Com `ECS_RELEASE_HOST_RUNNER_ENABLED=true`, o build de lançamento prepara o export renderer para um job OSS separado em um runner x64 `ecs-qwen-release-host`. Provisione esse pool e confirme o role OIDC Aliyun `production-release` antes de habilitá-lo. O publicador hospedado verifica o manifesto final do renderer contra o OSS antes de publicar no npm. Com o pool desabilitado, o job hospedado constrói e envia o renderer ele mesmo.
+
 O `Publish Release` é executado em um runner hospedado pelo GitHub e não pode ser movido para os pools ECS: o [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) suporta apenas runners hospedados em nuvem, então um publicador auto-hospedado falharia na autenticação e não emitiria proveniência. As etapas macOS e Windows do `audio-capture-prebuilds.yml` também são hospedadas, porque compilam contra toolchains nativos; apenas suas etapas Linux selecionam `ecs-qwen-release-host`.
 
 A concorrência hospedada é compartilhada em toda a conta com a automação de revisão de PR, autofix e triagem, então essas etapas hospedadas entram na fila atrás desse tráfego. Uma etapa na fila não é um lançamento com falha: o GitHub ainda não atribuiu um runner a ela, seu log ainda está vazio, e `timeout-minutes` só começa a contar quando ela é executada. Em 2026-11-01, uma publicação esperou 2h33m por um runner e então terminou em 5m37s, enquanto os nightlies ao redor foram despachados 3–4s após o término de suas compilações. Prefira o nightly, ou faça o despacho fora do pico de horário comercial de Asia/Shanghai, quando um lançamento manual for sensível ao tempo.
@@ -97,7 +99,7 @@ Após enviar um novo lançamento, testes de fumaça devem ser realizados para ga
 
 - `npx -y @qwen-code/qwen-code@latest --version` para validar que o push funcionou conforme esperado, se você não estava fazendo uma tag rc ou dev
 - `npx -y @qwen-code/qwen-code@<release tag> --version` para validar que a tag foi enviada apropriadamente
-- `_Isto é destrutivo localmente_ npm uninstall @qwen-code/qwen-code && npm uninstall -g @qwen-code/qwen-code && npm cache clean --force &&  npm install @qwen-code/qwen-code@<version>`
+- _Isto é destrutivo localmente_ `npm uninstall @qwen-code/qwen-code && npm uninstall -g @qwen-code/qwen-code && npm cache clean --force &&  npm install @qwen-code/qwen-code@<version>`
 - Recomenda-se realizar um teste de fumaça básico executando alguns comandos e ferramentas LLM para garantir que os pacotes estão funcionando conforme esperado. Vamos formalizar isso mais detalhadamente no futuro.
 
 ## Quando mesclar a alteração de versão, ou não?
@@ -105,7 +107,7 @@ Após enviar um novo lançamento, testes de fumaça devem ser realizados para ga
 O padrão acima para criar lançamentos de patch ou hotfix a partir de commits atuais ou antigos deixa o repositório no seguinte estado:
 
 1.  A Tag (`vX.Y.Z-patch.1`): Esta tag aponta corretamente para o commit original no main que contém o código estável que você pretendia lançar. Isso é crucial. Qualquer pessoa que fizer checkout desta tag obtém exatamente o código que foi publicado.
-2.  O Branch (`release-vX.Y.Z-patch.1`): Este branch contém um novo commit em cima do commit marcado. Esse novo commit contém apenas a alteração do número de versão no package.json (e outros arquivos relacionados, como package-lock.json).
+2.  O Branch (`release-vX.Y.Z-patch.1`): Este branch contém um novo commit em cima do commit marcado. Esse novo commit contém apenas a alteração do número de versão no package.json (e os outros manifests do workspace).
 
 Essa separação é boa. Ela mantém o histórico do branch main limpo de incrementos de versão específicos de lançamento até que você decida mesclá-los.
 
@@ -161,53 +163,53 @@ O principal objetivo do processo de lançamento é pegar o código-fonte do dire
 
 Aqui estão as etapas principais:
 
-### Etapa 1: Verificações de Sanidade Pré-Lançamento e Versionamento
+Etapa 1: Verificações de Sanidade Pré-Lançamento e Versionamento
 
-- **O que acontece:** Antes de qualquer arquivo ser movido, o processo garante que o projeto esteja em bom estado. Isso envolve executar testes, linting e verificação de tipos (`npm run preflight`). O número de versão no package.json raiz e em packages/cli/package.json é atualizado para a nova versão de lançamento.
-- **Por quê:** Isso garante que apenas código de alta qualidade e funcional seja lançado. O versionamento é o primeiro passo para sinalizar um novo lançamento.
+- O que acontece: Antes de qualquer arquivo ser movido, o processo garante que o projeto esteja em bom estado. Isso envolve executar testes, linting e verificação de tipos (`npm run preflight`). O número de versão no package.json raiz e em packages/cli/package.json é atualizado para a nova versão de lançamento.
+- Por quê: Isso garante que apenas código de alta qualidade e funcional seja lançado. O versionamento é o primeiro passo para sinalizar um novo lançamento.
 
-### Etapa 2: Compilação do Código-Fonte
+Etapa 2: Compilação do Código-Fonte
 
-- **O que acontece:** O código-fonte TypeScript em packages/core/src e packages/cli/src é compilado em JavaScript.
-- **Movimentação de arquivos:**
+- O que acontece: O código-fonte TypeScript em packages/core/src e packages/cli/src é compilado em JavaScript.
+- Movimentação de arquivos:
   - packages/core/src/\*_/_.ts -> compilado para -> packages/core/dist/
   - packages/cli/src/\*_/_.ts -> compilado para -> packages/cli/dist/
-- **Por quê:** O código TypeScript escrito durante o desenvolvimento precisa ser convertido em JavaScript puro que possa ser executado pelo Node.js. O pacote core é compilado primeiro, pois o pacote cli depende dele.
+- Por quê: O código TypeScript escrito durante o desenvolvimento precisa ser convertido em JavaScript puro que possa ser executado pelo Node.js. O pacote core é compilado primeiro, pois o pacote cli depende dele.
 
-### Etapa 3: Empacotamento e Montagem do Pacote Final Publicável
+Etapa 3: Empacotamento e Montagem do Pacote Final Publicável
 
 Esta é a etapa mais crítica, onde os arquivos são movidos e transformados em seu estado final para publicação. O processo usa técnicas modernas de empacotamento para criar o pacote final.
 
-1.  **Criação do Pacote:**
-    - **O que acontece:** O script prepare-package.js cria um pacote de distribuição limpo no diretório `dist`.
-    - **Transformações principais:**
+1.  Criação do Pacote:
+    - O que acontece: O script prepare-package.js cria um pacote de distribuição limpo no diretório `dist`.
+    - Transformações principais:
       - Copia README.md e LICENSE para dist/
       - Copia a pasta locales para internacionalização
       - Cria um package.json limpo para distribuição com apenas as dependências necessárias
       - Mantém as dependências de distribuição mínimas (sem dependências de runtime empacotadas)
       - Mantém dependências opcionais para node-pty
 
-2.  **O Pacote JavaScript é Criado:**
-    - **O que acontece:** O JavaScript compilado de ambos os pacotes (packages/core/dist e packages/cli/dist) é empacotado em um único arquivo JavaScript executável usando o esbuild.
-    - **Localização do arquivo:** dist/cli.js
-    - **Por quê:** Isso cria um único arquivo otimizado que contém todo o código de aplicação necessário. Simplifica o pacote removendo a necessidade de resolução complexa de dependências no momento da instalação.
+2.  O Pacote JavaScript é Criado:
+    - O que acontece: O JavaScript compilado de ambos os pacotes (packages/core/dist e packages/cli/dist) é empacotado em um único arquivo JavaScript executável usando o esbuild.
+    - Localização do arquivo: dist/cli.js
+    - Por quê: Isso cria um único arquivo otimizado que contém todo o código de aplicação necessário. Simplifica o pacote removendo a necessidade de resolução complexa de dependências no momento da instalação.
 
-3.  **Arquivos Estáticos e de Suporte são Copiados:**
-    - **O que acontece:** Arquivos essenciais que não fazem parte do código-fonte, mas são necessários para o pacote funcionar corretamente ou serem bem descritos, são copiados para o diretório `dist`.
-    - **Movimentação de arquivos:**
+3.  Arquivos Estáticos e de Suporte são Copiados:
+    - O que acontece: Arquivos essenciais que não fazem parte do código-fonte, mas são necessários para o pacote funcionar corretamente ou serem bem descritos, são copiados para o diretório `dist`.
+    - Movimentação de arquivos:
       - README.md -> dist/README.md
       - LICENSE -> dist/LICENSE
       - locales/ -> dist/locales/
       - Arquivos vendor -> dist/vendor/
-    - **Por quê:**
+    - Por quê:
       - O README.md e LICENSE são arquivos padrão que devem ser incluídos em qualquer pacote NPM.
       - Locales suportam funcionalidades de internacionalização.
       - Arquivos vendor contêm dependências de runtime necessárias.
 
-### Etapa 4: Publicação no NPM
+Etapa 4: Publicação no NPM
 
-- **O que acontece:** O comando npm publish é executado de dentro do diretório raiz `dist`.
-- **Por quê:** Ao executar npm publish de dentro do diretório `dist`, apenas os arquivos que montamos cuidadosamente na Etapa 3 são enviados para o registro NPM. Isso evita que qualquer código-fonte, arquivos de teste ou configurações de desenvolvimento sejam publicados acidentalmente, resultando em um pacote limpo e mínimo para os usuários.
+- O que acontece: O comando npm publish é executado de dentro do diretório raiz `dist`.
+- Por quê: Ao executar npm publish de dentro do diretório `dist`, apenas os arquivos que montamos cuidadosamente na Etapa 3 são enviados para o registro NPM. Isso evita que qualquer código-fonte, arquivos de teste ou configurações de desenvolvimento sejam publicados acidentalmente, resultando em um pacote limpo e mínimo para os usuários.
 
 Esse processo garante que o artefato final publicado seja uma representação proposital, limpa e eficiente do projeto, em vez de uma cópia direta do espaço de trabalho de desenvolvimento.
 

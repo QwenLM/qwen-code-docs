@@ -85,6 +85,8 @@ Si une étape du workflow de publication échoue, cela créera automatiquement u
 
 ### Quand une publication reste dans la file d'attente
 
+Avec `ECS_RELEASE_HOST_RUNNER_ENABLED=true`, le build de publication prépare le renderer d'export pour un job OSS séparé sur un runner x64 `ecs-qwen-release-host`. Provisionnez ce pool et confirmez le rôle Aliyun OIDC `production-release` avant de l'activer. Le publisher hébergé vérifie le manifest final du renderer par rapport à OSS avant de publier sur npm. Avec le pool désactivé, le job hébergé construit et upload le renderer lui-même.
+
 `Publish Release` s'exécute sur un runner hébergé par GitHub et ne peut pas basculer vers les pools ECS : [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) ne prend en charge que les runners hébergés dans le cloud, donc un publisher auto-hébergé échouerait à s'authentifier et n'émettrait aucune provenance. Les étapes macOS et Windows de `audio-capture-prebuilds.yml` sont également hébergées car elles compilent avec des toolchains natives ; seules les étapes Linux sélectionnent `ecs-qwen-release-host`.
 
 La concurrence hébergée est partagée au niveau du compte avec l'automatisation de review de PR, d'autofix et de triage, donc ces étapes hébergées font la file derrière ce trafic. Une étape en file d'attente n'est pas un échec de publication : GitHub ne lui a pas encore assigné de runner, son log est toujours vide, et `timeout-minutes` ne commence à compter qu'une fois qu'elle s'exécute. Le 2026-11-01, une publication a attendu 2h33m pour un runner puis s'est terminée en 5m37s, tandis que les nightlies autour ont été dispatchées 3-4s après la fin de leur build. Préférez le nightly, ou dispatchez en dehors des heures de pointe de la journée de travail Asia/Shanghai, quand une publication manuelle est sensible au timing.
@@ -213,11 +215,11 @@ Ce processus garantit que l'artefact final publié est une représentation propr
 
 ## Espaces de travail NPM
 
-Ce projet utilise les [espaces de travail NPM](https://docs.npmjs.com/cli/v10/using-npm/workspaces) pour gérer les paquets au sein de ce monorepo. Cela simplifie le développement en nous permettant de gérer les dépendances et d'exécuter des scripts sur plusieurs paquets depuis la racine du projet.
+Ce projet utilise [NPM Workspaces](https://docs.npmjs.com/cli/v10/using-npm/workspaces) pour gérer les paquets au sein de ce monorepo. Cela simplifie le développement en nous permettant de gérer les dépendances et d'exécuter des scripts sur plusieurs paquets depuis la racine du projet.
 
 ### Comment ça fonctionne
 
-Le fichier `package.json` racine définit les espaces de travail de ce projet :
+Le fichier `package.json` racine définit les workspaces de ce projet :
 
 ```json
 {
@@ -225,10 +227,10 @@ Le fichier `package.json` racine définit les espaces de travail de ce projet :
 }
 ```
 
-Cela indique à NPM que tout dossier dans le répertoire `packages` est un paquet séparé qui doit être géré dans le cadre de l'espace de travail.
+Cela indique à NPM que tout dossier dans le répertoire `packages` est un paquet séparé qui doit être géré dans le cadre du workspace.
 
-### Avantages des espaces de travail
+### Avantages des workspaces
 
-- **Gestion simplifiée des dépendances** : Exécuter `npm install` depuis la racine du projet installera toutes les dépendances pour tous les paquets de l'espace de travail et les reliera entre eux. Cela signifie que vous n'avez pas besoin d'exécuter `npm install` dans le répertoire de chaque paquet.
-- **Liaison automatique** : Les paquets au sein de l'espace de travail peuvent dépendre les uns des autres. Lorsque vous exécutez `npm install`, NPM créera automatiquement des liens symboliques entre les paquets. Cela signifie que lorsque vous apportez des modifications à un paquet, les modifications sont immédiatement disponibles pour les autres paquets qui en dépendent.
+- **Gestion simplifiée des dépendances** : Exécuter `corepack pnpm install --frozen-lockfile` depuis la racine du projet installe les dépendances de chaque paquet du workspace et lie les paquets entre eux, ce qui évite d'avoir à installer dans le répertoire de chaque paquet.
+- **Liaison automatique** : Les paquets au sein du workspace peuvent dépendre les uns des autres. Lorsque vous installez depuis la racine, pnpm crée des liens symboliques entre les paquets. Cela signifie que lorsque vous apportez des modifications à un paquet, les modifications sont immédiatement disponibles pour les autres paquets qui en dépendent.
 - **Exécution simplifiée des scripts** : Vous pouvez exécuter des scripts dans n'importe quel paquet depuis la racine du projet en utilisant le drapeau `--workspace`. Par exemple, pour exécuter le script `build` dans le paquet `cli`, vous pouvez exécuter `npm run build --workspace @qwen-code/qwen-code`.

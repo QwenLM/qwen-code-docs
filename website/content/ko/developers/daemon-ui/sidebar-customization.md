@@ -19,7 +19,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## 레이아웃 개요
 
-Home-only 호스트는 브랜딩, New session, 워크스페이스, 아카이브된 세션, 접기 컨트롤을 하나의 열에 표시합니다. 다른 사용 가능한 기본 엔트리나 푸터 액션을 구성하면 기본 300px 보조 열 옆에 56px 아이콘 레일이 추가됩니다. 기본 엔트리는 레일에 위치하고, 푸터 액션과 버전은 More에 위치합니다. 커스텀 렌더러는 넓은 Home 열에 남아 있습니다. 공개 레이아웃 옵션은 없습니다.
+Home-only 호스트는 브랜딩, New session, 워크스페이스, 아카이브된 세션, 접기 컨트롤을 하나의 열에 표시합니다. 다른 사용 가능한 기본 엔트리(내장 또는 `primaryNav.customItems`)나 푸터 액션을 구성하면 기본 300px 보조 열 옆에 56px 아이콘 레일이 추가됩니다. 기본 엔트리는 레일에 위치하며 세로 공간이 부족할 때 자동으로 More로 접힙니다; Settings는 More와 접기 컨트롤 위의 레일 하단에 직접 위치합니다; 나머지 푸터 액션과 버전은 More에 위치합니다. 커스텀 렌더러는 넓은 Home 열에 남아 있습니다. 공개 레이아웃 옵션은 없습니다.
 
 **Breaking change:** 이전에는 `sidebar`를 생략하면 사이드바가 숨겨졌고, 사이드바가 활성화되었을 때 네비게이션/푸터 항목 목록을 생략하면 모든 내장 항목이 노출되었습니다. 이제 호스트는 이전의 숨김 기본값을 유지하려면 `sidebar={false}`를 전달하거나 필요한 항목을 명시적으로 나열해야 합니다. Standalone Web Shell은 전체 메뉴를 명시적으로 구성합니다. `branding.hideWhenCompact`는 이제 `false`가 기본값입니다. 컴팩트 서랍에서 숨겨진 브랜딩을 유지하려면 `true`로 설정합니다.
 
@@ -40,6 +40,8 @@ interface WebShellSidebarBranding {
 | `false`                          | 브랜딩 행 전체 숨김                               |
 | `{ render: () => <MyHeader /> }` | 커스텀 콘텐츠로 전체 교체                         |
 | `{ hideWhenCompact: false }`     | 컴팩트 서랍에서 브랜딩을 계속 표시 (기본값)        |
+
+기본 행은 고정되지 않고 데이터 기반입니다: `ui.brand` 구성을 제공하는 데몬은 텍스트 이름을 변경하고 마크를 교체하며, 임베딩 호스트는 셸 컴포넌트의 `brand` prop으로 둘 다 재정의할 수 있습니다(`onBrandResolved`가 호스트 자체 크롬의 결과를 보고합니다). `branding.render`는 가장 높은 우선순위의 재정의 상태로 유지됩니다 — prop과 데몬 확인 값보다 우선하며, 이전과 동일하게 동작합니다.
 
 ```tsx
 sidebar={{
@@ -67,8 +69,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Scheduled Tasks 버튼
   | 'goals'; // 🎯 Goals 버튼
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // 커스텀 패널을 닫고 채팅으로 돌아가기
+  compact: boolean; // 셸이 현재 컴팩트 레이아웃인지 여부
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // 안정적인 고유 호스트 정의 id
+  label: string; // 접근 가능한 이름 및 레일 툴팁 / 오버플로 라벨
+  icon: ReactNode; // 레일과 More 메뉴에서 렌더링되는 16-17px 아이콘
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // 메인 영역에 전체 패널 커스텀 콘텐츠 렌더링
+  panelKey?: string; // 커스텀 엔트리 간에 서브트리/iframe 상태를 유지하는 선택적 공유 마운트 키
+  onClick?: () => void; // 선택적 클릭 핸들러
+  active?: boolean; // renderContent가 없는 항목의 제어된 활성 상태
+  disabled?: boolean; // 레일과 More 메뉴 모두에서 항목 비활성화
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // 표시할 내장 버튼 (기본값: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // 호스트 등록 기본 레일 엔트리
   render?: () => ReactNode; // 내장 버튼 뒤에 추가할 커스텀 콘텐츠
 }
 ```
@@ -117,6 +136,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // 표시할 내장 항목 (기본값: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // More(레일) 또는 푸터(단일 열)에 표시되는 커스텀 항목
+  onOpenSettings?: () => void; // 설정 버튼의 선택적 클릭 재정의
   render?: () => ReactNode; // Home 푸터의 커스텀 콘텐츠
 }
 ```
@@ -127,7 +148,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                        | 푸터 숨김; 모바일 서랍은 닫기 컨트롤만 유지                                  |
 | `{ items: ['settings', 'theme', 'collapse'] }` | 나열된 항목만 표시; 모바일 서랍은 항상 닫기 컨트롤을 유지                    |
 
-레일 레이아웃에서 푸터 액션과 버전은 More에 나타나고, 접기/펼치기 컨트롤만 레일 하단에 남습니다. Home-only 모드는 기존 컴팩트 푸터 동작을 유지합니다.
+레일 레이아웃에서 Settings는 More와 접기/펼치기 컨트롤 위의 레일 하단으로 직접 승격되며(`footer.onOpenSettings` 지원); 나머지 푸터 액션, 버전, 오버플로된 기본 레일 엔트리는 More에 나타납니다. Home-only 모드는 기존 컴팩트 푸터 동작을 유지합니다.
 
 ```tsx
 sidebar={{
@@ -218,7 +239,7 @@ type WebShellSidebarSessionActionItem =
   | 'group' // 📁 Group/폴더로 이동 (드롭다운 메뉴)
   | 'export' // 📤 채팅 내보내기 (드롭다운 메뉴)
   | 'delete' // 🗑 세션 삭제 (드롭다운 메뉴)
-  | 'pin' // 📌 Pin/Unpin (인라인 버튼)
+  | 'pin' // 📌 Pin/Unpin (기본적으로 More)
   | 'archive' // 📦 Archive (드롭다운 메뉴)
   | 'split'; // ◫ 분할 보기에 추가 (드롭다운 메뉴)
 
@@ -231,28 +252,28 @@ type WebShellSidebarSessionInlineActionItem =
 
 interface WebShellSidebarSessionActionsOptions {
   items?: readonly WebShellSidebarSessionActionItem[]; // 표시할 액션 (기본값: 모두)
-  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // 인라인 버튼으로 표시할 항목 (기본값: ['pin'])
+  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // 인라인 버튼으로 표시할 항목 (기본값: [])
 }
 ```
 
 세션 행에 표시되는 액션 버튼을 제어합니다:
 
-- **`items`**: 모든 액션(인라인 및 드롭다운 모두)에 대한 마스터 제어. 항목이 `items`에 없으면 모든 곳에서 숨겨집니다.
-- **`inlineItems`**: 어떤 항목이 **인라인 버튼**(호버 시)으로 나타나는지 제어합니다. 기본값은 `['pin']`입니다. 작동하는 인라인 핸들러가 있는 항목만 사용 가능합니다: `'pin'`, `'rename'`, `'export'`, `'delete'`. `'details'`, `'bindPr'`, `'group'`, `'archive'`, `'split'`은 표준 행에서 드롭다운 전용입니다.
-- **`bindPr` 내장 조건**: 세션이 메타데이터 변경을 지원할 때만 표시됩니다 — 기본 또는 잠긴 워크스페이스의 현재 세션, 또는 `workspace_session_metadata` 기능이 있는 다른 세션(해당 세션이 잠기거나 제한된 보조 워크스페이스에 있는 경우 `workspace_qualified_rest_core`도 필요) — 그리고 행이 독립 실행형 세션(최근 행 포함)가 아닌 경우. 독립 실행형 메타데이터 라우트는 표시 이름만 허용합니다. 이것은 `rename` 항목과 독립적입니다: 호스트는 `rename` 없이 `bindPr`을 허용 목록에 추가할 수 있습니다.
+- **`items`**: 인라인 및 드롭다운 액션 모두에 대한 마스터 가용성 제어. 표준 행은 이 목록에서 제외된 항목을 숨깁니다; Recent는 고정 액션 슬롯을 유지하며 제외된 항목을 활성화하는 대신 비활성화된 컨트롤로 표시합니다.
+- **`inlineItems`**: 어떤 항목이 표준 세션 행에서 **인라인 버튼**(호버 시)으로 나타나는지 제어합니다. 기본값은 `[]`이므로 Pin과 같은 선택적 액션은 기본적으로 More 메뉴에 나타납니다. 작동하는 인라인 핸들러가 있는 항목만 사용 가능합니다: `'pin'`, `'rename'`, `'export'`, `'delete'`. 터치 포인터가 아닌 디바이스에서 모든 선택적 액션은 이 옵션과 관계없이 More에 유지됩니다. `'details'`, `'bindPr'`, `'group'`, `'archive'`, `'split'`은 표준 행에서 드롭다운 전용입니다.
+- **`bindPr` 내장 조건**: 세션이 메타데이터 변경을 지원할 때만 표시됩니다 — 기본 또는 잠긴 워크스페이스의 현재 세션, 또는 `workspace_session_metadata` 기능이 있는 다른 세션(해당 세션이 잠기거나 제한된 보조 워크스페이스에 있는 경우 `workspace_qualified_rest_core`도 필요) — 그리고 행이 독립 실행형 세션(최근 행 포함)가 아닌 경우 — 독립 실행형 메타데이터 라우트는 표시 이름만 허용합니다. 이것은 `rename` 항목과 독립적입니다: 호스트는 `rename` 없이 `bindPr`을 허용 목록에 추가할 수 있습니다.
 
-설정에서 아카이브된 행은 Export conversation과 Restore를 인라인 버튼으로 사용하며, Rename과 Delete는 More에 있습니다. 이들의 액션은 여전히 `items`와 내장 가용성 제한을 따르며, `inlineItems`는 이 레이아웃을 변경하지 않습니다. 기존 스타일은 호버 또는 키보드 포커스에서 이러한 버튼을 표시하고 터치 디바이스에서 계속 표시합니다.
+설정의 아카이브된 행은 Export conversation과 Restore를 인라인 버튼으로 사용하며, Rename과 Delete는 More에 있습니다. 이들의 액션은 여전히 `items`와 내장 가용성 제한을 따르며, `inlineItems`는 이 레이아웃을 변경하지 않습니다. 기존 스타일은 호버 또는 키보드 포커스에서 이러한 버튼을 표시하고 터치 디바이스에서 계속 표시합니다. Recent 섹션에서 로드된 행은 데스크톱에서 전용 Pin 및 Archive 버튼을 유지합니다. 터치 포인터가 아닌 디바이스에서 동일한 액션과 비활성화 상태 가드를 가진 More 메뉴를 사용합니다. Recent는 해당 고정 액션 슬롯을 예약하고 슬롯을 숨기는 대신 제외되거나 사용 불가능한 액션을 비활성화로 렌더링합니다.
 
 **표준 행의 표시 우선순위**: 인라인 버튼이 표시되려면 `items` AND 항목의 내장 조건 AND `inlineItems`가 모두 통과해야 합니다. 예를 들어, `delete`를 인라인으로 표시하려면 `items`에 `'delete'`가 포함되고 `inlineItems`에도 `'delete'`가 포함되어야 합니다.
 
-| 값                                     | 효과                                     |
-| ---------------------------------------- | ------------------------------------------ |
-| `undefined` (기본값)                    | 모든 액션 표시, pin만 인라인               |
-| `{ inlineItems: ['pin', 'delete'] }`     | Pin + delete를 인라인 버튼으로             |
-| `{ inlineItems: [] }`                    | 표준 행에 인라인 버튼 없음                 |
-| `{ inlineItems: ['rename', 'export'] }` | Rename + export를 인라인 버튼으로          |
+| 값                                    | 효과                             |
+| ------------------------------------- | -------------------------------- |
+| `undefined` (기본값)                  | More에 모든 선택적 액션 표시     |
+| `{ inlineItems: ['pin', 'delete'] }`  | Pin + delete를 인라인 버튼으로   |
+| `{ inlineItems: [] }`                 | 표준 행에 인라인 버튼 없음       |
+| `{ inlineItems: ['rename', 'export'] }` | Rename + export를 인라인 버튼으로 |
 
-드롭다운 트리거(⋮)는 활성화된 드롭다운 항목이 없으면 자동으로 숨겨집니다. 인라인 버튼은 기능 조건과 `items`가 모두 포함할 때만 표시됩니다. Archive는 현재 세션과 실행 중인 턴이 있는 세션에서는 비활성화됩니다. 데몬이 아카이브 시 라이브 세션을 닫기 때문입니다.
+드롭다운 트리거(⋮)는 활성화된 드롭다운 항목이 없으면 자동으로 숨겨집니다. 인라인 버튼은 기능 조건과 `items`가 모두 포함할 때만 표시됩니다. Archive는 현재 세션과 실행 중인 턴이 있는 세션에서 비활성화됩니다. 데몬이 아카이브 시 라이브 세션을 닫기 때문입니다.
 
 `'split'`은 다른 항목과 마찬가지로 기본적으로 활성화되어 있지만, 호스트가 `onAddSessionToSplitView`를 연결할 때만 적용됩니다. 사이드바는 용량을 위해 `splitSessionIds` prop도 읽습니다: 분할 보기에 이미 열려 있는 세션은 설명적인 title과 함께 항목을 비활성화로 렌더링하며, 창 제한 사례와 분할 보기가 닫혀 있는 동안의 현재 세션도 마찬가지입니다.
 
@@ -299,15 +320,16 @@ sidebar={{
 | `onSessionIdChange`             | 세션 전환에 반응                       |
 | `splitSessionIds`               | 분할 보기 세션을 외부에서 제어         |
 | `theme` / `onThemeChange`       | 테마 제어 / 관찰                       |
-| `language` / `onLanguageChange` | UI 언어 제어 / 관찰                    |
+| `language` / `onLanguageChange`                                 | UI 언어 제어 / 관찰                                                       |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | 프로그래밍 방식으로 활성 `renderContent` 커스텀 사이드바 패널 제어 또는 관찰 |
 
 ## 접힌 상태 및 모바일 상태
 
 | 상태      | 동작                                                                                                 |
 | --------- | ---------------------------------------------------------------------------------------------------- |
-| 확장됨    | 텍스트 라벨이 있는 전체 사이드바                                                                      |
-| 접힘      | Home-only: 기존 56px 스트립 및 호버 세션; 레일 포함: 56px 기본 레일만                                 |
-| 모바일    | 서랍이 컨테이너의 70%를 사용하며 너비 제한 내에서 표시되고, 배경 오버레이와 푸터 닫기 컨트롤이 포함됨 |
+| 확장됨    | 텍스트 라벨이 있는 전체 사이드바                                                                     |
+| 접힘      | Home-only: 기존 56px 스트립 및 호버 세션; 레일 포함: 56px 기본 레일만                                |
+| 모바일    | 터치 서랍은 너비 제한 내에서 컨테이너의 85%를 사용; 제한된 비터치 서랍은 70% 유지                    |
 
 접힌 상태는 `qwen-code-web-shell-sidebar-collapsed` 키로 `localStorage`에 저장됩니다.
 

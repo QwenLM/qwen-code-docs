@@ -22,7 +22,7 @@
 | Constant                               | Valeur      | Objectif                                                                                           |
 | -------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
 | `EVENT_SCHEMA_VERSION`                 | `1`         | Tamponné sur chaque `BridgeEvent.v` ; incrémenté lors de changements de frame incompatibles (breaking changes). |
-| `DEFAULT_RING_SIZE`                    | `8000`      | Ring de relecture par session. Surcharge par l'opérateur via `--event-ring-size`.                  |
+| `DEFAULT_RING_SIZE`                    | `8000`      | Limite du nombre d'anneaux de relecture par session. Également borné par `--event-ring-max-bytes`. |
 | `DEFAULT_MAX_QUEUED`                   | `256`       | Limite de backlog de frames live par abonné.                                                       |
 | `DEFAULT_MAX_QUEUED_BYTES`             | `2 MiB`     | Limite de backlog d'octets sérialisés live par abonné.                                             |
 | `DEFAULT_MAX_SUBSCRIBERS`              | `64`        | Limite d'abonnés par session.                                                                      |
@@ -65,7 +65,7 @@ La file d'attente par abonné. Deux comportements pivots :
 - **`liveCount` et `liveBytes` sont maintenus en tant que champs**, et non dérivés de la position `forcedInBuf`. L'ancienne heuristique basée sur la position a cassé lorsque `slow_client_warning` a commencé à force-pusher au milieu du flux (les avertissements vont à la FIN de la file d'attente, pas au début comme les relectures). Les tags `forced` par entrée sont indépendants de la position ; les entrées live stockent également leur estimation d'octets sérialisés afin que la vidange de la file décrémente `liveBytes`.
 - **Les octets sérialisés sont estimés de manière paresseuse (lazily).** `push()` calcule `Buffer.byteLength(JSON.stringify(event), 'utf8')` uniquement lorsque l'événement va être mis en buffer. Si un abonné attend déjà `next()`, l'événement est délivré directement et aucune estimation d'octets n'est calculée. Si la sérialisation échoue, le daemon émet un diagnostic stderr au mieux (best-effort) et cet événement saute la comptabilité des octets tout en préservant le contrat "ne lève jamais d'exception" de `publish()` ; il compte toujours dans la limite de frames live.
 
-`push(value, getBytes)` retourne un résultat accepté / rejeté au lieu de bloquer ou de lever une exception. Le dépassement de frames rejette avec `queue_overflow` ; le dépassement d'octets rejette avec `queue_bytes_overflow`. Un seul événement surdimensionné est autorisé lorsque la file live est vide, mais un deuxième événement live derrière lui évince l'abonné. `forcePush(value)` contourne les deux limites. `close({drain?: boolean})` vide les éléments en attente par défaut ; le chemin d'annulation (abort-path) passe `drain: false` pour les supprimer immédiatement.
+`push(value, getBytes, fallback?)` retourne un résultat accepté / rejeté au lieu de bloquer ou de lever une exception. Le dépassement de frames rejette avec `queue_overflow`. Une file live vide admet un événement surdimensionné inchangé. Pour une file non vide qui dépasserait sa limite d'octets, le fallback optionnel peut fournir une copie plus petite : les frames MCP App `tool_call` / `tool_call_update` suppriment le `rawOutput.html` complet pour le remplacer par `''` tout en conservant un `fallbackText` non vide requis. Si cette copie tient, l'abonné reste connecté ; sinon le dépassement d'octets rejette avec `queue_bytes_overflow`. Un fallback texte manquant ou vide ne qualifie pas pour la dégradation. La livraison directe et l'anneau de relecture conservent la frame originale ; la fenêtre de relecture compactée a sa propre politique de budget indépendante. La copie admise conserve l'id publié, donc un abonné en file d'attente peut recevoir un payload différent de celui que l'anneau contient à cet id. Reprendre après cet id ne le redélivre pas ; un client nécessitant le document doit explicitement re-paginer la transcription persistée (soumise à son budget de page). `forcePush(value)` contourne les deux limites. `close({drain?: boolean})` vide les éléments en attente par défaut ; le chemin d'annulation (abort-path) passe `drain: false` pour les supprimer immédiatement.
 
 ## Workflow
 
@@ -167,6 +167,7 @@ Lorsque le backlog live d'un abonné atteint une limite et que le prochain `push
 3. `queue.forcePush(evictionFrame)` pour que l'itérateur du consommateur voie une frame terminale.
 4. `queue.close()` pour que l'itération se termine après la frame terminale.
 5. Appeler `sub.dispose()` — retire de `subs` et détache l'écouteur `AbortSignal` ; sans ce nettoyage, les fermetures des consommateurs bloqués restent actives jusqu'à la garbage collection de l'`AbortSignal`.
+
 ### Flux d'abandon
 
 `AbortSignal.abort()` → `onAbort()` :
@@ -192,7 +193,8 @@ Les signaux déjà abandonnés au moment de l'abonnement appellent `onAbort()` d
 
 ## Configuration
 
-- `--event-ring-size <n>` — profondeur du ring par session ; plafonné de manière souple à `MAX_EVENT_RING_SIZE = 1_000_000`.
+- `--event-ring-size <n>` — limite du nombre d'anneaux par session, par défaut 8000 ; plafonné de manière souple à `MAX_EVENT_RING_SIZE = 1_000_000`.
+- `--event-ring-max-bytes <n>` — budget d'octets d'anneau sérialisé par session, incluant le dernier snapshot de commande complet. Par défaut `8388608` (8 MiB) ; entiers sûrs positifs jusqu'à `268435456` (256 MiB), sans sentinelle illimitée. La rétention s'arrête à la première limite atteinte, sauf qu'au moins l'événement le plus récent de l'anneau survit à un événement ou snapshot surdimensionné. Augmenter les deux limites lorsque les deux contraignent la fenêtre de reconnexion requise.
 - Paramètre de requête `?maxQueued=N` de l'abonné sur `GET /session/:id/events`, plage `[16, 2048]`. Les clients SDK vérifient en amont `caps.features.slow_client_warning` avant d'y souscrire.
 - L'option de constructeur `EventBus(..., { maxQueuedBytes })` existe uniquement pour les tests / appelants embarqués. La valeur par défaut est de 2 MiB et les valeurs invalides lèvent une `TypeError`. Il n'y a volontairement pas de paramètre de requête `?maxQueuedBytes`.
 - `BridgeOptions.eventRingSize` (écrase la valeur par défaut du daemon pour une utilisation embarquée).
@@ -239,9 +241,9 @@ L'`EventBus` du daemon rejoue tous les événements du ring buffer dont l'`id > 
 | Scénario                                     | Comportement                                                                                                                                                        |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Last-Event-ID` absent                       | Flux en direct uniquement ; pas de replay. Rétrocompatible avec les clients pré-resume.                                                                             |
-| `Last-Event-ID: 0`                           | Rejoue l'intégralité du ring buffer depuis le début (borné par `--event-ring-size`, 8000 par défaut).                                                               |
+| `Last-Event-ID: 0`                           | Rejoue l'intégralité du ring buffer depuis le début (jusqu'à `--event-ring-size`, 8000 par défaut, soumis à `--event-ring-max-bytes`, 8 MiB par défaut, et à l'exception du plus récent événement/snapshot). |
 | `Last-Event-ID: N` où `ring[0].id <= N+1`    | Replay contigu des événements `id > N`, puis direct.                                                                                                                |
-| `Last-Event-ID: N` où `ring[0].id > N+1`     | Trou détecté — `state_resync_required` (`reason: 'ring_evicted'`) émis avant le replay du suffixe survivant. Le SDK doit appeler `loadSession` pour récupérer l'état complet. |
+| `Last-Event-ID: N` où `ring[0].id > N+1`     | Trou détecté — `state_resync_required` (`reason: 'ring_evicted'`) émis avant le replay du suffixe survivant. Le SDK doit appeler `loadSession` pour récupérer une fenêtre de snapshot de relecture bornée ; le `compactedReplay` retourné peut commencer par `history_truncated` si d'anciennes entrées de relecture en mémoire ont été supprimées. |
 | `Last-Event-ID: N` où `N >= nextId`          | Réinitialisation d'époque (redémarrage du daemon) — `state_resync_required` (`reason: 'epoch_reset'`) émis, puis replay complet du ring.                           |
 
 ### Règles de validation

@@ -1,8 +1,10 @@
-# `qwen serve` 로컬 실행 템플릿 (v0.16-alpha)
+# `qwen serve` 로컬 실행 템플릿
 
-개발자 워크스테이션에서 `qwen serve`를 장기간 백그라운드 프로세스로 실행하기 위한 레퍼런스 템플릿입니다. [v0.16-alpha 알려진 제한](./qwen-serve.md#v016-alpha-known-limits)과 함께 사용됩니다 — 로컬 전용, 단일 사용자, 자체 bearer token. 컨테이너화 / 다중 호스트 / TLS 프론트 배포는 v0.16.x로 연기됩니다.
+개발자 워크스테이션에서 `qwen serve`를 장기간 백그라운드 프로세스로 실행하기 위한 레퍼런스 템플릿입니다. 일반적인 로컬 백그라운드 사용의 경우 [데몬 관리 가이드](./qwen-serve-manage.md#inspect-and-control-a-local-daemon)의 내장 `qwen daemon start` 수명 주기 명령어로 시작하세요. 서비스 관리자 감독, 재부팅 후 시작, 또는 사용자 정의 로깅 설정이 필요할 때 이 템플릿을 사용하세요. 리스너를 loopback 외부로 노출하기 전에 [배포 및 보안 참고 사항](./qwen-serve.md#before-you-expose-it)을 검토하세요.
 
-> **대상 독자**: 재부팅 후에도 데몬이 유지되길 원하고, 로그를 내구성 있는 위치에 저장하며, 깔끔한 `restart-on-failure` 시나리오를 원하는 dogfooding 개발자. 단일 셸 세션 동안만 데몬이 필요다면 일반 `qwen serve`(foreground, Ctrl-C로 중지)로 충분합니다.
+> **대상 독자**: 재부팅 후에도 데몬이 유지되길 원하고, 로그를 내구성 있는 위치에 저장하며, 깔끔한 `restart-on-failure` 시나리오를 원하는 개발자. 단일 셸 세션 동안만 데몬이 필요다면 일반 `qwen serve`(foreground, Ctrl-C로 중지)로 충분합니다. 분리된 로컬 프로세스만 필요하다면 `qwen daemon start`가 더 간단합니다.
+
+휴대폰 접근의 경우, 먼저 foreground에서 [로컬 제어 및 HTTPS](./qwen-serve-mobile.md)를 테스트하세요. 아래 템플릿은 로컬 제어를 활성화하지 않습니다.
 
 ## Bearer token 생성 (한 번만)
 
@@ -12,7 +14,7 @@ chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-경로 / 파일명은 자유롭게 선택할 수 있습니다. v0.16-alpha는 token 파일을 자동 생성하거나 자동 위치를 찾지 않습니다(v0.16.x로 연기). canonical BYO 설정에 대해서는 사용자 가이드의 [인증](./qwen-serve.md#authentication) 섹션을 참조하세요.
+위의 경로와 파일명은 이 서비스 관리자 템플릿의 예시이며, Qwen Code가 자동으로 발견하는 내장 위치가 아닙니다. `qwen daemon start`로 시작되는 데몬은 대신 내장 `--save-token` 사이드카와 `qwen daemon token` 명령어를 옵트인할 수 있습니다. [로컬 데몬 검사 및 제어](./qwen-serve-manage.md#inspect-and-control-a-local-daemon)를 참조하세요. 아래의 systemd 및 launchd 템플릿은 여전히 token을 명시적으로 전달합니다. 이는 `qwen serve`를 직접 호출하기 때문입니다. token 선택 규칙에 대해서는 [인증](./qwen-serve-security.md#authentication)을 참조하세요.
 
 > **이 `export`는 현재 셸 세션에만 적용하세요.** `~/.bashrc` / `~/.zshrc`에 추가하지 마세요 — 프로필 수준의 export는 bearer token을 해당 셸에서 파생되는 모든 프로세스(IDE 하위 프로세스, 브라우저 디버거, 무관한 프로젝트의 `npm` 스크립트)에 노출합니다. 장기간 실행되는 설정의 경우 아래 systemd `EnvironmentFile=` / launchd `EnvironmentVariables` 메커니즘을 사용하세요 — 둘 다 token을 데몬 프로세스에만 한정합니다.
 
@@ -250,15 +252,14 @@ curl -H "Authorization: Bearer $QWEN_SERVER_TOKEN" \
 - **launchd `KeepAlive` with `SuccessfulExit=false`**(위 템플릿) — systemd 동작과 일치. 단순 `<true/>`는 정리 종료 후에도 재시작합니다. `ThrottleInterval=10`은 지속적 실패 시 재시작 폭풍을 속도 제한하며, systemd의 `RestartSec=5`를 미러링합니다.
 - **tmux / nohup** — 자동 재시작 없음. 데몬 충돌 시 재실행할 때까지 죽은 PID로 남습니다.
 
-**단일 데몬 프로세스 수명 내**에서 클라이언트 연결 끊김은 사용자 가이드의 [내구성 모델](./qwen-serve.md#durability-model) 섹션에 따라 SSE `Last-Event-ID` 재개로 복구됩니다 — 리플레이 링은 인메모리입니다.
+**단일 데몬 프로세스 수명 내**에서 클라이언트 연결 끊김은 사용자 가이드의 [내구성 모델](./qwen-serve-sessions.md#durability-model) 섹션에 따라 SSE `Last-Event-ID` 재개로 복구됩니다 — 리플레이 링은 인메모리입니다.
 
-데몬 **재시작** 시 모든 인메모리 세션이 유실됩니다. 클라이언트는 다시 연결하고 새로 시작합니다. 세션 콘텐츠(프롬프트, 도구 호출, 대화 기록)의 교차 재시작 내구성은 v0.16-alpha에 **포함되지 않습니다**.
+데몬 **재시작**은 진행 중인 모든 라이브 세션을 중단하고 인메모리 리플레이 링을 삭제합니다. 저장된 세션 콘텐츠는 디스크에 남아 있으며 동일한 워크스페이스 바인딩 규칙에 따라 새 데몬 프로세스에 대해 로드될 수 있습니다. 사용 가능한 복구 경로에 대해서는 [저장된 세션 로드 및 재개](./qwen-serve-sessions.md#loading-and-resuming-a-persisted-session)를 참조하세요.
 
-## 범위 제외 (v0.16.x 이상으로 연기)
+## 범위 및 관련 배포 안내
 
-- **컨테이너화 배포** — Dockerfile, docker-compose, Kubernetes 매니페스트, nginx + TLS 리버스 프록시, 다중 인스턴스 token 격리. 엔터프라이즈 파일럿이 확정되면 v0.16.x로 연기됩니다. 아무도 검증하지 않으면 문서가 부패하기 때문입니다.
-- **교차 호스트 페더레이션 / 한 호스트에서 다중 데몬 조정** — 하나의 데몬이 여러 등록된 작업 공간 런타임을 호스팅할 수 있지만 데몬 간 조정은 없습니다. 인스턴스 경로 token 키잉 + 오래된 token 정리는 v0.16.x로 연기됩니다.
-- **일반 데몬 token 저장** — Local Control은 취소 가능한 데몬 소유 페어링 token을 사용하지만, 장기 실행 런타임 token 저장은 BYO-token으로 유지됩니다. 영구 token 저장소 인프라는 v0.16.x로 연기됩니다.
+- **컨테이너 및 리버스 프록시** — 이 페이지는 로컬 서비스 관리자 템플릿만 제공합니다. 리스너, 브라우저 출처 및 인증서 요구 사항에 대해서는 [네트워크 인터페이스에 바인딩](./qwen-serve-security.md#bind-to-a-network-interface) 및 [HTTPS / TLS](./qwen-serve-security.md#https--tls)를 참조하세요. 다중 테넌트 배포는 독립적인 보안 주체에 대한 별도 데몬을 갖춘 외부 오케스트레이터가 필요합니다.
+- **교차 호스트 페더레이션 / 다중 데몬 조정** — 하나의 데몬이 여러 등록된 워크스페이스 런타임을 호스팅할 수 있지만, 데몬 간에 세션 상태를 조정하지는 않습니다.
 - **Windows 네이티브 서비스**(`nssm`, Service Control Manager 래퍼) — 지금은 [WSL2](https://learn.microsoft.com/en-us/windows/wsl/)를 사용하고 위 systemd 섹션을 따르세요.
 
-전체 연기된 기능 목록에 대해서는 메인 사용자 가이드의 [v0.16-alpha 알려진 제한](./qwen-serve.md#v016-alpha-known-limits) 콜아웃을 참조하고, v0.16-alpha 롤아웃 추적 이슈에 대해서는 [#4175](https://github.com/QwenLM/qwen-code/issues/4175)를 참조하세요.
+현재 보안 모델 및 token 옵션에 대해서는 [노출 전에](./qwen-serve.md#before-you-expose-it) 및 [인증](./qwen-serve-security.md#authentication)을 참조하세요.

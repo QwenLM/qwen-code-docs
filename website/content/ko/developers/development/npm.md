@@ -85,6 +85,8 @@ npm install -g @qwen-code/qwen-code@nightly
 
 ### 릴리스가 큐에 대기할 때
 
+`ECS_RELEASE_HOST_RUNNER_ENABLED=true`를 설정하면 릴리스 빌드는 x64 `ecs-qwen-release-host` 러너에서 별도의 OSS 작업을 위해 export renderer를 스테이징합니다. 이 풀을 프로비저닝하고 활성화하기 전에 `production-release` Aliyun OIDC 역할을 확인하십시오. 호스트 게시자는 npm에 게시하기 전에 OSS에 대해 최종 renderer 매니페스트를 검증합니다. 풀이 비활성화된 경우 호스트 작업이 renderer를 직접 빌드하고 업로드합니다.
+
 `Publish Release`는 GitHub 호스트 러너에서 실행되며 ECS 풀로 이동할 수 없습니다. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)은 클라우드 호스트 러너만 지원하므로 자체 호스트 게시자는 인증에 실패하고 provenance를 생성하지 않습니다. `audio-capture-prebuilds.yml`의 macOS 및 Windows 레그도 네이티브 툴체인에 대해 빌드하므로 호스트로 실행되며, Linux 레그만 `ecs-qwen-release-host`를 선택합니다.
 
 호스트 동시성은 계정 전체에 적용되며 PR 리뷰, 자동 수정, 분류 자동화와 공유되므로 이러한 호스트 단계는 해당 트래픽 뒤에 큐에 대기합니다. 큐에 대기된 단계는 실패한 릴리스가 아닙니다. GitHub이 아직 러너를 할당하지 않았으며, 로그가 여전히 비어 있고, `timeout-minutes`는 실행되기 시작해야 카운트됩니다. 2026-11-01에 게시가 러너를 2시간 33분 대기한 후 5분 37초 만에 완료된 반면, 주변 nightly는 빌드 완료 후 3~4초 만에 디스패치되었습니다. 수동 릴리스가 시간에 민감한 경우 nightly를 사용하거나 Asia/Shanghai 업무 시간 피크 시간대 외에 디스패치하는 것이 좋습니다.
@@ -97,7 +99,7 @@ npm install -g @qwen-code/qwen-code@nightly
 
 - `npx -y @qwen-code/qwen-code@latest --version` — rc나 dev 태그가 아닌 경우 푸시가 예상대로 작동했는지 확인
 - `npx -y @qwen-code/qwen-code@<release tag> --version` — 태그가 올바르게 푸시되었는지 확인
-- _이 명령은 로컬 환경에 영향을 줍니다_ `npm uninstall @qwen-code/qwen-code && npm uninstall -g @qwen-code/qwen-code && npm cache clean --force &&  npm install @qwen-code/qwen-code@<version>`
+- _이 작업은 로컬 환경에 파괴적입니다_ `npm uninstall @qwen-code/qwen-code && npm uninstall -g @qwen-code/qwen-code && npm cache clean --force &&  npm install @qwen-code/qwen-code@<version>`
 - 몇 가지 LLM 명령어와 도구를 실행하는 기본적인 스모크 테스트를 수행하여 패키지가 예상대로 작동하는지 확인하는 것이 좋습니다. 향후 이를 더 체계화할 예정입니다.
 
 ## 버전 변경을 병합할 시점과 말아야 할 시점
@@ -105,7 +107,7 @@ npm install -g @qwen-code/qwen-code@nightly
 현재 또는 이전 커밋에서 패치 또는 핫픽스 릴리스를 만드는 위의 패턴은 저장소를 다음 상태로 남깁니다:
 
 1.  태그(`vX.Y.Z-patch.1`): 이 태그는 릴리스하려는 stable 코드가 포함된 main의 원본 커밋을 올바르게 가리킵니다. 이것이 핵심입니다. 이 태그를 체크아웃하는 사람은 누구나 게시된 정확한 코드를 얻게 됩니다.
-2.  브랜치(`release-vX.Y.Z-patch.1`): 이 브랜치는 태그된 커밋 위에 하나의 새 커밋을 포함합니다. 새 커밋은 package.json(및 package-lock.json 등 기타 관련 파일)의 버전 번호 변경만 포함합니다.
+2.  브랜치(`release-vX.Y.Z-patch.1`): 이 브랜치는 태그된 커밋 위에 하나의 새 커밋을 포함합니다. 새 커밋은 package.json(및 기타 워크스페이스 매니페스트)의 버전 번호 변경만 포함합니다.
 
 이 분리는 올바른 방식입니다. 병합하기로 결정할 때까지 릴리스 관련 버전 bump가 main 브랜치 이력을 오염시키지 않습니다.
 
@@ -229,6 +231,6 @@ Dry run을 수행하면 패키징 프로세스에 대한 변경 사항이 올바
 
 ### Workspaces의 이점
 
-- **단순화된 의존성 관리**: 프로젝트 루트에서 `npm install`을 실행하면 워크스페이스의 모든 패키지에 대한 모든 의존성이 설치되고 함께 링크됩니다. 각 패키지 디렉토리에서 `npm install`을 실행할 필요가 없습니다.
-- **자동 링크**: 워크스페이스 내의 패키지는 서로 의존할 수 있습니다. `npm install`을 실행하면 NPM이 패키지 간에 심볼릭 링크를 자동으로 생성합니다. 한 패키지를 변경하면 해당 패키지에 의존하는 다른 패키지에서 변경 사항이 즉시 사용 가능합니다.
+- **단순화된 의존성 관리**: 프로젝트 루트에서 `corepack pnpm install --frozen-lockfile`을 실행하면 워크스페이스의 모든 패키지에 대한 의존성이 설치되고 패키지가 서로 링크되므로 각 패키지 디렉토리에서 설치할 필요가 없습니다.
+- **자동 링크**: 워크스페이스 내의 패키지는 서로 의존할 수 있습니다. 루트에서 설치하면 pnpm이 패키지 간에 심볼릭 링크를 생성합니다. 한 패키지를 변경하면 해당 패키지에 의존하는 다른 패키지에서 변경 사항이 즉시 사용 가능합니다.
 - **단순화된 스크립트 실행**: `--workspace` 플래그를 사용하여 프로젝트 루트에서 모든 패키지의 스크립트를 실행할 수 있습니다. 예를 들어 `cli` 패키지의 `build` 스크립트를 실행하려면 `npm run build --workspace @qwen-code/qwen-code`를 실행하면 됩니다.

@@ -29,7 +29,7 @@ composer의 마이크 버튼이 음성을 녹음하고 ASR 모델로 변환한 �
 - [보안 컨텍스트](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts):
   Web Shell은 `localhost` / `127.0.0.1` 또는 HTTPS를 통해 열어야 합니다.
   브라우저는 LAN IP에서의 일반 HTTP 마이크 접근을 차단합니다 —
-  [HTTPS / TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access) 참조.
+  [HTTPS / TLS](../qwen-serve-security.md#https--tls) 참조.
 - 브라우저에서 해당 사이트에 대한 마이크 권한(및 운영체제 개인 정보 설정에서
   브라우저에 대한 권한).
 
@@ -55,7 +55,7 @@ API 키는 settings `env` 블록에 평문으로 저장됩니다.
   `/model --voice <model-id>`로 직접 설정합니다.
 - Settings의 **Voice Model** 행에서 동일한 선택기를 엽니다.
 - `settings.json`에서 `voiceModel`을 설정합니다(
-  [설정 레퍼런스](../configuration/settings.md#voicemodel) 참조).
+  [settings 레퍼런스](../configuration/settings.md#voicemodel) 참조).
 
 DashScope의 경우 음성 라우트의 `baseUrl`은 OpenAI 호환 루트인
 `https://dashscope.aliyuncs.com/compatible-mode/v1`입니다. 배치 모델은 여기서
@@ -69,7 +69,7 @@ Chat Completions를 호출하고, 스트리밍 모델은 동일한 호스트에�
 사설 네트워크 엔드포인트는 `security.allowedInsecureVoiceBaseUrls`에 정확한
 전체 URL을 나열하여 면제할 수 있습니다(user, system 또는 system-defaults
 범위에서만 적용됨;
-[설정 레퍼런스](../configuration/settings.md) 참조). 메타데이터, 링크로컬
+[settings 레퍼런스](../configuration/settings.md) 참조). 메타데이터, 링크로컬
 및 전환 범위 주소, 루프백으로 해석되는 호스트명은 나열하더라도 계속 차단됩니다.
 
 ### 2. 받아쓰기 활성화
@@ -95,7 +95,7 @@ Chat Completions를 호출하고, 스트리밍 모델은 동일한 호스트에�
 각 신뢰된 워크스페이스는 자체 음성 모델과 설정을 해석합니다. 신뢰되지 않는 보조
 워크스페이스는 음성 입력을 제공하지 않습니다.
 
-## 프롬프트 받아쓰기 [#dictate-a-prompt]
+## 프롬프트 받아쓰기
 
 - **홀드 모드**(기본값): 마이크 버튼을 누르고 있는 동안 말한 후 놓아서 중지합니다.
 - **탭 모드**(`general.voice.mode: "tap"`): 한 번 클릭하여 녹음을 시작하고,
@@ -117,7 +117,7 @@ composer에 삽입됩니다. 필요시 수정한 후 평소처럼 전송하세�
 ## 변환 튜닝
 
 모든 설정은 `general.voice` 아래에 있습니다(기본값은
-[설정 레퍼런스](../configuration/settings.md) 참조):
+[settings 레퍼런스](../configuration/settings.md) 참조):
 
 | 설정                          | 효과                                                                                                                                                                        |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -144,7 +144,7 @@ Qwen ASR 모델에만 적용됩니다. `keytermsFile` 설정은 user/system 설�
   음성 기능을 광고하지 않습니다(예: ACP HTTP surface가
   `QWEN_SERVE_ACP_HTTP=0`으로 비활성화된 경우).
 - **"Microphone needs a secure context"** — Web Shell을
-  `localhost`/`127.0.0.1`로 열거나 [TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access)를 구성하세요.
+  `localhost`/`127.0.0.1`로 열거나 [TLS](../qwen-serve-security.md#https--tls)를 구성하세요.
 - **"Microphone blocked"** — 해당 사이트에 대한 마이크(주소 표시줄의
   카메라/자물쇠 아이콘) 및 OS 개인 정보 설정에서 브라우저에 대한
   마이크를 허용하세요.
@@ -164,10 +164,10 @@ Qwen ASR 모델에만 적용됩니다. `keytermsFile` 설정은 user/system 설�
   `--allow-origin` 항목이 필요합니다.
   [데몬 모드](../qwen-serve.md) 참조.
 
-## 관련 문서
+## 관련
 
 - [Qwen Live](./qwen-live.md) — 실시간 음성 대화.
 - [Model Providers](../configuration/model-providers.md) — 제공자 라우트 및
   자격 증명.
-- [설정 레퍼런스](../configuration/settings.md) — `voiceModel` 및
+- [Settings reference](../configuration/settings.md) — `voiceModel` 및
   `general.voice.*`.

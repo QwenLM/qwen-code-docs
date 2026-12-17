@@ -314,7 +314,7 @@ A classe `TransportOptions` permite configurar como o SDK se comunica com o CLI 
 - `permissionMode`: Modo de permissão que controla a execução de ferramentas
 - `env`: Variáveis de ambiente a serem passadas para o processo do CLI
 - `maxSessionTurns`: Limita o número de turnos de conversação em uma sessão
-- `coreTools`: Lista de ferramentas principais que devem estar disponíveis para a IA
+- `coreTools`: Uma lista de permissão não vazia de ferramentas principais. Uma lista omitida ou vazia é tratada como não especificada; uma lista vazia não desabilita ferramentas. MCP e outras ferramentas não principais têm regras separadas de registro e permissão. Use `excludeTools` para excluir ferramentas nomeadas explicitamente; `allowedTools` controla aprovação em vez de registro.
 - `excludeTools`: Lista de ferramentas a serem excluídas da disponibilidade para a IA
 - `allowedTools`: Lista de ferramentas pré-aprovadas para uso sem confirmação adicional
 - `authType`: Tipo de autenticação a ser usado na sessão

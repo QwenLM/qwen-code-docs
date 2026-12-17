@@ -1,18 +1,20 @@
-# Modèles de lancement locaux pour `qwen serve` (v0.16-alpha)
+# Modèles de lancement locaux pour `qwen serve`
 
-Modèles de référence pour exécuter `qwen serve` en tant que processus d'arrière-plan persistant sur une machine de développement. À utiliser avec les [limites connues de la v0.16-alpha](./qwen-serve.md#v016-alpha-known-limits) — local uniquement, mono-utilisateur, jeton d'authentification BYO. Les déploiements conteneurisés, multi-hôtes ou avec proxy TLS sont reportés à la v0.16.x.
+Modèles de référence pour exécuter `qwen serve` en tant que processus d'arrière-plan persistant sur un poste de développeur. Pour une utilisation locale en arrière-plan ordinaire, commencez par les commandes de cycle de vie intégrées `qwen daemon start` dans le [guide de gestion du démon](./qwen-serve-manage.md#inspect-and-control-a-local-daemon). Utilisez ces modèles lorsque vous avez besoin de la supervision d'un gestionnaire de services, d'un démarrage après redémarrage, ou d'une configuration de journalisation personnalisée. Consultez les [notes de déploiement et de sécurité](./qwen-serve.md#before-you-expose-it) avant d'exposer le listener au-delà du loopback.
 
-> **Public cible** : développeurs pratiquant le dogfooding qui souhaitent que le démon fonctionne même après un redémarrage, avec des journaux stockés de manière durable, et une gestion propre des redémarrages en cas d'échec. Si vous n'avez besoin du démon que pour la durée d'une session shell unique, un simple `qwen serve` (au premier plan, Ctrl-C pour arrêter) suffit.
+> **Public cible** : développeurs qui veulent que le démon fonctionne même après un redémarrage, avec des journaux stockés de manière durable, et une gestion propre du `restart-on-failure`. Si vous n'avez besoin du démon que pour la durée d'une session shell unique, un simple `qwen serve` (au premier plan, Ctrl-C pour arrêter) suffit ; si vous avez seulement besoin d'un processus local détaché, `qwen daemon start` est plus simple.
 
-## Générer un jeton d'authentification (une fois)
+Pour l'accès depuis un téléphone, testez d'abord [Contrôle local et HTTPS](./qwen-serve-mobile.md) au premier plan. Les modèles ci-dessous n'activent pas le Contrôle local.
+
+## Générer un jeton porteur (une fois)
 
 ```bash
-openssl rand -hex 32 > ~/.qwen-serve-token  # géré par l'utilisateur, PAS un chemin intégré
+openssl rand -hex 32 > ~/.qwen-serve-token  # exemple de chemin géré par l'utilisateur
 chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-Le chemin / nom du fichier est à votre discrétion ; la v0.16-alpha ne génère ni ne localise automatiquement de fichier de jeton (reporté à la v0.16.x). Consultez la section [Authentification](./qwen-serve.md#authentication) du guide utilisateur pour la configuration BYO canonique.
+Le chemin et le nom de fichier ci-dessus sont des exemples pour ces modèles de gestionnaire de services, pas un emplacement intégré que Qwen Code découvre automatiquement. Les démons démarrés via `qwen daemon start` peuvent à la place activer le sidecar intégré `--save-token` et la commande `qwen daemon token` ; consultez [Inspecter et contrôler un démon local](./qwen-serve-manage.md#inspect-and-control-a-local-daemon). Les modèles systemd et launchd ci-dessous passent toujours le jeton explicitement car ils invoquent `qwen serve` directement. Consultez [Authentification](./qwen-serve-security.md#authentication) pour les règles de sélection du jeton.
 
 > **Limitez cet `export` à la session shell en cours uniquement.** Ne l'ajoutez pas à `~/.bashrc` / `~/.zshrc` — un export au niveau du profil expose le jeton d'authentification à chaque processus lancé depuis ce shell (sous-processus IDE, débogueurs navigateur, scripts `npm` de projets non liés). Pour les configurations persistantes, utilisez les mécanismes `EnvironmentFile=` de systemd / `EnvironmentVariables` de launchd ci-dessous — les deux limitent le jeton au seul processus démon.
 
@@ -254,15 +256,14 @@ Les sémantiques de redémarrage du gestionnaire de services diffèrent selon le
 - **launchd `KeepAlive` avec `SuccessfulExit=false`** (le modèle ci-dessus) — correspond au comportement de systemd. Un simple `<true/>` aurait redémarré même après une sortie propre. `ThrottleInterval=10` limite les tempêtes de redémarrage sur les échecs persistants, reflétant le `RestartSec=5` de systemd.
 - **tmux / nohup** — pas de redémarrage automatique. Un plantage du démon vous laisse avec un PID mort jusqu'à ce que vous relanciez.
 
-Au cours de la **durée de vie d'un seul processus démon**, les déconnexions des clients sont récupérées via la reprise SSE `Last-Event-ID` conformément à la section [Modèle de durabilité](./qwen-serve.md#durability-model) du guide utilisateur — l'anneau de relecture est en mémoire.
+Au cours de la **durée de vie d'un seul processus démon**, les déconnexions des clients sont récupérées via la reprise SSE `Last-Event-ID` conformément à la section [Modèle de durabilité](./qwen-serve-sessions.md#durability-model) du guide utilisateur — l'anneau de relecture est en mémoire.
 
-Un **redémarrage** du démon supprime toutes les sessions en mémoire ; les clients se reconnectent et repartent à zéro. La durabilité inter-redémarrage du contenu des sessions (prompts, appels d'outils, historique de conversation) n'est **PAS** dans la v0.16-alpha.
+Un **redémarrage** du démon interrompt toutes les sessions live en cours et vide l'anneau de relecture en mémoire. Le contenu des sessions persistées reste sur disque et peut être chargé dans le nouveau processus démon, sous réserve des mêmes règles de liaison de workspace. Consultez [Chargement et reprise d'une session persistée](./qwen-serve-sessions.md#loading-and-resuming-a-persisted-session) pour les routes de récupération disponibles.
 
-## Hors du périmètre (reporté à la v0.16.x ou ultérieure)
+## Périmètre et conseils de déploiement connexes
 
-- **Déploiement conteneurisé** — Dockerfile, docker-compose, manifests Kubernetes, nginx + proxy inverse TLS, isolation des jetons multi-instances. Reporté à la v0.16.x dès qu'un pilote entreprise est engagé ; la documentation pourrirait faute de validation.
-- **Fédération inter-hôtes / coordination multi-démon sur un seul hôte** — un démon peut héberger plusieurs environnements d'exécution d'espaces de travail enregistrés, mais les démons ne se coordonnent pas. Le keying des jetons par chemin d'instance et le nettoyage des jetons obsolètes sont reportés à la v0.16.x.
-- **Stockage général des jetons du démon** — Local Control utilise des jetons d'appairage révocables appartenant au démon, mais le stockage de jetons d'exécution de longue durée reste BYO-token. L'infrastructure persistante de stockage de jetons est reportée à la v0.16.x.
-- **Service natif Windows** (`nssm`, wrapper Service Control Manager) — pour l'instant, utilisez [WSL2](https://learn.microsoft.com/fr-fr/windows/wsl/) et suivez la section systemd ci-dessus.
+- **Conteneurs et proxies inverses** — cette page fournit uniquement des modèles de gestionnaire de services locaux. Pour les exigences de listener, d'origine navigateur et de certificat, consultez [Liaison à une interface réseau](./qwen-serve-security.md#bind-to-a-network-interface) et [HTTPS / TLS](./qwen-serve-security.md#https--tls). Les déploiements multi-locataires nécessitent un orchestrateur externe avec des démons séparés pour chaque principal de sécurité indépendant.
+- **Fédération inter-hôtes / coordination multi-démons** — un démon peut héberger plusieurs runtimes de workspace enregistrés, mais les démons ne coordonnent pas l'état de session entre eux.
+- **Service natif Windows** (`nssm`, wrapper Service Control Manager) — pour l'instant, utilisez [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) et suivez la section systemd ci-dessus.
 
-Consultez l'encadré [Limites connues de la v0.16-alpha](./qwen-serve.md#v016-alpha-known-limits) dans le guide utilisateur principal pour la liste complète des fonctionnalités reportées, et [#4175](https://github.com/QwenLM/qwen-code/issues/4175) pour le suivi du déploiement de la v0.16-alpha.
+Consultez [Avant d'exposer le service](./qwen-serve.md#before-you-expose-it) et [Authentification](./qwen-serve-security.md#authentication) pour le modèle de sécurité actuel et les options de jeton.
