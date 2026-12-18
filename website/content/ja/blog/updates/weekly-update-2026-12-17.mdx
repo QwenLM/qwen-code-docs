@@ -1,7 +1,7 @@
 ---
-title: "Qwen Code 週報：PR の修正とマージが手軽に、複数のセッションをまとめて管理"
+title: "Qwen Code 週報：PR の管理と修正が手軽に、複数のセッションをまとめて確認"
 date: "2026-12-17"
-description: "今回は v0.29.9 から v0.30.5 までを取り上げます。Web Shell で差分を確認して PR をマージできます。複数の PR のチェックをまとめて追い、失敗したら修正を試みます。対応が必要なセッションも一覧で確認できます。"
+description: "今回は v0.29.9 から v0.30.5 までを取り上げます。Web Shell で PR の作成・差分確認・マージができます。複数の PR のチェックをまとめて追い、失敗したら修正を試みます。対応が必要なセッションも一覧で確認できます。"
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
 image: "https://img.alicdn.com/imgextra/i3/O1CN01xNMEc8T0F8L2jBZY_!!6000000002546-2-tps-1344-576.png"
@@ -11,7 +11,7 @@ import { BlogPostHeader } from '@/components/blog-post-header'
 import { Callout } from 'nextra/components'
 
 <BlogPostHeader
-  title="Qwen Code 週報：PR の修正とマージが手軽に、複数のセッションをまとめて管理"
+  title="Qwen Code 週報：PR の管理と修正が手軽に、複数のセッションをまとめて確認"
   date="2026-12-17"
   author="Qwen Team"
 />
@@ -46,13 +46,13 @@ import { Callout } from 'nextra/components'
 
 ### PR の自動修正：複数の PR を監視し、チェックの失敗に対応
 
-**複数の PR で「監視と修正」を一括で開始できます。** Web Shell で修正中の PR と自分で対応する必要がある PR を見分けられます。監視の一時停止と再開もまとめてできます。 関連 PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592)、[#20601](https://github.com/QwenLM/qwen-code/pull/20601)
+**複数の PR で「監視と修正」を一括で開始できます。** Web Shell で修正中の PR と自分で対応する必要がある PR を見分けられます。監視の一時停止と再開もまとめてできます。 関連 PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592)
 
 **毎回確認するか、自動修正を許可するかを選べます。** 「確認する」なら修正のたびに確認します。「自動」を使うには PR 作成者にプッシュ権限が必要です。さらに「フルアクセス」モードを有効にするか、無人実行を明示的に許可してください。現在のディレクトリに未コミットの変更があれば、Qwen Code はコードのコピーを別に作って修正できます。マージするかどうかは自分で決められます。 関連 PR [#20594](https://github.com/QwenLM/qwen-code/pull/20594)
 
 **修正後にコードを再レビューできます。** 既定ではオフです。「開始時にセルフレビュー」をオンにすると、その後に監視を始めた PR で修正後の再レビューが自動で走ります。修正をプッシュしてチェックが通ると、Qwen Code が読み取り専用の別セッションでコードを確認します。問題があれば元のセッションに戻して修正を続けます。 関連 PR [#20806](https://github.com/QwenLM/qwen-code/pull/20806)
 
-PR の詳細には直近の修正結果と、まだ回答していない質問が表示されます。 関連 PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083)、[#20085](https://github.com/QwenLM/qwen-code/pull/20085)
+**PR の詳細で修正結果と未回答の質問を確認できます。** PR の詳細には直近の修正結果と、まだ回答していない質問が表示されます。 関連 PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083)、[#20085](https://github.com/QwenLM/qwen-code/pull/20085)
 
 こんなときに使えます
 
@@ -86,7 +86,7 @@ PR の詳細には直近の修正結果と、まだ回答していない質問�
 
 **CSV、TSV、Excel の表を直接開けます。** CSV と TSV は列ごとに並べ替え、絞り込み、コピーができます。Excel はセルをクリックすると内容の全文と数式を確認できます。 関連 PR [#20403](https://github.com/QwenLM/qwen-code/pull/20403)
 
-**返信を音声で聞けるほか、引用画像もその場で見られます。** Web Shell とデスクトップ版で「読み上げ」をクリックすると返信を聞けます。ローカルの Web Shell では、返信が参照する Web 上の画像を表の中も含めて直接表示できます。 関連 PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376)、[#20302](https://github.com/QwenLM/qwen-code/pull/20302)、[#20508](https://github.com/QwenLM/qwen-code/pull/20508)
+**返信を音声で聞けるほか、引用画像もその場で見られます。** Web Shell とデスクトップ版で「読み上げ」をクリックすると返信を聞けます。ローカルの Web Shell では、返信が参照する Web 上の画像を表の中も含めて直接表示できます。 関連 PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376)、[#20302](https://github.com/QwenLM/qwen-code/pull/20302)
 
 こんなときに使えます
 
@@ -104,9 +104,9 @@ PR の詳細には直近の修正結果と、まだ回答していない質問�
 
 **会話の圧縮に別のモデルを指定できます。** 「設定」のモデル欄か `/model --compaction` で選べます。既定ではメインモデルを使います。長い会話の要約だけ安価なモデルに任せられます。 関連 PR [#20342](https://github.com/QwenLM/qwen-code/pull/20342)
 
-**Hook のエラー原因を調べて、問題のある Hook を無効にできます。** ターミナルの `hooks` とセッション内の `/hooks` で各 Hook の設定元と状態を確認できます。個別、異常のあるものすべて、または全件をワンクリックで無効にできます。再有効化や指定した Hook の削除もできます。Web Shell のワークスペースの「Hooks」でもオン・オフや削除ができ、変更はすぐに反映されます。 関連 PR [#19955](https://github.com/QwenLM/qwen-code/pull/19955)、[#19965](https://github.com/QwenLM/qwen-code/pull/19965)、[#19964](https://github.com/QwenLM/qwen-code/pull/19964)
+**Hook のエラー原因を調べて、問題のある Hook を無効にできます。** ターミナルの `hooks` とセッション内の `/hooks` で各 Hook の設定元と状態を確認できます。個別、異常のあるものすべて、または全件をワンクリックで無効にできます。再有効化や指定した Hook の削除もできます。Web Shell のワークスペースの「Hooks」でもオン・オフや削除ができ、変更はすぐに反映されます。 関連 PR [#19965](https://github.com/QwenLM/qwen-code/pull/19965)、[#19964](https://github.com/QwenLM/qwen-code/pull/19964)
 
-**ディスクの空き容量が減ると通知し、期限切れのファイルを自動で削除します。** Web Shell で警告を確認できます。「Daemon の状態」では空く容量をプレビューしてから手動で削除できます。 関連 PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842)、[#19844](https://github.com/QwenLM/qwen-code/pull/19844)、[#20965](https://github.com/QwenLM/qwen-code/pull/20965)
+**ディスクの空き容量が減ると通知し、期限切れのファイルを自動で削除します。** Web Shell で警告を確認できます。「Daemon の状態」では空く容量をプレビューしてから手動で削除できます。 関連 PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842)、[#20965](https://github.com/QwenLM/qwen-code/pull/20965)
 
 **リモート環境で GitHub や会社のアカウントを使ってログインできます。** `qwen serve` で GitHub ログインを有効にするか、会社のシングルサインオン（Feishu、DingTalk など）と連携できます。設定からログイン中の端末を確認し、アクセスを取り消せます。既定ではオフで、従来の Token 認証もそのまま使えます。 関連 PR [#20478](https://github.com/QwenLM/qwen-code/pull/20478)
 
@@ -114,9 +114,9 @@ PR の詳細には直近の修正結果と、まだ回答していない質問�
 
 **変更範囲が決まっていないときは、Qwen Code が先に計画を提案できます。** 方針を誤ると手戻りが大きいタスクでは、計画モードで要件を確認して案を出し、承認を待ってからファイルを変更できます。「フルアクセス」モードでは先に計画を立てるよう明示してください。 関連 PR [#20716](https://github.com/QwenLM/qwen-code/pull/20716)
 
-**長いセッションに戻ると、直近のメッセージと進捗を確認できます。** セッションを開くと新しいメッセージから表示します。進捗の自動要約を有効にすると、しばらく離れて戻ったときに入力欄の上に進捗も表示します。 関連 PR [#20429](https://github.com/QwenLM/qwen-code/pull/20429)、[#20445](https://github.com/QwenLM/qwen-code/pull/20445)、[#19767](https://github.com/QwenLM/qwen-code/pull/19767)、[#20812](https://github.com/QwenLM/qwen-code/pull/20812)、[#20813](https://github.com/QwenLM/qwen-code/pull/20813)、[#20819](https://github.com/QwenLM/qwen-code/pull/20819)
+**長いセッションに戻ると、直近のメッセージと進捗を確認できます。** セッションを開くと新しいメッセージから表示します。進捗の自動要約を有効にすると、しばらく離れて戻ったときに入力欄の上に進捗も表示します。 関連 PR [#20445](https://github.com/QwenLM/qwen-code/pull/20445)、[#20813](https://github.com/QwenLM/qwen-code/pull/20813)
 
-**会話の内容を探しやすくなりました。** 今の会話はアウトラインから移動するか、直接検索できます。セッションを横断して過去の会話を探すときは、どのワークスペースを検索中かわかります。 関連 PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749)、[#19796](https://github.com/QwenLM/qwen-code/pull/19796)、[#20252](https://github.com/QwenLM/qwen-code/pull/20252)、[#19905](https://github.com/QwenLM/qwen-code/pull/19905)
+**会話の内容を探しやすくなりました。** 今の会話はアウトラインから移動するか、直接検索できます。セッションを横断して過去の会話を探すときは、どのワークスペースを検索中かわかります。 関連 PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749)、[#19905](https://github.com/QwenLM/qwen-code/pull/19905)
 
 **モデル選択が手軽になりました。** モデルボタンから検索可能な一覧が直接開きます。お気に入りを上部に固定でき、その下には最近切り替えたモデルが並びます。デスクトップ版にはワンクリックで切り替えるボタンもあります。推論の強度はモデルにカーソルを合わせて調整でき、スマホではスライダーを使います。 関連 PR [#20507](https://github.com/QwenLM/qwen-code/pull/20507)、[#20708](https://github.com/QwenLM/qwen-code/pull/20708)、[#20916](https://github.com/QwenLM/qwen-code/pull/20916)
 

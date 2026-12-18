@@ -1,7 +1,7 @@
 ---
-title: "Qwen Code Wochenbericht: PRs einfacher korrigieren und mergen, Sessions zentral verwalten"
+title: "Qwen Code Wochenbericht: PRs einfacher verwalten und korrigieren, mehrere Sessions an einem Ort ansehen"
 date: "2026-12-17"
-description: "Diese Ausgabe umfasst v0.29.9 bis v0.30.5. In der Web Shell kannst du Änderungen prüfen, PRs mergen, Checks für mehrere PRs verfolgen und Fehler beheben lassen. Auch alle Sessions, die auf dich warten, siehst du auf einen Blick."
+description: "Diese Ausgabe umfasst v0.29.9 bis v0.30.5. In der Web Shell kannst du PRs erstellen, Änderungen prüfen und mergen sowie Checks für mehrere PRs verfolgen und Fehler beheben lassen. Auch alle Sessions, die auf dich warten, siehst du auf einen Blick."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
 image: "https://img.alicdn.com/imgextra/i3/O1CN01xNMEc8T0F8L2jBZY_!!6000000002546-2-tps-1344-576.png"
@@ -11,7 +11,7 @@ import { BlogPostHeader } from '@/components/blog-post-header'
 import { Callout } from 'nextra/components'
 
 <BlogPostHeader
-  title="Qwen Code Wochenbericht: PRs einfacher korrigieren und mergen, Sessions zentral verwalten"
+  title="Qwen Code Wochenbericht: PRs einfacher verwalten und korrigieren, mehrere Sessions an einem Ort ansehen"
   date="2026-12-17"
   author="Qwen Team"
 />
@@ -46,13 +46,13 @@ Beispiele aus dem Alltag
 
 ### Mehrere PRs überwachen und fehlgeschlagene Checks automatisch beheben
 
-**Aktiviere „Überwachen und beheben“ für mehrere PRs auf einmal.** Die Web Shell zeigt, wo Qwen Code gerade Fehler behebt und wo du übernehmen musst. Du kannst die Überwachung für die ganze Gruppe pausieren und fortsetzen. Siehe PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592), [#20601](https://github.com/QwenLM/qwen-code/pull/20601)
+**Aktiviere „Überwachen und beheben“ für mehrere PRs auf einmal.** Die Web Shell zeigt, wo Qwen Code gerade Fehler behebt und wo du übernehmen musst. Du kannst die Überwachung für die ganze Gruppe pausieren und fortsetzen. Siehe PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592)
 
 **Gib jede Runde einzeln frei oder erlaube automatische Korrekturen.** Mit „Nachfragen“ bestätigst du jede Runde. Für „Automatisch“ braucht der PR-Autor Push-Rechte. Außerdem musst du „Vollzugriff“ aktivieren oder den unbeaufsichtigten Betrieb ausdrücklich erlauben. Liegen im aktuellen Verzeichnis nicht committete Änderungen, kann Qwen Code in einer separaten Kopie arbeiten. Über den Merge entscheidest du. Siehe PR [#20594](https://github.com/QwenLM/qwen-code/pull/20594)
 
 **Lass den Code nach der Korrektur erneut prüfen.** Die Option „Selbstprüfung beim Start“ ist standardmäßig aus. Aktivierst du sie, gilt sie für PRs, deren Überwachung du danach startest. Sobald Qwen Code die Korrektur gepusht hat und alle Checks grün sind, prüft eine separate Session mit Lesezugriff den Code. Offene Punkte gehen zurück an die ursprüngliche Session. Siehe PR [#20806](https://github.com/QwenLM/qwen-code/pull/20806)
 
-In den PR-Details siehst du die letzten Korrekturen und offene Fragen an dich. Siehe PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
+**Korrekturergebnisse und offene Fragen direkt in den PR-Details prüfen.** In den PR-Details siehst du die letzten Korrekturen und offene Fragen an dich. Siehe PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
 
 Beispiele aus dem Alltag
 
@@ -86,7 +86,7 @@ Siehe PR [#20440](https://github.com/QwenLM/qwen-code/pull/20440)
 
 **Öffne CSV-, TSV- und Excel-Dateien direkt.** In CSV und TSV kannst du nach Spalten sortieren, filtern und Inhalte kopieren. Klicke in Excel-Dateien auf eine Zelle, um den vollständigen Inhalt und die Formel zu sehen. Siehe PR [#20403](https://github.com/QwenLM/qwen-code/pull/20403)
 
-**Lass dir Antworten vorlesen und sieh eingebundene Bilder direkt an.** Klicke in der Web Shell oder der Desktop-App auf „Vorlesen“. Die lokale Web Shell zeigt verlinkte Bilder aus dem Netz direkt in der Antwort an, auch in Tabellen. Siehe PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302), [#20508](https://github.com/QwenLM/qwen-code/pull/20508)
+**Lass dir Antworten vorlesen und sieh eingebundene Bilder direkt an.** Klicke in der Web Shell oder der Desktop-App auf „Vorlesen“. Die lokale Web Shell zeigt verlinkte Bilder aus dem Netz direkt in der Antwort an, auch in Tabellen. Siehe PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302)
 
 Beispiele aus dem Alltag
 
@@ -104,9 +104,9 @@ Beispiele aus dem Alltag
 
 **Wähle ein eigenes Modell für die Komprimierung.** Standardmäßig übernimmt das Hauptmodell die Zusammenfassung langer Gespräche. Unter Modelle in den Einstellungen oder mit `/model --compaction` kannst du dafür ein günstigeres Modell wählen. Siehe PR [#20342](https://github.com/QwenLM/qwen-code/pull/20342)
 
-**Finde die Ursache für Hook-Fehler und deaktiviere fehlerhafte Hooks.** `hooks` im Terminal und `/hooks` in der Session zeigen Herkunft und Zustand jedes Hooks. Du kannst einen einzelnen Hook, alle fehlerhaften oder alle Hooks mit einem Klick deaktivieren, wieder aktivieren oder gezielt löschen. Auch im Workspace-Dialog „Hooks“ der Web Shell kannst du Hooks ein- und ausschalten oder löschen. Änderungen gelten sofort. Siehe PR [#19955](https://github.com/QwenLM/qwen-code/pull/19955), [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
+**Finde die Ursache für Hook-Fehler und deaktiviere fehlerhafte Hooks.** `hooks` im Terminal und `/hooks` in der Session zeigen Herkunft und Zustand jedes Hooks. Du kannst einen einzelnen Hook, alle fehlerhaften oder alle Hooks mit einem Klick deaktivieren, wieder aktivieren oder gezielt löschen. Auch im Workspace-Dialog „Hooks“ der Web Shell kannst du Hooks ein- und ausschalten oder löschen. Änderungen gelten sofort. Siehe PR [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
 
-**Qwen Code warnt bei knappem Speicherplatz und löscht abgelaufene Dateien automatisch.** Die Web Shell zeigt die Warnungen an. Unter „Daemon-Status“ siehst du vor dem manuellen Aufräumen, wie viel Platz du freigeben kannst. Siehe PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#19844](https://github.com/QwenLM/qwen-code/pull/19844), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
+**Qwen Code warnt bei knappem Speicherplatz und löscht abgelaufene Dateien automatisch.** Die Web Shell zeigt die Warnungen an. Unter „Daemon-Status“ siehst du vor dem manuellen Aufräumen, wie viel Platz du freigeben kannst. Siehe PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
 
 **Melde dich bei Remote-Installationen mit GitHub oder deinem Firmenkonto an.** Für `qwen serve` kannst du GitHub oder das Single Sign-on deiner Firma aktivieren, etwa Feishu oder DingTalk. In den Einstellungen siehst du angemeldete Geräte und kannst ihnen den Zugriff entziehen. Die neuen Anmeldeoptionen sind standardmäßig aus. Die Anmeldung per Token bleibt unverändert. Siehe PR [#20478](https://github.com/QwenLM/qwen-code/pull/20478)
 
@@ -114,9 +114,9 @@ Beispiele aus dem Alltag
 
 **Ist der Umfang noch offen, kann Qwen Code zuerst einen Plan vorschlagen.** Wenn ein falscher Ansatz viel Nacharbeit bedeuten würde, kann Qwen Code im Planmodus die Anforderungen klären und auf deine Zustimmung warten, bevor es Dateien ändert. Bei Vollzugriff musst du ausdrücklich um einen Plan bitten. Siehe PR [#20716](https://github.com/QwenLM/qwen-code/pull/20716)
 
-**Sieh beim Öffnen langer Sessions zuerst die neuesten Nachrichten.** Mit automatischen Fortschrittsübersichten siehst du nach einer längeren Pause auch den Stand der Aufgabe über dem Eingabefeld. Siehe PR [#20429](https://github.com/QwenLM/qwen-code/pull/20429), [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#19767](https://github.com/QwenLM/qwen-code/pull/19767), [#20812](https://github.com/QwenLM/qwen-code/pull/20812), [#20813](https://github.com/QwenLM/qwen-code/pull/20813), [#20819](https://github.com/QwenLM/qwen-code/pull/20819)
+**Sieh beim Öffnen langer Sessions zuerst die neuesten Nachrichten.** Mit automatischen Fortschrittsübersichten siehst du nach einer längeren Pause auch den Stand der Aufgabe über dem Eingabefeld. Siehe PR [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#20813](https://github.com/QwenLM/qwen-code/pull/20813)
 
-**Finde Inhalte schneller.** Nutze die Gliederung oder die Suche im aktuellen Gespräch. Bei der Suche über mehrere Sessions siehst du, welchen Workspace Qwen Code gerade durchsucht. Siehe PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19796](https://github.com/QwenLM/qwen-code/pull/19796), [#20252](https://github.com/QwenLM/qwen-code/pull/20252), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
+**Finde Inhalte schneller.** Nutze die Gliederung oder die Suche im aktuellen Gespräch. Bei der Suche über mehrere Sessions siehst du, welchen Workspace Qwen Code gerade durchsucht. Siehe PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
 
 **Wechsle schneller das Modell.** Die Modellschaltfläche öffnet direkt eine durchsuchbare Liste. Favoriten stehen oben, zuletzt genutzte Modelle darunter. Auf dem Desktop gibt es auch eine Schnelltaste. Bewege den Mauszeiger über ein Modell, um den Denkaufwand anzupassen. Auf dem Smartphone gibt es dafür einen Schieberegler. Siehe PR [#20507](https://github.com/QwenLM/qwen-code/pull/20507), [#20708](https://github.com/QwenLM/qwen-code/pull/20708), [#20916](https://github.com/QwenLM/qwen-code/pull/20916)
 

@@ -1,7 +1,7 @@
 ---
-title: "Qwen Code 주간 업데이트: 더 쉬워진 PR 수정과 병합, 여러 세션을 한곳에서 관리"
+title: "Qwen Code 주간 업데이트: 더 쉬워진 PR 관리와 수정, 여러 세션을 한곳에서 확인"
 date: "2026-12-17"
-description: "이번 호는 v0.29.9부터 v0.30.5까지 다룹니다. Web Shell에서 변경 사항을 확인하고 PR을 병합할 수 있습니다. 여러 PR의 검사 결과를 함께 추적하고 실패하면 수정을 시도합니다. 내 응답을 기다리는 세션도 한눈에 볼 수 있습니다."
+description: "이번 호는 v0.29.9부터 v0.30.5까지 다룹니다. Web Shell에서 PR을 생성하고 변경 사항을 확인한 뒤 병합할 수 있습니다. 여러 PR의 검사 결과를 함께 추적하고 실패하면 수정을 시도합니다. 내 응답을 기다리는 세션도 한눈에 볼 수 있습니다."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
 image: "https://img.alicdn.com/imgextra/i3/O1CN01xNMEc8T0F8L2jBZY_!!6000000002546-2-tps-1344-576.png"
@@ -11,7 +11,7 @@ import { BlogPostHeader } from '@/components/blog-post-header'
 import { Callout } from 'nextra/components'
 
 <BlogPostHeader
-  title="Qwen Code 주간 업데이트: 더 쉬워진 PR 수정과 병합, 여러 세션을 한곳에서 관리"
+  title="Qwen Code 주간 업데이트: 더 쉬워진 PR 관리와 수정, 여러 세션을 한곳에서 확인"
   date="2026-12-17"
   author="Qwen Team"
 />
@@ -46,13 +46,13 @@ import { Callout } from 'nextra/components'
 
 ### PR 자동 수정: 여러 PR을 추적하고 실패한 검사 처리하기
 
-**여러 PR의 ‘모니터링 및 수정’을 한꺼번에 켤 수 있습니다.** Web Shell에서 수정 중인 PR과 직접 처리해야 하는 PR을 구분해 보여 줍니다. 모니터링을 일괄 중지하거나 재개할 수도 있습니다. 관련 PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592), [#20601](https://github.com/QwenLM/qwen-code/pull/20601)
+**여러 PR의 ‘모니터링 및 수정’을 한꺼번에 켤 수 있습니다.** Web Shell에서 수정 중인 PR과 직접 처리해야 하는 PR을 구분해 보여 줍니다. 모니터링을 일괄 중지하거나 재개할 수도 있습니다. 관련 PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592)
 
 **매번 확인하거나 자동 수정을 허용할 수 있습니다.** ‘묻기’를 선택하면 수정할 때마다 확인을 받습니다. ‘자동’을 쓰려면 PR 작성자에게 푸시 권한이 있어야 합니다. 여기에 ‘전체 액세스’ 모드를 켜거나 무인 실행을 명시적으로 허용해야 합니다. 현재 디렉터리에 커밋하지 않은 변경 사항이 있으면 Qwen Code가 코드 사본을 따로 만들어 수정할 수 있습니다. 병합 여부는 직접 결정합니다. 관련 PR [#20594](https://github.com/QwenLM/qwen-code/pull/20594)
 
 **수정한 코드를 다시 리뷰할 수 있습니다.** 기본값은 꺼짐입니다. ‘시작 시 자체 리뷰’를 켜면 이후 모니터링을 시작한 PR은 수정 후 자동으로 다시 리뷰합니다. 수정 사항을 푸시하고 검사를 통과하면 Qwen Code가 별도의 읽기 전용 세션에서 코드를 확인합니다. 문제가 있으면 원래 세션으로 돌려보내 수정을 이어 갑니다. 관련 PR [#20806](https://github.com/QwenLM/qwen-code/pull/20806)
 
-PR 상세 화면에서 최근 수정 결과와 아직 답변을 기다리는 질문을 확인할 수 있습니다. 관련 PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
+**PR 상세 화면에서 수정 결과와 대기 중인 질문을 확인하세요.** PR 상세 화면에서 최근 수정 결과와 아직 답변을 기다리는 질문을 확인할 수 있습니다. 관련 PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
 
 이렇게 써 보세요
 
@@ -86,7 +86,7 @@ PR 상세 화면에서 최근 수정 결과와 아직 답변을 기다리는 질
 
 **CSV, TSV, Excel 표를 바로 확인합니다.** CSV와 TSV는 열별로 정렬하고 필터링하거나 내용을 복사할 수 있습니다. Excel에서는 셀을 누르면 전체 내용과 수식이 보입니다. 관련 PR [#20403](https://github.com/QwenLM/qwen-code/pull/20403)
 
-**답변을 소리로 듣고 인용한 이미지도 바로 볼 수 있습니다.** Web Shell이나 데스크톱 앱에서 ‘소리 내어 읽기’를 누르면 답변을 들을 수 있습니다. 로컬 Web Shell에서는 답변이 참조한 웹 이미지를 표 안에 있는 이미지까지 바로 표시합니다. 관련 PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302), [#20508](https://github.com/QwenLM/qwen-code/pull/20508)
+**답변을 소리로 듣고 인용한 이미지도 바로 볼 수 있습니다.** Web Shell이나 데스크톱 앱에서 ‘소리 내어 읽기’를 누르면 답변을 들을 수 있습니다. 로컬 Web Shell에서는 답변이 참조한 웹 이미지를 표 안에 있는 이미지까지 바로 표시합니다. 관련 PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302)
 
 이렇게 써 보세요
 
@@ -104,9 +104,9 @@ PR 상세 화면에서 최근 수정 결과와 아직 답변을 기다리는 질
 
 **대화 압축에 별도 모델을 지정합니다.** ‘설정’의 모델 항목이나 `/model --compaction`에서 선택하세요. 기본값은 주 모델입니다. 긴 대화를 요약할 때만 더 저렴한 모델을 쓸 수 있습니다. 관련 PR [#20342](https://github.com/QwenLM/qwen-code/pull/20342)
 
-**Hook 오류의 원인을 확인하고 문제가 있는 Hook을 끌 수 있습니다.** 터미널의 `hooks`와 세션 내 `/hooks`로 각 Hook의 출처와 상태를 확인합니다. 하나만, 문제가 있는 Hook만 또는 전체를 한 번에 끌 수 있습니다. 다시 켜거나 특정 Hook만 삭제할 수도 있습니다. Web Shell 워크스페이스의 ‘Hooks’ 대화상자에서도 켜고 끄거나 삭제할 수 있고 변경 사항은 즉시 적용됩니다. 관련 PR [#19955](https://github.com/QwenLM/qwen-code/pull/19955), [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
+**Hook 오류의 원인을 확인하고 문제가 있는 Hook을 끌 수 있습니다.** 터미널의 `hooks`와 세션 내 `/hooks`로 각 Hook의 출처와 상태를 확인합니다. 하나만, 문제가 있는 Hook만 또는 전체를 한 번에 끌 수 있습니다. 다시 켜거나 특정 Hook만 삭제할 수도 있습니다. Web Shell 워크스페이스의 ‘Hooks’ 대화상자에서도 켜고 끄거나 삭제할 수 있고 변경 사항은 즉시 적용됩니다. 관련 PR [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
 
-**디스크 공간이 부족하면 알리고 만료된 파일을 자동으로 정리합니다.** Web Shell에서 디스크 공간 경고를 확인할 수 있습니다. ‘Daemon 상태’에서는 확보할 수 있는 용량을 미리 보고 직접 정리할 수 있습니다. 관련 PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#19844](https://github.com/QwenLM/qwen-code/pull/19844), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
+**디스크 공간이 부족하면 알리고 만료된 파일을 자동으로 정리합니다.** Web Shell에서 디스크 공간 경고를 확인할 수 있습니다. ‘Daemon 상태’에서는 확보할 수 있는 용량을 미리 보고 직접 정리할 수 있습니다. 관련 PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
 
 **원격 배포 환경에서 GitHub나 회사 계정으로 로그인합니다.** `qwen serve`에서 GitHub 로그인을 켜거나 회사의 통합 로그인 시스템(Feishu, DingTalk 등)을 연결할 수 있습니다. 설정에서 로그인한 기기를 확인하고 접근 권한을 취소할 수 있습니다. 기본값은 꺼짐이며 기존 Token 인증 방식은 그대로 유지됩니다. 관련 PR [#20478](https://github.com/QwenLM/qwen-code/pull/20478)
 
@@ -114,9 +114,9 @@ PR 상세 화면에서 최근 수정 결과와 아직 답변을 기다리는 질
 
 **변경 범위가 불확실하면 Qwen Code가 먼저 계획을 제안할 수 있습니다.** 방향을 잘못 잡으면 재작업이 많아질 때는 계획 모드에서 요구 사항을 확인하고 방안을 제시한 뒤 승인을 받고 파일을 수정합니다. ‘전체 액세스’ 모드에서는 먼저 계획을 세워 달라고 명시해야 합니다. 관련 PR [#20716](https://github.com/QwenLM/qwen-code/pull/20716)
 
-**긴 세션으로 돌아오면 최근 메시지와 작업 진행 상황부터 봅니다.** 세션을 열면 최근 메시지가 먼저 보입니다. 진행 상황 자동 요약을 켜면 잠시 자리를 비웠다 돌아왔을 때 입력창 위에 진행 상황도 표시됩니다. 관련 PR [#20429](https://github.com/QwenLM/qwen-code/pull/20429), [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#19767](https://github.com/QwenLM/qwen-code/pull/19767), [#20812](https://github.com/QwenLM/qwen-code/pull/20812), [#20813](https://github.com/QwenLM/qwen-code/pull/20813), [#20819](https://github.com/QwenLM/qwen-code/pull/20819)
+**긴 세션으로 돌아오면 최근 메시지와 작업 진행 상황부터 봅니다.** 세션을 열면 최근 메시지가 먼저 보입니다. 진행 상황 자동 요약을 켜면 잠시 자리를 비웠다 돌아왔을 때 입력창 위에 진행 상황도 표시됩니다. 관련 PR [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#20813](https://github.com/QwenLM/qwen-code/pull/20813)
 
-**대화 내용을 찾기 쉬워졌습니다.** 현재 대화에서는 개요로 원하는 위치로 이동하거나 바로 검색할 수 있습니다. 지난 대화를 여러 세션에 걸쳐 검색할 때는 어느 워크스페이스를 검색 중인지 보여 줍니다. 관련 PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19796](https://github.com/QwenLM/qwen-code/pull/19796), [#20252](https://github.com/QwenLM/qwen-code/pull/20252), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
+**대화 내용을 찾기 쉬워졌습니다.** 현재 대화에서는 개요로 원하는 위치로 이동하거나 바로 검색할 수 있습니다. 지난 대화를 여러 세션에 걸쳐 검색할 때는 어느 워크스페이스를 검색 중인지 보여 줍니다. 관련 PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
 
 **모델 선택이 편해졌습니다.** 모델 버튼을 누르면 검색 가능한 목록이 바로 열립니다. 즐겨찾기를 상단에 고정하면 그 아래에 최근 전환한 모델이 나옵니다. 데스크톱에는 한 번에 전환하는 단축 버튼도 있습니다. 모델에 마우스를 올려 추론 강도를 조절하고 모바일에서는 슬라이더를 씁니다. 관련 PR [#20507](https://github.com/QwenLM/qwen-code/pull/20507), [#20708](https://github.com/QwenLM/qwen-code/pull/20708), [#20916](https://github.com/QwenLM/qwen-code/pull/20916)
 

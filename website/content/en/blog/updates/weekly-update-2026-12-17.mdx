@@ -1,7 +1,7 @@
 ---
-title: "Qwen Code Weekly: Fix and Merge PRs and Track Sessions in Web Shell"
+title: "Qwen Code Weekly: Manage and Fix PRs More Easily, View Multiple Sessions in One Place"
 date: "2026-12-17"
-description: "This week covers v0.29.9 through v0.30.5. Review changes and merge PRs in Web Shell, track checks across multiple PRs, let Qwen Code try fixes, and see which sessions need your attention."
+description: "This week covers v0.29.9 through v0.30.5. Create, review, and merge PRs in Web Shell, track checks across multiple PRs, let Qwen Code try fixes, and see which sessions need your attention."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
 image: "https://img.alicdn.com/imgextra/i3/O1CN01xNMEc8T0F8L2jBZY_!!6000000002546-2-tps-1344-576.png"
@@ -11,7 +11,7 @@ import { BlogPostHeader } from '@/components/blog-post-header'
 import { Callout } from 'nextra/components'
 
 <BlogPostHeader
-  title="Qwen Code Weekly: Fix and Merge PRs and Track Sessions in Web Shell"
+  title="Qwen Code Weekly: Manage and Fix PRs More Easily, View Multiple Sessions in One Place"
   date="2026-12-17"
   author="Qwen Team"
 />
@@ -46,13 +46,13 @@ What can you do with it?
 
 ### Watch multiple PRs and fix failing checks
 
-**Turn on Watch & Fix for several PRs at once.** Web Shell shows which fixes are in progress and which PRs need you to step in. Pause or resume monitoring for the whole group. See PRs [#20592](https://github.com/QwenLM/qwen-code/pull/20592), [#20601](https://github.com/QwenLM/qwen-code/pull/20601).
+**Turn on Watch & Fix for several PRs at once.** Web Shell shows which fixes are in progress and which PRs need you to step in. Pause or resume monitoring for the whole group. See PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592).
 
 **Approve each round or authorize automatic fixes.** Choose Ask to review each round. Auto requires the PR author to have push access. You also need to enable Full Access or explicitly allow unattended runs. If your current directory has uncommitted changes, Qwen Code can work in a separate copy. You still decide whether to merge. See PR [#20594](https://github.com/QwenLM/qwen-code/pull/20594).
 
 **Have Qwen Code review its fixes.** This is off by default. Turn on “Audit on start” to enable post-fix reviews for PRs you start watching from then on. Once Qwen Code pushes a fix and checks pass, it opens a separate read-only session to review the code. It sends any findings back to the original session for another fix. See PR [#20806](https://github.com/QwenLM/qwen-code/pull/20806).
 
-Open the PR details to see the latest fix results and any questions waiting for an answer. See PRs [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085).
+**Check fix results and pending questions in PR details.** Open the PR details to see the latest fix results and any questions waiting for an answer. See PRs [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085).
 
 What can you do with it?
 
@@ -86,7 +86,7 @@ See PR [#20440](https://github.com/QwenLM/qwen-code/pull/20440).
 
 **Preview CSV, TSV, and Excel files.** Sort and filter CSV and TSV files by column and copy the data you need. In Excel previews, click a cell to see its full contents and formula. See PR [#20403](https://github.com/QwenLM/qwen-code/pull/20403).
 
-**Listen to replies and see images inline.** Click “Read aloud” in Web Shell or the desktop app to hear a reply. Local Web Shell can also display remote images that replies link to, even inside tables. See PRs [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302), [#20508](https://github.com/QwenLM/qwen-code/pull/20508).
+**Listen to replies and see images inline.** Click “Read aloud” in Web Shell or the desktop app to hear a reply. Local Web Shell can also display remote images that replies link to, even inside tables. See PRs [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302).
 
 What can you do with it?
 
@@ -104,9 +104,9 @@ What can you do with it?
 
 **Choose a separate model for conversation compaction.** Select a compaction model under Models in Settings or run `/model --compaction`. Qwen Code uses the main model by default. You can switch to a cheaper one for summarizing long conversations. See PR [#20342](https://github.com/QwenLM/qwen-code/pull/20342).
 
-**Find out why hooks fail and disable them.** Run `hooks` in the terminal or `/hooks` in a session to see each hook’s source and health. Disable one hook, all failing hooks, or every hook in one go. You can also re-enable hooks or delete a specific one. In Web Shell, toggle or delete hooks in the workspace Hooks dialog. Changes take effect immediately. See PRs [#19955](https://github.com/QwenLM/qwen-code/pull/19955), [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964).
+**Find out why hooks fail and disable them.** Run `hooks` in the terminal or `/hooks` in a session to see each hook’s source and health. Disable one hook, all failing hooks, or every hook in one go. You can also re-enable hooks or delete a specific one. In Web Shell, toggle or delete hooks in the workspace Hooks dialog. Changes take effect immediately. See PRs [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964).
 
-**Get low disk space alerts and automatic cleanup of expired files.** Web Shell shows disk space warnings. Open Daemon status to preview how much space you can reclaim before running cleanup manually. See PRs [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#19844](https://github.com/QwenLM/qwen-code/pull/19844), [#20965](https://github.com/QwenLM/qwen-code/pull/20965).
+**Get low disk space alerts and automatic cleanup of expired files.** Web Shell shows disk space warnings. Open Daemon status to preview how much space you can reclaim before running cleanup manually. See PRs [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#20965](https://github.com/QwenLM/qwen-code/pull/20965).
 
 **Sign in to remote deployments with GitHub or a company account.** With `qwen serve`, you can enable GitHub sign-in or connect your company’s single sign-on provider, such as Feishu or DingTalk. View signed-in devices and revoke access in Settings. These sign-in options default to off. Token authentication works as before. See PR [#20478](https://github.com/QwenLM/qwen-code/pull/20478).
 
@@ -114,9 +114,9 @@ What can you do with it?
 
 **Get a plan before you settle on the scope.** When a wrong turn could mean rework, Qwen Code can enter plan mode, clarify requirements, and propose a plan. It waits for your approval before editing files. In Full Access mode, explicitly ask it to plan first. See PR [#20716](https://github.com/QwenLM/qwen-code/pull/20716).
 
-**Catch up quickly in long sessions.** Recent messages appear first when you reopen a session. Turn on automatic progress summaries to see a recap above the input box when you return after a break. See PRs [#20429](https://github.com/QwenLM/qwen-code/pull/20429), [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#19767](https://github.com/QwenLM/qwen-code/pull/19767), [#20812](https://github.com/QwenLM/qwen-code/pull/20812), [#20813](https://github.com/QwenLM/qwen-code/pull/20813), [#20819](https://github.com/QwenLM/qwen-code/pull/20819).
+**Catch up quickly in long sessions.** Recent messages appear first when you reopen a session. Turn on automatic progress summaries to see a recap above the input box when you return after a break. See PRs [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#20813](https://github.com/QwenLM/qwen-code/pull/20813).
 
-**Find a conversation detail faster.** Jump to a section using the outline or search the current conversation. When you search across sessions, you can see which workspace Qwen Code is searching. See PRs [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19796](https://github.com/QwenLM/qwen-code/pull/19796), [#20252](https://github.com/QwenLM/qwen-code/pull/20252), [#19905](https://github.com/QwenLM/qwen-code/pull/19905).
+**Find a conversation detail faster.** Jump to a section using the outline or search the current conversation. When you search across sessions, you can see which workspace Qwen Code is searching. See PRs [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19905](https://github.com/QwenLM/qwen-code/pull/19905).
 
 **Get to your preferred models faster.** Click the model button to open a searchable list. Pin favorites at the top, with recent models just below. Desktop also has a one-click shortcut. Hover over a model to adjust reasoning effort, or use the slider on mobile. See PRs [#20507](https://github.com/QwenLM/qwen-code/pull/20507), [#20708](https://github.com/QwenLM/qwen-code/pull/20708), [#20916](https://github.com/QwenLM/qwen-code/pull/20916).
 

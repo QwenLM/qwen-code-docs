@@ -1,7 +1,7 @@
 ---
-title: "Qwen Code Hebdo : corrigez et fusionnez vos PR plus facilement, suivez vos sessions au même endroit"
+title: "Qwen Code Hebdo : gérez et corrigez vos PR plus facilement, suivez vos sessions au même endroit"
 date: "2026-12-17"
-description: "Cette édition couvre les versions v0.29.9 à v0.30.5. Dans le Web Shell, examinez les changements et fusionnez vos PR. Qwen Code peut suivre les contrôles de plusieurs PR et tenter de corriger les échecs. Retrouvez aussi toutes les sessions qui attendent votre intervention."
+description: "Cette édition couvre les versions v0.29.9 à v0.30.5. Dans le Web Shell, créez, examinez et fusionnez vos PR. Qwen Code peut suivre les contrôles de plusieurs PR et tenter de corriger les échecs. Retrouvez aussi toutes les sessions qui attendent votre intervention."
 author: "Qwen Team"
 tags: ["Product Updates", "release", "weekly"]
 image: "https://img.alicdn.com/imgextra/i3/O1CN01xNMEc8T0F8L2jBZY_!!6000000002546-2-tps-1344-576.png"
@@ -11,7 +11,7 @@ import { BlogPostHeader } from '@/components/blog-post-header'
 import { Callout } from 'nextra/components'
 
 <BlogPostHeader
-  title="Qwen Code Hebdo : corrigez et fusionnez vos PR plus facilement, suivez vos sessions au même endroit"
+  title="Qwen Code Hebdo : gérez et corrigez vos PR plus facilement, suivez vos sessions au même endroit"
   date="2026-12-17"
   author="Qwen Team"
 />
@@ -46,13 +46,13 @@ Quelques exemples
 
 ### Corrections automatiques des PR et suivi des contrôles en échec
 
-**Activez « Surveiller et corriger » sur plusieurs PR à la fois.** Le Web Shell indique les corrections en cours et les PR qui nécessitent votre intervention. Vous pouvez suspendre ou reprendre le suivi de tout le lot. Voir PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592), [#20601](https://github.com/QwenLM/qwen-code/pull/20601)
+**Activez « Surveiller et corriger » sur plusieurs PR à la fois.** Le Web Shell indique les corrections en cours et les PR qui nécessitent votre intervention. Vous pouvez suspendre ou reprendre le suivi de tout le lot. Voir PR [#20592](https://github.com/QwenLM/qwen-code/pull/20592)
 
 **Validez chaque tentative ou autorisez les corrections automatiques.** « Demander » vous laisse valider chaque tentative. Le mode « Auto » exige que l’auteur de la PR ait le droit de pousser des changements. Il faut aussi activer le mode « Accès complet » ou autoriser explicitement l’exécution sans supervision. Si le répertoire courant contient des changements hors commit, Qwen Code peut travailler sur une copie distincte. Vous gardez la main sur la fusion. Voir PR [#20594](https://github.com/QwenLM/qwen-code/pull/20594)
 
 **Lancez une seconde revue après la correction.** Cette option est désactivée par défaut. Activez « Auto-revue au démarrage » pour les PR dont vous lancerez ensuite le suivi. Une fois le correctif poussé et les contrôles réussis, Qwen Code ouvre une session en lecture seule pour relire le code. Si cette revue détecte un problème, la session initiale reprend la correction. Voir PR [#20806](https://github.com/QwenLM/qwen-code/pull/20806)
 
-La fiche de la PR affiche les résultats des dernières corrections et les questions qui attendent encore votre réponse. Voir PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
+**Consultez les résultats des corrections et les questions en attente dans la fiche de la PR.** La fiche de la PR affiche les résultats des dernières corrections et les questions qui attendent encore votre réponse. Voir PR [#20083](https://github.com/QwenLM/qwen-code/pull/20083), [#20085](https://github.com/QwenLM/qwen-code/pull/20085)
 
 Quelques exemples
 
@@ -86,7 +86,7 @@ Voir PR [#20440](https://github.com/QwenLM/qwen-code/pull/20440)
 
 **Consultez directement vos fichiers CSV, TSV et Excel.** Dans les CSV et TSV, triez et filtrez les données par colonne et copiez leur contenu. Dans Excel, cliquez sur une cellule pour afficher son contenu intégral et sa formule. Voir PR [#20403](https://github.com/QwenLM/qwen-code/pull/20403)
 
-**Écoutez les réponses et consultez les images citées.** Cliquez sur « Lire à voix haute » dans le Web Shell ou l’application de bureau. Le Web Shell local affiche aussi les images en ligne citées dans les réponses, même dans les tableaux. Voir PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302), [#20508](https://github.com/QwenLM/qwen-code/pull/20508)
+**Écoutez les réponses et consultez les images citées.** Cliquez sur « Lire à voix haute » dans le Web Shell ou l’application de bureau. Le Web Shell local affiche aussi les images en ligne citées dans les réponses, même dans les tableaux. Voir PR [#20376](https://github.com/QwenLM/qwen-code/pull/20376), [#20302](https://github.com/QwenLM/qwen-code/pull/20302)
 
 Quelques exemples
 
@@ -104,9 +104,9 @@ Quelques exemples
 
 **Choisissez un modèle distinct pour la compression des conversations.** Sélectionnez-le dans la section des modèles des paramètres ou avec `/model --compaction`. Par défaut, Qwen Code utilise le modèle principal. Vous pouvez en choisir un moins cher pour résumer les longues conversations. Voir PR [#20342](https://github.com/QwenLM/qwen-code/pull/20342)
 
-**Identifiez et désactivez les hooks en erreur.** La commande `hooks` du terminal et `/hooks` dans une session indiquent la provenance et l’état de chaque hook. Désactivez en un clic un hook, tous ceux en erreur ou l’ensemble des hooks. Vous pouvez aussi les réactiver ou en supprimer un en particulier. Dans le Web Shell, la fenêtre « Hooks » du workspace permet également de les activer, de les désactiver et de les supprimer. Les changements prennent effet immédiatement. Voir PR [#19955](https://github.com/QwenLM/qwen-code/pull/19955), [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
+**Identifiez et désactivez les hooks en erreur.** La commande `hooks` du terminal et `/hooks` dans une session indiquent la provenance et l’état de chaque hook. Désactivez en un clic un hook, tous ceux en erreur ou l’ensemble des hooks. Vous pouvez aussi les réactiver ou en supprimer un en particulier. Dans le Web Shell, la fenêtre « Hooks » du workspace permet également de les activer, de les désactiver et de les supprimer. Les changements prennent effet immédiatement. Voir PR [#19965](https://github.com/QwenLM/qwen-code/pull/19965), [#19964](https://github.com/QwenLM/qwen-code/pull/19964)
 
-**Qwen Code signale le manque d’espace disque et supprime automatiquement les fichiers expirés.** Le Web Shell affiche les alertes. Dans « État du Daemon », vérifiez combien d’espace vous pouvez récupérer avant de lancer un nettoyage manuel. Voir PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#19844](https://github.com/QwenLM/qwen-code/pull/19844), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
+**Qwen Code signale le manque d’espace disque et supprime automatiquement les fichiers expirés.** Le Web Shell affiche les alertes. Dans « État du Daemon », vérifiez combien d’espace vous pouvez récupérer avant de lancer un nettoyage manuel. Voir PR [#19842](https://github.com/QwenLM/qwen-code/pull/19842), [#20965](https://github.com/QwenLM/qwen-code/pull/20965)
 
 **Connectez-vous à distance avec GitHub ou votre compte d’entreprise.** Avec `qwen serve`, activez la connexion GitHub ou configurez l’authentification unique de votre entreprise (Feishu, DingTalk…). Les paramètres permettent de consulter les appareils connectés et de révoquer leur accès. Ces options sont désactivées par défaut. La connexion par Token reste inchangée. Voir PR [#20478](https://github.com/QwenLM/qwen-code/pull/20478)
 
@@ -114,9 +114,9 @@ Quelques exemples
 
 **Qwen Code peut proposer un plan si le périmètre reste flou.** Quand une mauvaise approche risque de vous faire refaire le travail, Qwen Code peut passer en mode planification, préciser vos besoins et attendre votre accord sur le plan avant de modifier les fichiers. En mode « Accès complet », demandez-lui explicitement de commencer par un plan. Voir PR [#20716](https://github.com/QwenLM/qwen-code/pull/20716)
 
-**Retrouvez les derniers messages et l’avancement d’une longue session.** La session affiche d’abord les messages récents. Activez les résumés automatiques pour retrouver un point d’étape au-dessus du champ de saisie après une absence. Voir PR [#20429](https://github.com/QwenLM/qwen-code/pull/20429), [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#19767](https://github.com/QwenLM/qwen-code/pull/19767), [#20812](https://github.com/QwenLM/qwen-code/pull/20812), [#20813](https://github.com/QwenLM/qwen-code/pull/20813), [#20819](https://github.com/QwenLM/qwen-code/pull/20819)
+**Retrouvez les derniers messages et l’avancement d’une longue session.** La session affiche d’abord les messages récents. Activez les résumés automatiques pour retrouver un point d’étape au-dessus du champ de saisie après une absence. Voir PR [#20445](https://github.com/QwenLM/qwen-code/pull/20445), [#20813](https://github.com/QwenLM/qwen-code/pull/20813)
 
-**Retrouvez plus vite un passage.** Parcourez le plan de la conversation en cours ou lancez une recherche. Pour les anciens échanges, la recherche entre sessions indique dans quel workspace elle cherche. Voir PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19796](https://github.com/QwenLM/qwen-code/pull/19796), [#20252](https://github.com/QwenLM/qwen-code/pull/20252), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
+**Retrouvez plus vite un passage.** Parcourez le plan de la conversation en cours ou lancez une recherche. Pour les anciens échanges, la recherche entre sessions indique dans quel workspace elle cherche. Voir PR [#20749](https://github.com/QwenLM/qwen-code/pull/20749), [#19905](https://github.com/QwenLM/qwen-code/pull/19905)
 
 **Accédez plus vite à vos modèles.** Le bouton du modèle ouvre une liste avec recherche. Épinglez vos favoris en tête, juste au-dessus des modèles récents. Sur ordinateur, des raccourcis donnent accès aux modèles en un clic. Réglez l’effort de raisonnement au survol ou avec un curseur sur mobile. Voir PR [#20507](https://github.com/QwenLM/qwen-code/pull/20507), [#20708](https://github.com/QwenLM/qwen-code/pull/20708), [#20916](https://github.com/QwenLM/qwen-code/pull/20916)
 
