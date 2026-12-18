@@ -382,6 +382,8 @@ OAuth 令牌会自动：
 
 这两个列表都支持 glob 模式：`*` 匹配任意字符序列，`?` 匹配单个字符（例如，`"*puppeteer*"` 匹配名称中包含 `puppeteer` 的每个服务器）。没有 glob 字符的条目会进行精确匹配。当服务器同时匹配两个列表时，`mcp.excluded` 优先。
 
+在 safe 和 bare 模式之外，内置的第一方 `channel_loop` 运行时服务器不受 `mcp.excluded` glob 通配符的限制。将确切的 `"channel_loop"` 条目添加到 `mcp.excluded` 以禁用它。Safe 和 bare 模式会跳过 settings 中的 `mcp.excluded`。在这些模式下使用 `--disable-mcp-server channel_loop`。`mcp.allowed` 列表仍然正常过滤已配置的服务器。
+
 示例：
 
 ```json

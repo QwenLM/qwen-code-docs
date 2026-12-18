@@ -28,7 +28,7 @@ Landlock a également une surface de périphériques inscriptibles plus étroite
 
 Les paramètres de workspace ne peuvent pas activer, désactiver ou modifier cette politique, même dans un projet de confiance. La précédence effective est Système sur Utilisateur sur SystemDefaults, sélectionnant un objet de politique complet. Les valeurs doivent être des littéraux ; les substitutions d'environnement, champs inconnus et objets incomplets sont rejetés. `--bare` et `--safe-mode` conservent le confinement de l'opérateur. Les modifications nécessitent un nouveau runtime. Un fichier de paramètres SystemDefaults, Utilisateur ou Système mal formé ou illisible bloque maintenant le démarrage (code de sortie de configuration 52), au lieu de réinitialiser silencieusement la politique inconnue à des paramètres vides. L'erreur nomme le fichier et l'action de réparation. Réparez son objet JSON ou restaurez l'accès en lecture, puis redémarrez. Une copie `.corrupted` Utilisateur n'est qu'une référence ; le fichier original de l'opérateur n'est jamais effacé. La récupération de workspace uniquement reste disponible sans le confinement de l'opérateur. Les paramètres de workspace liés mal formés (y compris un répertoire `.qwen` lié ou un fichier hard-linké) nécessitent une réparation manuelle ; la récupération automatique refuse avant de modifier l'original ou une copie de corruption précédente. Le JSON lié valide reste lisible.
 
-Ce mode public initial prend en charge le CLI headless ordinaire et les deux interfaces de terminal. ACP, `qwen serve` et les terminaux web le rejettent explicitement. MCP/LSP, les hooks/extensions exécutables, la gestion worktree/arena, les agents externes, l'exécution spéculative, les checkpoints de fichiers, la maintenance automatique de skill/mémoire, et les outils de processus ou de mutation non portés sont désactivés ou rejetés. Les agents en processus du même workspace ne peuvent pas ajouter de hooks, serveurs MCP, exécuteurs externes ou isolation worktree. Les commandes de statut personnalisées, les rendus Markdown/image externes, la détection et connexion IDE, la restauration de fichiers et les aperçus Git diff de l'hôte sont désactivés. Le rewind de conversation uniquement reste disponible.
+Ce mode public initial prend en charge le CLI headless ordinaire et les deux interfaces de terminal. ACP, `qwen serve` et les terminaux web le rejettent explicitement. MCP/LSP, les hooks/extensions exécutables, la gestion worktree/arena, les agents externes, l'exécution spéculative, les checkpoints de fichiers, la maintenance automatique de skill/mémoire, et les outils de processus ou de mutation non portés sont désactivés ou rejetés. Les agents en processus du même workspace ne peuvent pas ajouter de hooks, serveurs MCP, exécuteurs externes ou isolation worktree. Les commandes de statut personnalisées, les rendus Markdown/image externes, la restauration de fichiers et les aperçus Git diff de l'hôte sont désactivés. Le rewind de conversation uniquement reste disponible.
 
 Les diagnostics d'opérateur explicites tels que `/doctor`, l'ouverture ou l'édition de fichiers et dossiers via `/memory`, et le changement de paramètres via `/skills` restent des actions d'hôte de confiance. Ces commandes de gestion ne sont pas exposées comme commandes invocables par le modèle. Choisir un skill remplit le champ d'entrée ; soumettre `/skill-name` signale actuellement une erreur de mode non pris en charge avant de préparer les arguments ou de mettre à jour les enregistrements d'utilisation. L'exécution de commande skill et l'outil Skill du modèle restent indisponibles jusqu'à ce que leurs écritures de préparation soient confinées. La mémoire automatique et la maintenance de skill restent désactivées dans ce runtime même si vous modifiez leurs paramètres enregistrés.
 
@@ -113,14 +113,14 @@ Le sandbox conteneur monte votre espace de travail et votre répertoire `~/.qwen
 ## Prise en main rapide
 
 ```bash
-# Enable sandboxing with command flag
+# Activer le sandboxing avec l'option de commande
 qwen -s -p "analyze the code structure"
 
-# Or enable sandboxing for your shell session (recommended for CI / scripts)
-export QWEN_SANDBOX=true   # true auto-picks a provider (see notes below)
+# Ou activer le sandboxing pour votre session shell (recommandé pour CI / scripts)
+export QWEN_SANDBOX=true   # true sélectionne automatiquement un fournisseur (voir les remarques ci-dessous)
 qwen -p "run the test suite"
 
-# Configure in settings.json
+# Configurer dans settings.json
 {
   "tools": {
     "sandbox": true
@@ -166,7 +166,6 @@ Ordre de priorité (du plus élevé au plus bas) :
 `settings.env.QWEN_SANDBOX_IMAGE` fonctionne également comme un mécanisme d'injection d'environnement générique, mais `tools.sandboxImage` est le paramètre persistant préféré.
 
 Les images personnalisées sont gérées par l'utilisateur. Reconstruisez-les avec une installation de Qwen Code à jour pour recevoir le handoff de mise à jour sécurisée ; les images plus anciennes peuvent encore utiliser leur updater in-process d'origine.
-
 
 ### Profils Seatbelt macOS
 

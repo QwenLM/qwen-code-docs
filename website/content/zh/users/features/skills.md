@@ -25,6 +25,8 @@ Skills 是**由模型调用**的 —— 模型会根据你的请求和 Skill 的
 
 开始输入 `/` 即可自动补全并浏览可用的 Skills 及其描述。`/skills` 命令会打开 Skills 面板，你可以在其中交互式地浏览、搜索、切换和启动 Skills。
 
+`<skill-name>` 始终是 Skill 的注册名称。对于来自已安装扩展的 Skill，该名称包含其所有者 —— `rust:pdf` 而非 `pdf` —— 因此你需要输入 `/rust:pdf`。请参见[扩展 Skills 的命名方式](#how-extension-skills-are-named)。
+
 > **注意：** 如果你之前使用 `/skills <skill-name>` 运行过 Skill，该语法现在只会打开 Skills 面板并忽略尾部参数。请使用 `/<skill-name>` 直接运行 Skill。
 
 `<skill-name>` 始终是 Skill 的注册名称。对于来自已安装扩展的 Skill，该名称包含其所有者 —— `rust:pdf` 而非 `pdf` —— 因此你需要输入 `/rust:pdf`。请参见[扩展 Skills 的命名方式](#how-extension-skills-are-named)。
@@ -58,7 +60,7 @@ Skills 以包含 `SKILL.md` 文件的目录形式存储。
 /learn ./tutorial.mp4 focus on the deployment workflow
 ```
 
-视频学习需要兼容 OpenAI 的提供商提供的支持视频的模型。YouTube 页面 URL 不是直接视频输入；请将视频下载到工作区并传递其本地路径。
+视频学习需要 OpenAI 兼容提供商上的支持视频的模型。YouTube 页面 URL 不是直接视频输入；请将视频下载到工作区并传递其本地路径。
 
 ### 个人 Skills
 

@@ -8,7 +8,7 @@
 2. **`packages/acp-bridge/`** — デーモンと ACP 子プロセス間のブリッジ / 仲介エラー。
 3. **`packages/sdk-typescript/src/daemon/`** — SDK 側のラッピングと構造化エラーフィールド。
 
-ワイヤーレベルのエラー形状は [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md) に記載されています。このドキュメントでは、原因と修復ガイダンスを追加します。
+ワイヤーレベルのエラー形状は [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md) に記載されています。このドキュメントでは、原因と修正ガイダンスを追加します。
 
 ## ファイルシステム境界 (`packages/cli/src/serve/fs/errors.ts`)
 
@@ -39,9 +39,10 @@
 
 | クラス                               | HTTP | 原因                                                                                    | 修復策                                                                                                                                                                           |
 | ------------------------------------ | ---- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionNotFoundError`               | 404  | sessionId が `byId` にない（`code: "session_not_found"`）、またはセッションがクローズ中（`code: "session_closing"`）。 | `session_not_found` の場合: 再作成またはアタッチする。セッションが回収された可能性がある。`session_closing` の場合: 待機して再試行する。同時のクローズが進行中。DELETE ルートは `session_closing` を冪等な成功として扱う。 |
+| `SessionNotFoundError`               | 404  | sessionId が `byId` にない（`code: "session_not_found"`）、またはセッションがクローズ中（`code: "session_closing"`）。 | `session_not_found` の場合: 再作成またはアタッチする。セッションが回収された可能性がある。`session_closing` の場合: 待機して再試行する。同時のクローズが進行中。これはセッションが終了したことの確認ではない。DELETE ルートは `session_closing` を冪等な成功として扱う。 |
 | `WorkspaceMismatchError`             | 400  | `POST /session` の `cwd` がデーモンの `boundWorkspace` と異なる。                        | `cwd` を省略する（バインドされた workspace を使用）か、`cwd` にバインドされたデーモンにルーティングする。                                                                         |
 | `SessionLimitExceededError`          | 503  | `byId.size >= maxSessions`。                                                             | 古いセッションを閉じる。`--max-sessions` を増やす。                                                                                                                              |
+| `SystemOverloadedError`              | 503  | 持続的なホスト負荷（ホストコアあたりの負荷平均 >= 2）がデーモンのイベントループ p99 >= 250 ms で裏付けられる場合、または p99 >= 1000 ms 単独の場合が 3 つの 2 秒サンプルにわたって発生し、すべてのアクティブシグナルが 3 つの連続したサンプルでそれぞれの終了しきい値を下回った後にのみ解除される（CPU: 比率 < 1.0 または p99 < 100 ms、ラグ: p99 < 250 ms）。そのため、いずれかのアクティブシグナルが終了しきい値と開始しきい値の間に位置する間は拒否が続く。サンプリングブラックアウト（最初のティックが到着した後、3 つのインターバル以上ティックがない場合。コールドスタートは fail open のまま）も、両方のシグナルがクリアされた後に 3 つの適時な正常サンプルが到着するまで、理由 `observation_gap` で拒否する。新規の子プロセススポーン（create、コールドな `load`/`resume`、ライブ子プロセスの `branch`、スタンドアロンの create を含む）は `code: "system_overloaded"`、`reason`、`loadRatio`、`eventLoopLagP99Ms`、および `Retry-After: 15` で拒否される。ウォームな再アタッチ、チェックポイントブランチ、プロンプト、cancel、detach、および status はゲートされない。 | 負荷が低下するのを待ってから再試行する。実行中のセッションは機能し続けるが、ライブセッションのブランチは新規の子プロセスをスポーンするため、create と同様に拒否される（コールドなブランチソースは 503 ではなく `session_not_found` を返す。ウォームな再アタッチとチェックポイントブランチはゲートされない）。`--no-load-admission` でオプトアウトする。 |
 | `InvalidClientIdError`               | 400  | `X-Qwen-Client-Id` が `[A-Za-z0-9._:-]{1,128}` の範囲外。                              | クライアント ID をサニタイズする。                                                                                                                                               |
 | `InvalidSessionMetadataError`        | 400  | `displayName` が 256 文字を超える、または制御文字を含む。                                | トリム / サニタイズする。                                                                                                                                                        |
 | `InvalidSessionScopeError`           | 400  | 未知の `sessionScope` 値。                                                               | `'single'` または `'thread'` を使用する。                                                                                                                                        |
@@ -95,7 +96,7 @@
 | `mcp_server_spawn_failed`  | MCP サーバーの起動または再起動が失敗した。                                    |
 | `invalid_config`           | MCP またはデーモンの設定が無効である。                                       |
 | `prompt_deadline_exceeded` | プロンプトのウォールクロック期限が切れた。                                    |
-| `writer_idle_timeout`      | SSE ライターがアイドルタイムアウト前に正常な書き込みを一度も行わなかった。      |
+| `writer_idle_timeout`      | SSE ライターが `drain` 中にスタックした（コンシューマーが読み取りを停止したため）。スタル予算を超過した。 |
 
 これらは事前チェックセルの `errorKind` を通じて公開されるため、クライアント UI は生のスタックトレースではなく構造化された修復策を表示できる。
 

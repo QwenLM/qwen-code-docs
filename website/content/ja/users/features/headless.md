@@ -79,9 +79,11 @@ qwen --continue -p "/goal"
 | `/goal resume`                       | 対象となるゴールを再開し、ヘッドレスゴールの作業を開始します。                            |
 | `/goal clear`                        | 確認やモデル呼び出しなしにゴールをクリアします。                                        |
 
+ゴールの価値は完了条件の精度で決まります。検証ツールが判定できることとできないことについては [Goals](./goals.md) を参照し、設定する前に目標をドラフトするには `qwen -p "/goal-draft <intent>"` を使用してください。
+
 ランタイムでスケジュールされたゴールの継続セグメントは `--max-session-turns` にカウントされませんが、実際のユーザープロンプトはカウントされます。明示的な `--max-wall-time` と `--max-tool-calls` の予算は引き続き適用されます。いずれかを超えると、アクティブなゴールの作業は予算固有のエラーで実行が終了する前に一時停止されます。
 
-`--output-format stream-json` では、ゴールの状態が変化するたびに `event.type` が `goal_state` の `stream_event` が出力されます。この正規の状態イベントは `--include-partial-messages` なしでも出力されます。部分メッセージが有効な場合、古い `active_goal` イベントが互換性プロジェクションとして追従しますが、自動化では `goal_state` を権威あるものとして扱うべきです。
+`--output-format stream-json` では、ゴールの状態が変化するたびに `event.type` が `goal_state` の `stream_event` が出力されます。この状態イベントは `--include-partial-messages` なしでも出力されます。互換性プロジェクションとして後に続いていた `active_goal` イベントは出力されなくなりました。自動化では `goal_state` を読み取ります。
 
 > [!note]
 >
@@ -153,9 +155,11 @@ qwen -p "What is the capital of France?"
 The capital of France is Paris.
 ```
 
+応答の出力後、CLI は managed memory の作業が完了するまで終了を待つ場合があります。[Managed Memory Completion](#managed-memory-completion) を参照してください。
+
 ### JSON 出力
 
-構造化されたデータを JSON 配列として返します。すべてのメッセージはバッファリングされ、セッション完了時にまとめて出力されます。この形式は、プログラムによる処理や自動化スクリプトに最適です。
+構造化されたデータを JSON 配列として返します。すべてのメッセージはバッファリングされ、ターミナル結果と一緒に出力されます。この形式は、プログラムによる処理や自動化スクリプトに最適です。
 
 JSON 出力はメッセージオブジェクトの配列です。出力には、システムメッセージ（セッションの初期化）、アシスタントメッセージ（AI の応答）、および結果メッセージ（実行のサマリー）など、複数のメッセージタイプが含まれます。
 
@@ -202,6 +206,7 @@ qwen -p "What is the capital of France?" --output-format json
     "uuid": "...",
     "session_id": "...",
     "is_error": false,
+    "terminal_reason": "completed",
     "duration_ms": 1234,
     "result": "The capital of France is Paris.",
     "usage": {...}
@@ -222,8 +227,17 @@ qwen -p "Explain TypeScript" --output-format stream-json
 ```json
 {"type":"system","subtype":"session_start","uuid":"...","session_id":"..."}
 {"type":"assistant","uuid":"...","session_id":"...","message":{...}}
-{"type":"result","subtype":"success","uuid":"...","session_id":"..."}
+{"type":"result","subtype":"success","uuid":"...","session_id":"...","is_error":false,"terminal_reason":"completed"}
 ```
+
+#### ターミナルの理由（`terminal_reason`）
+
+JSON および stream-JSON の `result` メッセージには、ターンが終了した理由を示すオプションの `terminal_reason` 文字列が含まれます。古い CLI の結果や `result` メッセージを出力しない終了パスでは省略されます。呼び出し側は、不明な値や欠落した値を許容する必要があります。
+
+- **エラーなしの完了（`is_error: false`）:** `completed`、`max_tokens`、`model_refusal`、`hook_stopped`、`tool_ended_turn`、`session_token_limit`、`user_prompt_blocked`
+- **エラー終了（`is_error: true`）:** `loop_detected`、`prompt_too_long`、`api_error`、`budget_exceeded`、`cancelled`、`structured_output_missing`、`execution_error`
+
+`max_tokens` と `model_refusal` は `is_error: true` を設定しないことに注意してください。切り捨てられた応答やコンテンツフィルタリングされた応答を通常の `completed` ターンと区別するには、`terminal_reason` を確認してください。
 
 `--include-partial-messages` と組み合わせると、リアルタイムの UI 更新のために、追加のストリームイベント（message_start、content_block_delta など）がリアルタイムで出力されます。
 
@@ -232,6 +246,16 @@ JSONおよびstream-json出力では、テキストの `tool_result.content` 値
 ```bash
 qwen -p "Write a Python script" --output-format stream-json --include-partial-messages
 ```
+
+### Managed Memory Completion
+
+JSON または stream-JSON 出力で、保留中の managed memory の作業は、ターミナルの `result` メッセージを遅延させません。ターミナル出力を書き込んだ後（JSON 形式では result メッセージ、テキスト出力では最終応答またはエラー）、CLI は通常、追跡対象の抽出、dreaming、およびスケジュールされたスキルレビュータスクが完了するまで待機してから、呼び出しを終了します。ワンショットプロセスは、出力が書き込まれた後も実行を継続する場合があります。再利用可能な stream-JSON セッションでは、次のシリアライズされたターンも、stdin が開いている間、それらのタスクを待つことがあります。
+
+`--input-format stream-json` での通常の EOF は、セッションのメモリ待機グレースシグナルを解放します。現在のターンで進行中の待機は停止し（タスクは追跡対象のまま）、残りのターンはメモリバウンドなしで完了します。その作業が完了すると、最終的な保持メモリの drain に新しい 5000 ms のグレース期間が与えられます。期限切れになると、CLI はフォアグラウンドの作業をキャンセルしたり、すでに出力された結果を変更したりせずに、メモリの待機を停止します。グレース期間は EOF から計測されるものではなく、フォアグラウンドの作業によって消費されるものでもありません。フォアグラウンドのターンは、固定間隔を過ぎても完了します。これはシャットダウン全体の 5 秒制限ではありません。フォアグラウンドの作業、出力のフラッシュ、記録、その他のクリーンアップはより長くかかる場合があります。ワンショットの呼び出しにはセッション EOF の瞬間がありません。障害およびキャンセルの終了にはそれぞれ 5000 ms のウィンドウが与えられ、成功したワンショットは代わりにそのターンで開始されたメモリ書き込みを待ち、実行自身の中止によってのみ制限されます。これは基本の動作と一致します。stdin が開いたままのセッションは、セッションのグレースシグナルの下でターン内で待機します。
+
+キャンセルと実行バジェットによる中止は、ターミナル出力が書き込まれた後でもこの待機を停止します。セッションターンの上限による終了も待機しません。待機を停止しても、基礎となるメモリタスクはキャンセルされません。再利用可能なセッションでは、未完了のタスクはプロセスが生きている間、後の待機のために追跡対象のままです。これはベストエフォートの完了です。プロセスの終了は未完了のメモリ更新を放棄する可能性があり、それらは後のプロセスで自動的に再開されません。結果の受信も EOF 期限への到達も、すべてのメモリ書き込みが完了したことを保証するものではありません。すでに結果が書き込まれている場合は置換結果は出力されないため、消費者は呼び出しの結果またはプロセスの終了ステータスも確認する必要があります。独立してスケジュールされたメモリメタデータの移行はこの追跡タスクリストの外にあり、呼び出しの `Config` がシャットダウンするときにキャンセルされます。
+
+両方の JSON 形式での結果の `usage`、および成功した JSON 出力での `stats` は、結果の準備と出力中にテレメトリをキャプチャします。これらにはすでに記録された managed memory の使用量が含まれる可能性がありますが、その後で記録された使用量は含まれません。保留中のメモリ作業を完了しても、出力された結果は更新されません。したがって、これらの合計は呼び出しの完全なトークンまたは API アカウンティングを保証するものではありません。早い結果が実際のモデルの使用量やコストを削減するわけではありません。
 
 ### 入力形式
 
@@ -278,7 +302,7 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--append-system-prompt`     | この実行のメインセッションシステムプロンプトに追加の指示を追記する                                                                                                                                                                                                                                                                                                                                                       | `qwen -p "query" --append-system-prompt "Focus on concrete findings."`   |
 | `--output-style`             | この実行の出力スタイル（`Concise`、`Proactive`、`Explanatory`、`Learning`、カスタムスタイル名、またはスタイルなしの `default`）。`general.outputStyle` をオーバーライドする                                                                                                                                                                                                                                                                                          | `qwen -p "query" --output-style Concise`                                 |
 | `--debug`, `-d`              | デバッグモードを有効にする                                                                                                                                                                                                                                                                                                                                                                                                              | `qwen -p "query" --debug`                                                |
-| `--safe-mode`                | 問題を切り分けるために、すべてのカスタマイズ（コンテキストファイル、フック、拡張機能、スキル、MCP サーバー、カスタムサブエージェント（組み込みサブエージェントのみロード）、権限ルール、設定由来の承認モードのオーバーライド、メモリ機能、サンドボックス設定）を無効にします。CLI フラグ `--yolo` と `--approval-mode` は引き続き有効です。[Troubleshooting](../support/troubleshooting) を参照してください。`QWEN_CODE_SAFE_MODE=true` で設定することもできます。 | `qwen -p "query" --safe-mode`                                            |
+| `--safe-mode`                | 問題を切り分けるために、すべてのカスタマイズ（コンテキストファイル、フック、拡張機能、スキル、MCP サーバー、カスタムサブエージェント（組み込みサブエージェントのみロード）、権限ルール、設定由来の承認モードのオーバーライド、メモリ機能、クロスセッションメッセージング、LSP、およびサンドボックス設定）を無効にします。CLI フラグ `--yolo` と `--approval-mode` は引き続き有効です。[Troubleshooting](../support/troubleshooting) を参照してください。`QWEN_CODE_SAFE_MODE=true` で設定することもできます。 | `qwen -p "query" --safe-mode`                                            |
 | `--model`, `-m`              | この実行に使用するモデル                                                                                                                                                                                                                                                                                                                                                                                                      | `qwen -p "query" --model qwen3-coder-plus`                               |
 | `--include-directories`      | 追加のディレクトリを含める                                                                                                                                                                                                                                                                                                                                                                                                 | `qwen -p "query" --include-directories src,docs`                         |
 | `--yolo`, `-y`               | すべてのアクションを自動承認する                                                                                                                                                                                                                                                                                                                                                                                                       | `qwen -p "query" --yolo`                                                 |
@@ -289,6 +313,14 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--max-wall-time`            | 経過時間（wall-clock）の予算。`90`（秒）、`30s`、`5m`、`1h`、`1.5h` を受け付ける                                                                                                                                                                                                                                                                                                                                                                 | `qwen -p "..." --max-wall-time 10m`                                      |
 | `--max-tool-calls`           | 実行の累積ツール呼び出し予算                                                                                                                                                                                                                                                                                                                                                                                        | `qwen -p "..." --max-tool-calls 50`                                      |
 利用可能なすべての設定オプション、設定ファイル、および環境変数の詳細については、[設定ガイド](../configuration/settings)を参照してください。
+
+### 小さいコンテキストウィンドウでのツールスキーマ
+
+`--max-tool-calls 0` はツールの実行を制限しますが、モデルリクエストからツールスキーマを削除するものではありません。`--safe-mode` も組み込みツールを保持し、設定由来の `tools.eager` 許可リストを無視するため、テキストのみのモードではありません。
+
+safe または bare モード以外では、[`tools.eager`](../configuration/settings#tools) を使用して、リストにない非免除ツールスキーマを遅延させます。空のリストはすべての非免除の eager ツールを遅延させますが、免除されたツールや他のスキーマ公開パスが引き続きリクエストに寄与する可能性があります。safe モードが有効な場合は、代わりに `--exclude-tools <name,...>` を使用して不要な組み込みツールを削除します。除外はそれらのツールを無効にし、遅延ディスカバリーを通じて利用可能にするものではありません。アップグレード後はツール名と結果のリクエストを再確認してください。組み込みセットはリリース間で変更される可能性があります。
+
+システム指示、履歴、ツールスキーマを含む完全なシリアライズされた入力と、要求された出力を一緒にバジェットしてください。遅延と出力制限は入力が収まることを保証するものではありません。大きすぎる初期リクエストは、生成前にまだ拒否される可能性があります。プロバイダーのコンテキスト制限との互換性を確立するために、スキーマサイズのプレフライト警告に依存しないでください。
 
 ## 無人実行時の安全性
 

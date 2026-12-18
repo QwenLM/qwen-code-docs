@@ -6,6 +6,8 @@
 - **Auto-memory** — Qwen があなたから学んだことに基づいて自ら書き留めるメモ
 - **External memory (`context_search`)** — Mem0 またはローカルのセッションインデックスを検索するために、Qwen がオンデマンドで呼び出すオプションの MCP ツール
 
+> **メモリはアドバイス的なコンテキストであり、強制ゲートではありません。** `QWEN.md` と auto-memory はプロンプトコンテキストを通じてモデルを導きますが、ツール呼び出しをブロックしたりインターセプトしたりすることはありません。モデルが保存されたルールを無視した場合でも、アクションは通常の承認フローに従います。決定的に保持されるべき恒久的な制限（シェルのブロックや特定のツール呼び出しの前に明示的な確認を要求するなど）には、[`permissions.deny` / `permissions.ask`](../configuration/settings.md#permissions)（または `/permissions`）を使用してください。[`PreToolUse` フック](./hooks.md)も呼び出しをブロックできますが、パーミッションルールより弱いです。失敗またはタイムアウトしたフックは、[`"onFailure": "block"`](./hooks.md#block-the-action-when-a-hook-fails) を設定しない限り呼び出しを通過させ、設定で無効化されたフックや繰り返し失敗後に自動ミュートされたフックは全く実行されません。
+
 ---
 
 ## QWEN.md: Qwen への指示
@@ -247,6 +249,8 @@ Qwen が自動的に拾うのを待たずに、すぐに auto-memory に保存�
 /remember ステージング環境は staging.example.com にある
 ```
 
+`/remember` で保存されたエントリはアドバイス的なコンテキストであり、強制されるルールではありません。ツール実行前に強制されるべき制限には、`/permissions`（[`permissions.deny`](../configuration/settings.md#permissions)）を使用してください。[`PreToolUse` フック](./hooks.md)もブロックしますが、実際に実行されている間のみです — このページの上部のメモを参照してください。
+
 ### `/forget <text>`
 
 説明に一致する auto-memory のエントリを削除します。
@@ -340,5 +344,7 @@ qwen mcp add deja-context deja mcp --context-search --timeout 8000 --include-too
 ### Qwen が何度も忘れる
 
 auto-memory がオンになっているにもかかわらず、Qwen がセッションをまたいで物事を記憶していないように見える場合は、`/dream` を実行してクリーンアップを強制的に実行してみてください。また、`/memory` を確認して、両方のトグルが有効になっていることを確認してください。
+
+常にコンテキストにロードしておきたいガイダンスについては、代わりに QWEN.md に追加してください。auto-memory の呼び出しはベストエフォート型ですが、QWEN.md は常にロードされます。両者とも強制されるルールではなく、アドバイス的なコンテキストです。モデルが指示を無視した場合でも保持されるべき制限には、[パーミッション](../configuration/settings.md#permissions)を設定してください。[フック](./hooks.md)もブロックできますが、実際に実行されている間のみです。
 
 Qwen に常に記憶しておいてほしい事項については、代わりに QWEN.md に追加してください。auto-memory はベストエフォート型ですが、QWEN.md は保証されています。

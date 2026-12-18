@@ -315,7 +315,7 @@ Die `TransportOptions`-Klasse ermöglicht die Konfiguration, wie das SDK mit dem
 - `permissionMode`: Berechtigungsmodus, der die Tool-Ausführung steuert
 - `env`: Umgebungsvariablen, die an den CLI-Prozess übergeben werden
 - `maxSessionTurns`: Begrenzt die Anzahl der Konversations-Turns in einer Session
-- `coreTools`: Liste der Core-Tools, die der KI zur Verfügung stehen sollen
+- `coreTools`: Eine nicht-leere Allowlist von Core-Tools. Eine weggelassene oder leere Liste wird als nicht spezifiziert behandelt; eine leere Liste deaktiviert keine Tools. MCP- und andere Nicht-Core-Tools haben separate Registrierungs- und Genehmigungsregeln. Verwende `excludeTools`, um benannte Tools explizit auszuschließen; `allowedTools` steuert die Genehmigung statt die Registrierung.
 - `excludeTools`: Liste der Tools, die der KI nicht zur Verfügung stehen sollen
 - `allowedTools`: Liste der Tools, die ohne zusätzliche Bestätigung vorab genehmigt sind
 - `authType`: Authentifizierungstyp, der für die Session verwendet werden soll
@@ -346,6 +346,8 @@ Das SDK verwendet einen Thread-Pool zur Verwaltung gleichzeitiger Operationen mi
 - **Thread-Benennung**: "qwen_code_cli-pool-{number}"
 - **Daemon-Threads**: true
 - **Rejected Execution Handler**: CallerRunsPolicy
+
+Tasks, die noch laufen oder im Standard-Pool in der Warteschlange stehen, werden beim Beenden der JVM aufgegeben. Aufrufer, die den Abschluss benötigen, müssen explizit auf diese Tasks warten.
 
 ## Fehlerbehandlung
 

@@ -76,6 +76,8 @@ Les Skills personnels sont disponibles dans tous vos projets. Stockez-les dans `
 mkdir -p ~/.qwen/skills/my-skill-name
 ```
 
+Qwen Code lit aussi les Skills personnels depuis `~/.agents/skills/`. Si les deux dossiers contiennent un Skill avec le même nom, celui dans `~/.qwen/skills/` l'emporte.
+
 Utilisez les Skills personnels pour :
 
 - Vos workflows et préférences individuels
@@ -89,6 +91,8 @@ Les Skills de projet sont partagés avec votre équipe. Stockez-les dans `.qwen/
 ```bash
 mkdir -p .qwen/skills/my-skill-name
 ```
+
+Qwen Code lit aussi les Skills de projet depuis `.agents/skills/`. Si les deux dossiers contiennent un Skill avec le même nom, celui dans `.qwen/skills/` l'emporte.
 
 Utilisez les Skills de projet pour :
 
@@ -224,12 +228,14 @@ exit 0
 Remarques :
 
 - Les hooks sont enregistrés lorsque le Skill est invoqué et durent pour le reste de la session. Cela est vrai pour les deux chemins d'invocation — que le modèle appelle le Skill ou que vous tapiez `/<skill-name>`.
-- Les hooks de session vivent uniquement en mémoire, donc reprendre une session avec `--continue` / `--resume` ne les restaure **pas**, quel que soit le chemin d'invocation. Les instructions du Skill peuvent revenir avec la conversation rejouée tandis que les hooks destinés à les appliquer ont disparu — ré-exécutez le Skill après la reprise pour réarmer sa porte.
+- Reprendre une session avec `--continue` / `--resume` réapplique les deux moitiés — les règles d'autorisation `allowedTools` et les `hooks:` — de chaque Skill que le **modèle** a chargé via l'outil Skill, car ces invocations sont enregistrées dans la conversation comme des appels d'outil. Les autorisations ne durent que pour la session reprise, comme pour une invocation live. Un Skill que vous avez démarré vous-même avec `/<skill-name>` est soumis comme un prompt ordinaire et ne laisse pas de trace d'appel d'outil, donc il n'est pas restauré — ré-exécutez `/<skill-name>` après la reprise pour réarmer sa porte.
+- La reprise ne les réapplique pas pour un Skill qu'un nouvel appel d'outil refuserait aujourd'hui (désactivé, masqué du modèle avec `disable-model-invocation`, ou un Skill avec `paths:` pas encore activé), pour un Skill de **projet** dont le dossier n'est plus fiable, ou lorsque le corps enregistré ne correspond pas au corps dans `SKILL.md` — parce qu'il a été modifié, ou parce qu'il était trop long et a été tronqué pour le modèle. Dans ces cas, un Skill qui déclare `hooks:` ou `allowedTools` laisse une ligne de log de debug expliquant pourquoi. La reprise ignore également, sans ligne de log, un Skill chargé depuis un script `exec` et un Skill qui n'est plus découvert (par exemple, un qui a été supprimé ou renommé). La correspondance couvre uniquement le corps, donc une modification du frontmatter seul est réappliquée avec les nouveaux `allowedTools` et `hooks:`.
 - L'enregistrement est idempotent : ré-invoquer un Skill n'empile pas de hooks dupliqués.
-- Donnez toujours un `matcher:` explicite à un événement d'outil. Un matcher omis est stocké comme le motif vide, qui est compilé en `^` et ne correspond à aucun nom d'outil — le hook s'enregistre mais ne se déclenche jamais, sans rien pour le signaler. Utilisez `*` si vous visez tous les outils.
+- Ajoutez `once: true` à un hook de commande ou HTTP pour le supprimer après sa première exécution réussie. Une exécution qui échoue, expire ou bloque, en quittant avec le code `2` ou avec une décision de blocage, laisse le hook en place, donc il s'exécute à nouveau au prochain événement correspondant. Les événements qui se sont déclenchés avant la suppression, comme pour d'autres appels d'outil s'exécutant en parallèle, peuvent encore l'exécuter. La prochaine invocation du Skill réenregistre le hook, tout comme une reprise qui réapplique le Skill. Dans les fichiers de paramètres, `once` a un sens différent, et seuls les hooks HTTP l'acceptent (voir [Hooks](./hooks.md)).
+- Le `matcher:` d'un hook de Skill suit les mêmes règles qu'un hook de paramètres (voir [Hooks](./hooks.md)). Un `matcher:` omis ou vide correspond à chaque outil, et les matchers ne sont pas ancrés, donc `edit` correspond aussi à `notebook_edit`.
 - `command:` passe par le shell de la plateforme : `bash` sur macOS et Linux, et sur Windows Git Bash lorsqu'il est détecté (`MSYSTEM`/`TERM`), sinon `cmd.exe` ou PowerShell. L'exemple ci-dessus est du shell POSIX — sous `cmd.exe` `$QWEN_SKILL_ROOT` n'est pas développé et un script `.sh` n'est pas exécutable, donc la porte échoue en mode ouvert. Un hook peut définir `shell: bash` pour forcer bash, mais cela résout vers le `bash` présent sur le `PATH`, donc sur Windows hors Git Bash écrivez la porte pour le shell dont vous disposez réellement.
 - Les sessions qui désactivent les hooks n'en enregistrent aucun — `disableAllHooks`, le mode safe, et le `skipHooks` d'un client ACP. Le corps du Skill et ses `allowedTools` s'appliquent toujours dans ces sessions, mais pas sa porte, donc une règle que vous comptez sur un hook pour appliquer n'est pas appliquée dans ce cas. Le mode bare va plus loin : aucun Skill n'est découvert, donc il n'y a ni corps ni `allowedTools`.
-- Les hooks d'un Skill de **projet** exécutent des commandes fournies par le dépôt, ils ne sont donc enregistrés que dans un dossier fiable, et la confiance est relue à chaque fois qu'un hook se déclenche et à chaque fois qu'une permission est décidée. Avec un compagnon IDE connecté, cette valeur est en direct : révoquer la confiance désactive une porte déjà enregistrée — et suspend les `allowedTools` du Skill — au prochain appel d'outil, sans redémarrage. Sans connexion IDE, la valeur est fixée au démarrage du CLI, donc un changement effectué via le dialogue de confiance du CLI prend effet au redémarrage. Accorder la confiance ne rétro-enregistre jamais : invoquez à nouveau le Skill.
+- Les hooks et `allowedTools` d'un Skill de **projet** nécessitent une **confiance explicite du dossier** : activez `security.folderTrust.enabled` dans les paramètres utilisateur et faites confiance au répertoire, ou accordez la confiance au workspace via votre IDE. Désactiver la confiance de dossier n'autorise pas ces effets de bord, même en mode YOLO. Les instructions du skill se chargent toujours. La confiance est relue à chaque fois qu'un hook se déclenche ou qu'une permission est décidée : révoquer la confiance IDE suspend les hooks de projet enregistrés et les autorisations. Avec la confiance de dossier désactivée, déconnecter l'IDE les suspend également. Sans connexion IDE, les modifications via le dialogue de confiance du CLI prennent effet au redémarrage. Accorder la confiance ne rétro-enregistre jamais : invoquez à nouveau le Skill.
 - `hooks:` est lu pour les Skills de projet, utilisateur et intégrés. Les Skills fournis par les extensions ne le supportent pas ; utilisez plutôt les hooks de niveau manifest de l'extension.
 - Voir [Hooks](./hooks.md) pour la liste complète des événements, la syntaxe des matchers et le format de sortie.
 
@@ -264,10 +270,26 @@ python scripts/helper.py input.txt
 
 Qwen Code découvre les Skills depuis :
 
-- Les Skills personnels : `~/.qwen/skills/`
-- Les Skills de projet : `.qwen/skills/`
-- Les Skills d'extension : les Skills fournis par les extensions installées
-- Les Skills intégrés : les Skills fournis avec Qwen Code
+- Skills personnels : `~/.qwen/skills/` et `~/.agents/skills/`
+- Skills de projet : `.qwen/skills/` et `.agents/skills/`
+- Répertoires personnalisés : chemins listés dans [`skills.directories`](../configuration/settings#skills), chargés comme des Skills personnels
+- Skills d'extension : Skills fournis par les extensions installées
+- Skills intégrés : Skills fournis avec Qwen Code
+
+Lorsque deux Skills partagent un nom, le premier trouvé l'emporte : projet, puis personnel (y compris les répertoires personnalisés), puis extension, puis intégré.
+
+### Niveau de liste et coût de contexte
+
+Par défaut (`skills.listing: 'full'`), le modèle voit les noms et descriptions des skills au début d'une session. Pour réduire l'utilisation du contexte, définissez [`skills.listing`](../configuration/settings#skills) à `'names'` et redémarrez. Le modèle ne voit alors que les noms et peut demander les descriptions via le paramètre `query` de l'outil Skill (`select:<name>` ou mots-clés). Les Skills activés en cours de session ou activés par accès fichier annoncent toujours leur description complète quel que soit le niveau.
+
+### Partager des Skills avec d'autres outils
+
+Si vous utilisez également un autre agent, vous pouvez conserver un seul dossier de skills au lieu de copier les Skills dans `~/.qwen/skills/` :
+
+- Ajoutez le dossier de l'autre agent à `skills.directories`, par exemple `["~/.claude/skills"]`. Utilisez un chemin absolu ou préfixé par `~` : un chemin relatif se résout par rapport au répertoire de travail, pas à la racine du projet. Ces Skills se chargent comme des Skills personnels, donc leurs `allowedTools` et hooks ne sont pas restreints par la confiance de dossier, même lorsque les paramètres d'un projet fiable ajoutent le répertoire : ne pointez que vers des dossiers que vous contrôlez.
+- Ou conservez les Skills partagés dans `~/.agents/skills/` ou `.agents/skills/`, que Qwen Code lit sans aucune configuration. Les dossiers de Skills en lien symbolique sont suivis, et leur cible peut se trouver n'importe où sur le disque.
+
+Qwen Code lit le champ frontmatter `allowedTools`. Un champ `allowed-tools` écrit pour un autre agent est ignoré.
 
 ### Skills d'extension
 
@@ -322,10 +344,10 @@ Ou inspectez le système de fichiers :
 
 ```bash
 # Lister les Skills personnels
-ls ~/.qwen/skills/
+ls ~/.qwen/skills/ ~/.agents/skills/
 
 # Lister les Skills de projet (si dans un répertoire de projet)
-ls .qwen/skills/
+ls .qwen/skills/ .agents/skills/
 
 # Voir le contenu d'un Skill spécifique
 cat ~/.qwen/skills/my-skill/SKILL.md
@@ -363,15 +385,19 @@ description: Extrait le texte et les tableaux des fichiers PDF, remplit les form
 
 ### Vérifier le chemin du fichier
 
-- Skills personnels : `~/.qwen/skills/<skill-name>/SKILL.md`
-- Skills de projet : `.qwen/skills/<skill-name>/SKILL.md`
+- Skills personnels : `~/.qwen/skills/<skill-name>/SKILL.md` ou `~/.agents/skills/<skill-name>/SKILL.md`
+- Skills de projet : `.qwen/skills/<skill-name>/SKILL.md` ou `.agents/skills/<skill-name>/SKILL.md`
+- Répertoires personnalisés : `<directory>/<skill-name>/SKILL.md` pour chaque entrée dans `skills.directories`. Un Skill imbriqué plus profondément n'est pas trouvé.
 
 ```bash
 # Personnel
-ls ~/.qwen/skills/my-skill/SKILL.md
+ls ~/.qwen/skills/my-skill/SKILL.md ~/.agents/skills/my-skill/SKILL.md
 
 # Projet
-ls .qwen/skills/my-skill/SKILL.md
+ls .qwen/skills/my-skill/SKILL.md .agents/skills/my-skill/SKILL.md
+
+# Répertoire personnalisé listé dans skills.directories
+ls ~/shared-skills/my-skill/SKILL.md
 ```
 
 ### Vérifier la syntaxe YAML

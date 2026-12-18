@@ -7,8 +7,8 @@ Qwen Live はディクテーションではありません。Realtime モデル�
 ## 要件
 
 - Web Shell が有効（`--no-web` なしの `qwen serve`）で、ACP HTTP サーフェスが有効（デフォルトでオン。`QWEN_SERVE_ACP_HTTP=0` または `hosted-harness` プロファイルで無効）になっているデーモン。
-- Web Shell を `https` または `localhost` で開くこと。ブラウザタブがマイクとスピーカーになり、ブラウザは[セキュアコンテキスト](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)でのみマイクアクセスを許可します。LAN やリモートアクセスの場合は、[TLS](../qwen-serve.md#https--tls-for-mobile--cross-device-access) を設定してください。
-- DashScope Realtime API キー、または `envKey` がキーを提供する設定済みの [`realtimeOnly` モデルルート](../configuration/model-providers.md#live-voice-ルート)。
+- Web Shell を `https` または `localhost` で開くこと。ブラウザタブがマイクとスピーカーになり、ブラウザは[セキュアコンテキスト](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)でのみマイクアクセスを許可します。LAN やリモートアクセスの場合は、[TLS](../qwen-serve-security.md#https--tls) を設定してください。
+- DashScope Realtime API キー、または `envKey` がキーを提供する設定済みの [`realtimeOnly` モデルルート](../configuration/model-providers.md#live-voice-routes)。
 - 信頼されたプライマリワークスペース。
 
 ブラウザエンドポイントはすべてのプラットフォームで動作します。ネイティブ macOS [Qwen Live Host](#native-macos-host-optional) アプリはオプションです。
@@ -24,7 +24,7 @@ Web Shell サイドバーの **Live** セクションを開きます。設定ペ
 5. **Voice** — 選択したモデルの出力音声名（デフォルト `Tina`）。Live がオンの間にプロバイダーで検証されます。
 6. **Save**。モデルと音声の変更は次の通話から適用されます。
 
-ルートベースの設定は、ユーザーまたはシステムレベルの設定でのみ宣言されます。プロジェクトの `.qwen/settings.json` で Live ルートを追加したりリダイレクトしたりすることはできません。`modelProviders` の形状と `experimental.liveVoice.*` キーについては、[Live Voice ルート](../configuration/model-providers.md#live-voice-ルート) を参照してください。
+ルートベースの設定は、ユーザーまたはシステムレベルの設定でのみ宣言されます。プロジェクトの `.qwen/settings.json` で Live ルートを追加したりリダイレクトしたりすることはできません。`modelProviders` の形状と `experimental.liveVoice.*` キーについては、[Live Voice ルート](../configuration/model-providers.md#live-voice-routes) を参照してください。
 
 ## 通話を開始する
 
@@ -56,7 +56,7 @@ Live 通話を保持できるエンドポイントは 1 つだけです。別の
 2. Live セクションで Qwen Live を有効にすると、カードが署名済み Host アプリをダウンロード、検証、インストールします。
 3. リクエストされた macOS 権限を許可します。マイク、アクセシビリティ、および画面収録です。すべての権限が準備できるまで、Live は利用できません。
 
-環境変数がない場合、すでにインストールされた Host アプリは接続できません。デプロイの詳細については、デーモンガイドの [Qwen Live (experimental)](../qwen-serve.md#qwen-live-実験的) を参照してください。
+環境変数がない場合、すでにインストールされた Host アプリは接続できません。デプロイの詳細については、デーモンガイドの [Qwen Live (experimental)](../qwen-serve.md#qwen-live-experimental) を参照してください。
 
 ## トラブルシューティング
 
@@ -68,5 +68,5 @@ Live 通話を保持できるエンドポイントは 1 つだけです。別の
 ## 関連
 
 - [Voice Input](./voice-input.md) — 音声からテキストへのディクテーション。
-- [Model Providers — Live Voice ルート](../configuration/model-providers.md#live-voice-ルート)
-- [デーモンモード — Qwen Live](../qwen-serve.md#qwen-live-実験的)
+- [Model Providers — Live Voice ルート](../configuration/model-providers.md#live-voice-routes)
+- [デーモンモード — Qwen Live](../qwen-serve.md#qwen-live-experimental)

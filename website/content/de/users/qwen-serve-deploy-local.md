@@ -1,18 +1,20 @@
 # Lokale Startvorlagen für `qwen serve`
 
-Referenzvorlagen zum Ausführen von `qwen serve` als langlebiger Hintergrundprozess auf einer Entwickler-Workstation. Für die gewöhnliche lokale Hintergrundnutzung beginnen Sie mit den eingebauten `qwen daemon start` Lifecycle-Befehlen im [Hauptleitfaden](./qwen-serve.md#inspect-and-control-a-local-daemon). Verwenden Sie diese Vorlagen, wenn Sie Service-Manager-Überwachung, Start nach Neustart oder ein benutzerdefiniertes Logging-Setup benötigen. Lesen Sie die [Bereitstellungs- und Sicherheitshinweise](./qwen-serve.md#deployment-and-security-notes), bevor Sie den Listener über Loopback hinaus verfügbar machen.
+Referenzvorlagen zum Ausführen von `qwen serve` als langlebiger Hintergrundprozess auf einer Entwickler-Workstation. Für die gewöhnliche lokale Hintergrundnutzung beginnen Sie mit den eingebauten `qwen daemon start` Lifecycle-Befehlen im [Daemon-Management-Leitfaden](./qwen-serve-manage.md#inspect-and-control-a-local-daemon). Verwenden Sie diese Vorlagen, wenn Sie Service-Manager-Überwachung, Start nach Neustart oder ein benutzerdefiniertes Logging-Setup benötigen. Lesen Sie die [Bereitstellungs- und Sicherheitshinweise](./qwen-serve.md#before-you-expose-it), bevor Sie den Listener über Loopback hinaus verfügbar machen.
 
 > **Zielgruppe**: Entwickler, die den Daemon über Neustarts hinweg laufen lassen möchten, mit Logs an einem dauerhaften Ort und einer sauberen `restart-on-failure`-Lösung. Wenn Sie den Daemon nur für die Dauer einer einzigen Shell-Sitzung benötigen, ist ein einfaches `qwen serve` (Vordergrund, Strg-C zum Stoppen) ausreichend; wenn Sie nur einen abgekoppelten lokalen Prozess benötigen, ist `qwen daemon start` einfacher.
+
+Für den Telefonzugang testen Sie zuerst [Lokale Steuerung und HTTPS](./qwen-serve-mobile.md) im Vordergrund. Die folgenden Vorlagen aktivieren keine lokale Steuerung.
 
 ## Ein Bearer-Token generieren (einmalig)
 
 ```bash
-openssl rand -hex 32 > ~/.qwen-serve-token  # benutzerverwaltet, KEIN eingebauter Pfad
+openssl rand -hex 32 > ~/.qwen-serve-token  # Beispiel für einen benutzerverwalteten Pfad
 chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-Der Pfad und Dateiname oben sind Beispiele für diese Service-Manager-Vorlagen, kein eingebauter Speicherort, den Qwen Code automatisch erkennt. Daemons, die über `qwen daemon start` gestartet werden, können stattdessen den eingebauten `--save-token` Sidecar und den `qwen daemon token` Befehl verwenden; siehe [Inspect and control a local daemon](./qwen-serve.md#inspect-and-control-a-local-daemon). Die systemd- und launchd-Vorlagen unten übergeben den Token weiterhin explizit, da sie `qwen serve` direkt aufrufen. Siehe [Authentication](./qwen-serve.md#authentication) für die Token-Auswahlregeln.
+Der Pfad und Dateiname oben sind Beispiele für diese Service-Manager-Vorlagen, kein eingebauter Speicherort, den Qwen Code automatisch erkennt. Daemons, die über `qwen daemon start` gestartet werden, können stattdessen den eingebauten `--save-token` Sidecar und den `qwen daemon token` Befehl verwenden; siehe [Inspect and control a local daemon](./qwen-serve-manage.md#inspect-and-control-a-local-daemon). Die systemd- und launchd-Vorlagen unten übergeben den Token weiterhin explizit, da sie `qwen serve` direkt aufrufen. Siehe [Authentication](./qwen-serve-security.md#authentication) für die Token-Auswahlregeln.
 
 > **Binden Sie dieses `export` nur an die aktuelle Shell-Sitzung.** Fügen Sie es nicht in `~/.bashrc` / `~/.zshrc` ein – ein export auf Profilebene legt den Bearer-Token für jeden von dieser Shell gestarteten Prozess offen (IDE-Unterprozesse, Browser-Debugger, `npm`-Skripte aus anderen Projekten). Verwenden Sie für langlebige Setups die unten beschriebenen Mechanismen `EnvironmentFile=` (systemd) / `EnvironmentVariables` (launchd) – beide beschränken den Token auf den Daemon-Prozess.
 
@@ -54,7 +56,7 @@ unabhängig sein müssen.
 
 ## Linux: systemd-Benutzer-Unit
 
-> **Finden Sie zuerst Ihr `qwen`-Binary und die vertrauenswürdigen Tool-Verzeichnisse.** Der `ExecStart=` in der Unit-Datei muss einen **absoluten Pfad** enthalten, und das explizite `PATH` muss vertrauenswürdige Verzeichnisse für Tools enthalten, die Daemon-Sessions benötigen, wie `gh`, `git`, `npm` und den `node`-Interpreter, der von einem skriptbasierten `qwen`-Launcher verwendet wird. Dienstmanager lesen nicht Ihr Shell-Profil. Führen Sie `which qwen gh git npm node` in Ihrer normalen Shell aus und ersetzen Sie dann die tatsächlichen Executable- und Verzeichnispfade überall dort, wo die Vorlage unten `/PFAD/ZU/qwen` und `/PFAD/ZU/BENUTZER/BIN` zeigt. Häufige Orte: `/usr/local/bin/qwen` (Linuxbrew, manuelle Installationen), `~/.nvm/versions/node/vX.Y.Z/bin/qwen` (nvm), `~/.fnm/aliases/default/bin/qwen` (fnm), `~/.volta/bin/qwen` (Volta). Ersetzen Sie den tatsächlichen Pfad überall dort, wo die Vorlagen `/PFAD/ZU/qwen` zeigen.
+> **Finden Sie zuerst Ihr `qwen`-Binary und die vertrauenswürdigen Tool-Verzeichnisse.** Der `ExecStart=` in der Unit-Datei muss einen **absoluten Pfad** enthalten, und das explizite `PATH` muss vertrauenswürdige Verzeichnisse für Tools enthalten, die Daemon-Sessions benötigen, wie `gh`, `git`, `npm` und den `node`-Interpreter, der von einem skriptbasierten `qwen`-Launcher verwendet wird. Dienstmanager lesen nicht Ihr Shell-Profil. Führen Sie `which qwen gh git npm node` in Ihrer normalen Shell aus und ersetzen Sie dann die tatsächlichen Executable- und Verzeichnispfade überall dort, wo die Vorlage unten `/PFAD/ZU/qwen` und `/PFAD/ZU/BENUTZER/BIN` zeigt.
 
 `~/.config/systemd/user/qwen-serve.service`:
 
@@ -110,7 +112,7 @@ Ohne `loginctl enable-linger` wird die systemd-Instanz auf Benutzerebene herunte
 
 ## macOS: launchd-Benutzer-Agent
 
-> **Finden Sie zuerst Ihr `qwen`-Binary und die vertrauenswürdigen Tool-Verzeichnisse.** Gleiche Einschränkung wie bei systemd: `ProgramArguments` muss einen **absoluten Pfad** enthalten, während `EnvironmentVariables.PATH` vertrauenswürdige Verzeichnisse enthalten muss, die Tools für Daemon-Sessions benötigen. Führen Sie `which qwen gh git npm node` in Ihrer normalen Shell aus. Häufige Orte auf macOS: `/opt/homebrew/bin/qwen` (Homebrew auf Apple Silicon), `/usr/local/bin/qwen` (Homebrew auf Intel, manuelle Installationen), `~/.nvm/versions/node/vX.Y.Z/bin/qwen` (nvm), `~/.volta/bin/qwen` (Volta). Ersetzen Sie unten, wo die Vorlage `/PFAD/ZU/qwen` zeigt.
+> **Finden Sie zuerst Ihr `qwen`-Binary und die vertrauenswürdigen Tool-Verzeichnisse.** Gleiche Einschränkung wie bei systemd: `ProgramArguments` muss einen **absoluten Pfad** enthalten, während `EnvironmentVariables.PATH` vertrauenswürdige Verzeichnisse enthalten muss, die Tools für Daemon-Sessions benötigen. Führen Sie `which qwen gh git npm node` in Ihrer normalen Shell aus. Häufige Orte auf macOS sind `/opt/homebrew/bin` (Homebrew auf Apple Silicon), `/usr/local/bin` (Homebrew auf Intel und manuelle Installationen), `~/.nvm/versions/node/vX.Y.Z/bin` (nvm) und `~/.volta/bin` (Volta). Ersetzen Sie unten die tatsächlichen absoluten Pfade; launchd expandiert `~` oder Shell-Variablen nicht.
 
 `~/Library/LaunchAgents/com.qwenlm.qwen-serve.plist`:
 
@@ -135,15 +137,15 @@ Ohne `loginctl enable-linger` wird die systemd-Instanz auf Benutzerebene herunte
     <string>--workspace</string>
     <string>/Users/IHR-BENUTZERNAME/project-b</string>
   </array>
-  <!-- launchd liest keine Shell-Profile. Ersetzen Sie den ersten Eintrag durch
-       vertrauenswürdige Verzeichnisse, die den Interpreter von qwen und Benutzertools enthalten. -->
-  <key>PATH</key>
-  <string>/PFAD/ZU/BENUTZER/BIN:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   <!-- launchd expandiert `~` oder `$HOME` NICHT – absolute Pfade verwenden. -->
   <key>WorkingDirectory</key>
   <string>/Users/IHR-BENUTZERNAME/project-a</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <!-- launchd liest keine Shell-Profile. Ersetzen Sie den ersten Eintrag durch
+         vertrauenswürdige Verzeichnisse, die den Interpreter von qwen und Benutzertools enthalten. -->
+    <key>PATH</key>
+    <string>/PFAD/ZU/BENUTZER/BIN:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <!-- COMMITEN Sie diese Datei NICHT mit einem echten Token. Setzen Sie außerdem chmod 600
          auf die plist selbst, damit der inline-Token nicht weltlesbar ist. -->
     <key>QWEN_SERVER_TOKEN</key>
@@ -190,6 +192,8 @@ tail -f ~/Library/Logs/qwen-serve/out.log ~/Library/Logs/qwen-serve/err.log
 
 Nach einer Bearbeitung der plist (z. B. Token-Rotation) müssen Sie `unload` und dann `load` ausführen – `launchctl` lädt plist-Änderungen nicht automatisch neu wie `systemd daemon-reload`. Hinweis: Jedes `load` kürzt die Logdateien, also sichern Sie sie, wenn Sie vor der Rotation einen Vorfall untersuchen.
 
+Nach dem Start oder Neustart eines der beiden Services öffnen Sie eine neue Daemon-Session und überprüfen, dass die benötigten Tools aufgelöst werden, ohne `PATH` im Befehl zu ändern, zum Beispiel `command -v gh`. Wenn ein Tool fehlt, fügen Sie sein vertrauenswürdiges, absolutes Verzeichnis zum `PATH` auf Service-Ebene hinzu und laden Sie den Service neu; verlassen Sie sich nicht auf `~/.zshrc`, `~/.bashrc` oder ein anderes interaktives Shell-Profil.
+
 ## tmux-Sitzung (interaktive Überwachung)
 
 Setzt voraus, dass `QWEN_SERVER_TOKEN` bereits in Ihrer Shell exportiert ist (siehe Setup-Abschnitt oben):
@@ -226,7 +230,7 @@ curl -H "Authorization: Bearer $QWEN_SERVER_TOKEN" \
   http://127.0.0.1:4170/capabilities | jq .protocolVersions         # Feature-Set des Daemons
 ```
 
-Wenn Auth konfiguriert ist (`--token` oder `QWEN_SERVER_TOKEN`), benötigt jede normale API-Route außer `/health` auf einem gewöhnlichen Loopback-Bind `Authorization: Bearer <token>`; Channel-Webhook-Eingang verwendet immer seinen konfigurierten `x-qwen-webhook-secret`, und Web Shell-Dokument- und Asset-Routen bleiben pre-auth. `--require-auth=true` erfordert einen Token beim Start und verschiebt zusätzlich `/health` auf Loopback hinter das Bearer-Gate, ohne die Webhook-Authentifizierung zu ändern. Wenn Sie den Daemon ohne Token auf dem Loopback-Standard gestartet haben (der `qwen serve`-Nullkonfigurationspfad), benötigt keiner der Aufrufe einen Header und jeder lokale Prozess, der den primären Listener erreichen kann, erhält volle Operator-API-Berechtigung, einschließlich Code-Ausführung als Daemon-Benutzer. Die obigen Vorlagen konfigurieren alle einen Token, daher wird der `Authorization`-Header in der Praxis benötigt. Wenn `/capabilities` `401` zurückgibt, stimmt der Token in der Unit/plist nicht mit dem per `export` gesetzten Token überein, den dein `curl` verwendet.
+Wenn Auth konfiguriert ist (`--token` oder `QWEN_SERVER_TOKEN`), benötigt jede normale API-Route außer `/health` auf einem gewöhnlichen Loopback-Bind `Authorization: Bearer <token>`; Channel-Webhook-Eingang verwendet immer seinen konfigurierten `x-qwen-webhook-secret`, und Web Shell-Dokument- und Asset-Routen bleiben pre-auth. `--require-auth=true` erfordert einen Token beim Start und verschiebt zusätzlich `/health` auf Loopback hinter das Bearer-Gate, ohne die Webhook-Authentifizierung zu ändern. Wenn Sie den Daemon ohne Token auf dem Loopback-Standard gestartet haben (der `qwen serve`-Nullkonfigurationspfad), benötigt keiner der Aufrufe einen Header und jeder lokale Prozess, der den primären Listener erreichen kann, erhält volle Operator-API-Berechtigung, einschließlich Code-Ausführung als Daemon-Benutzer. Die obigen Vorlagen konfigurieren alle einen Token, daher wird der `Authorization`-Header in der Praxis benötigt. Wenn `/capabilities` `401` zurückgibt, stimmt der Token in der Unit/plist nicht mit dem per `export` gesetzten Token überein, den Ihr `curl` verwendet.
 
 ## Token-Rotation
 
@@ -252,14 +256,14 @@ Die Neustart-Semantik der Dienstmanager unterscheidet sich zwischen den Vorlagen
 - **launchd `KeepAlive` mit `SuccessfulExit=false`** (obige Vorlage) – entspricht systemd-Verhalten. Ein bloßes `<true/>` hätte auch nach einem sauberen Exit neu gestartet. `ThrottleInterval=10` begrenzt die Rate von Neustart-Stürmen bei dauerhaften Fehlern, analog zu systemds `RestartSec=5`.
 - **tmux / nohup** – kein automatischer Neustart. Ein Daemon-Absturz hinterlässt eine tote PID, bis Sie ihn neu starten.
 
-Innerhalb der **Lebensdauer eines einzelnen Daemon-Prozesses** erholen sich Client-Trennungen über SSE-`Last-Event-ID`-Resume gemäß dem Abschnitt [Durabilitätsmodell](./qwen-serve.md#durability-model) im Benutzerhandbuch – der Wiedergabe-Ring befindet sich im Arbeitsspeicher.
+Innerhalb der **Lebensdauer eines einzelnen Daemon-Prozesses** erholen sich Client-Trennungen über SSE-`Last-Event-ID`-Resume gemäß dem Abschnitt [Durabilitätsmodell](./qwen-serve-sessions.md#durability-model) im Benutzerhandbuch – der Wiedergabe-Ring befindet sich im Arbeitsspeicher.
 
-Ein **Neustart** des Daemons unterbricht jede laufende Live-Session und leert den In-Memory-Replay-Ring. Persistierte Session-Inhalte bleiben auf der Festplatte erhalten und können gegen den neuen Daemon-Prozess geladen werden, vorbehaltlich derselben Workspace-Bindungsregeln. Siehe [Loading and resuming a persisted session](./qwen-serve.md#loading-and-resuming-a-persisted-session) für die verfügbaren Wiederherstellungswege.
+Ein **Neustart** des Daemons unterbricht jede laufende Live-Session und leert den In-Memory-Replay-Ring. Persistierte Session-Inhalte bleiben auf der Festplatte erhalten und können gegen den neuen Daemon-Prozess geladen werden, vorbehaltlich derselben Workspace-Bindungsregeln. Siehe [Loading and resuming a persisted session](./qwen-serve-sessions.md#loading-and-resuming-a-persisted-session) für die verfügbaren Wiederherstellungswege.
 
 ## Umfang und verwandte Bereitstellungshinweise
 
-- **Container und Reverse Proxies** – diese Seite bietet nur lokale Service-Manager-Vorlagen. Für Listener-, Browser-Ursprungs- und Zertifikatanforderungen siehe [Remote Web Shell and phone access](./qwen-serve.md#remote-web-shell-and-phone-access) und [HTTPS / TLS](./qwen-serve.md#https--tls-for-mobile--cross-device-access). Multi-Tenant-Bereitstellungen erfordern einen externen Orchestrator mit separaten Daemons für unabhängige Sicherheitsprinzipale.
+- **Container und Reverse Proxies** – diese Seite bietet nur lokale Service-Manager-Vorlagen. Für Listener-, Browser-Ursprungs- und Zertifikatanforderungen siehe [An einen Netzwerk-Interface binden](./qwen-serve-security.md#bind-to-a-network-interface) und [HTTPS / TLS](./qwen-serve-security.md#https--tls). Multi-Tenant-Bereitstellungen erfordern einen externen Orchestrator mit separaten Daemons für unabhängige Sicherheitsprinzipale.
 - **Hostübergreifende Föderation / Multi-Daemon-Koordination** – ein Daemon kann mehrere registrierte Workspace-Runtimes hosten, aber Daemons koordinieren den Session-Zustand nicht untereinander.
 - **Windows-nativer Dienst** (`nssm`, Service Control Manager-Wrapper) – verwenden Sie vorerst [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) und folgen Sie dem obigen systemd-Abschnitt.
 
-Siehe die [Bereitstellungs- und Sicherheitshinweise](./qwen-serve.md#deployment-and-security-notes) und [Authentication](./qwen-serve.md#authentication) im Hauptbenutzerhandbuch für das aktuelle Sicherheitsmodell und die Token-Optionen.
+Siehe [Bevor Sie es verfügbar machen](./qwen-serve.md#before-you-expose-it) und [Authentication](./qwen-serve-security.md#authentication) für das aktuelle Sicherheitsmodell und die Token-Optionen.

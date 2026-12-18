@@ -81,6 +81,7 @@ abstract class ChannelBase {
 | Feishu          | `packages/channels/feishu/src/FeishuAdapter.ts`     | Feishu/Lark Stream WebSocket(기본) 또는 HTTP webhook | Lark SDK를 통해 인터랙티브 카드로 전송; webhook 모드는 HMAC 서명 검증을 위해 `encryptKey` 필요.                                  |
 | GitHub          | `packages/channels/github/src/GithubAdapter.ts`     | GitHub Notifications API 폴링 (`@octokit/rest`)     | `PollingChannelBase` 상속; 커서 기반 댓글 창 중복 제거; Issues API를 통해 댓글 게시.                                               |
 | GitLab          | `packages/channels/gitlab/src/GitlabAdapter.ts`     | GitLab Todos API 폴링 (`@gitbeaker/rest`)           | `PollingChannelBase` 상속; `todo.body`를 직접 전달; `action_prompt_template` 설정이 이벤트 필터링과 메타데이터 렌더링을 제어. |
+| Email           | `packages/channels/email/src/email-channel.ts`      | IMAP 폴링 + SMTP over TLS                            | 발신자 범위 스레드; 내구성 있는 수신 클레임; 제한된 응답/능동적 수신자.                                                      |
 
 각 adapter는 다음을 구현합니다:
 
@@ -98,8 +99,8 @@ abstract class ChannelBase {
 | **WeChat**   | HTTP 롱폴                  | `senderWxid` (+ 선택적 `groupWxid`)                    | 응답 토큰이 포함된 텍스트 전용 프롬프트 | 동일                                              |
 | **Telegram** | Bot API 롱폴               | `from.id` (+ 그룹의 경우 선택적 `chat.id`)              | 인라인 키보드 버튼             | 동일                                              |
 | **Feishu**   | WebSocket 스트림 / HTTP webhook | `sender.open_id` (+ 그룹의 경우 선택적 `chat_id`)       | 인터랙티브 카드 버튼            | 동일                                              |
-| **GitHub**   | Notifications API 폴링       | 숫자 `user.id` (불변; 연결 시 login 해석) | 에러 댓글 + 재멘션          | `senderPolicy: 'allowlist' \| 'open'`             |
-| **GitLab**   | Todos API 폴링               | `author.username` (소문자화)                           | 로그 + 재멘션                    | `senderPolicy: 'allowlist' \| 'open'`             |
+| **GitHub**   | Notifications API 폴링       | 숫자 `user.id` (불변; 연결 시 login 해석) | 에러 댓글 + 재멘션          | `groups["*"].senders: 'allowlist' \| 'open'`      |
+| **GitLab**   | Todos API 폴링               | `author.username` (소문자화)                           | 로그 + 재멘션                    | `groups["*"].senders: 'allowlist' \| 'open'`      |
 
 > **참고:** "권한 UX" 열은 각 플랫폼의 기본 기능을 설명하지만, 아직 어느 것도 연결되지 않았습니다. `AcpBridge.requestPermission`은 현재 모든 요청을 자동 승인하며(`packages/channels/base/src/AcpBridge.ts`), `ChannelConfig.approvalMode`는 선언되었지만 아직 읽히지 않습니다. 인터랙티브 승인은 계획 중입니다(Phase 5).
 
@@ -160,7 +161,11 @@ sequenceDiagram
     D-->>SC: SSE: permission_request
     SC-->>BR: DaemonEvent
     alt config.approvalMode == 'auto'
-        BR->>SC: session.respondToPermission({...})
+        alt daemon advertises session_permission_vote
+            BR->>SC: session.respondToSessionPermission({...})
+        else host does not advertise it
+            BR->>SC: session.respondToPermission({...})
+        end
     else 'prompt'
         BR-->>AD: emit 'permissionRequest' (renders chat-native UI)
         AD->>BR: user picks option → respondToPermission
@@ -176,17 +181,19 @@ sequenceDiagram
 
 ### 런타임 선택 및 설정 리로드
 
-장기 실행되는 `ChannelWorkerManager`는 커밋된 daemon 선택과 워크스페이스 그룹별 슈퍼바이저를 소유합니다. 명시적 `--channel` 선택이 우선하며 fail-fast를 유지합니다. 플래그 없이 부팅되면 신뢰된 primary 워크스페이스의 `serve.channels` 설정이 복원됩니다. 이를 통해 channel 런타임이 동적으로 로드되고, 서비스 pidfile이 예약되며, 워크스페이스 소유권이 해석되고, 선택된 워커가 시작됩니다. 보조 워크스페이스는 자체 `serve.channels`를 독립적으로 복원하지 않습니다. 두 시작 소스 모두 없는 경우, 첫 번째 엄격 게이트된 `PUT /workspace/channel`이 지연 초기화를 수행합니다. `GET /workspace/channel`은 매니저 스냅샷을 읽고 `DELETE /workspace/channel`은 멱등적으로 중지합니다. SDK 헬퍼는 `getChannelWorkerControl()`, `setChannelWorkerSelection()`, `stopChannelWorker()`이며, CLI 진입점은 `qwen channel set`과 원격 `status` 및 `stop` 변형입니다.
+장기 실행되는 `ChannelWorkerManager`는 커밋된 daemon 선택과 워크스페이스 그룹별 슈퍼바이저를 소유합니다. 명시적 `--channel` 선택이 우선하며 fail-fast를 유지합니다. 플래그 없이 부팅되면 신뢰된 등록된 모든 워크스페이스의 자체 `serve.channels` 설정이 복원됩니다. 이를 통해 channel 런타임이 동적으로 로드되고, 서비스 pidfile이 예약되며, 워크스페이스 소유권이 해석되고, 선택된 워커가 시작됩니다. 이름을 나열한 워크스페이스가 그렇지 않으면 모호한 소유권 우선순위를 결정하며, 해결할 수 없는 이름이 primary가 아닌 워크스페이스에서 기여된 경우 전체 복원을 실패시키지 않고 로그와 함께 삭제됩니다. `all`은 primary 전용으로 유지됩니다. 부팅 후 등록된 신뢰된 primary가 아닌 워크스페이스는 daemon 실행당 한 번 자체 이름을 복원합니다 — 제거되었다가 다시 등록될 때나 신뢰가 다시 부여될 때는 복원하지 않으며, 명시적 `--channel` 선택 하에서는 전혀 복원하지 않습니다. 이후 등록이 이를 확장하지 않으며, `DELETE /workspace/channel`이 호스팅을 중지한 후에도 복원하지 않고, channel 서비스 리스 충돌로 부팅 복원이 거부된 상태가 지속되는 동안에도 복원하지 않습니다(보유자의 레코드가 사라진 후에도; 일시적인 "already starting" 경합은 래치되지 않음). `PUT /workspace/channel`이 다시 커밋되거나 daemon이 재시작될 때까지입니다. 등록은 해당 복원을 기다리지 않으며, 이는 워크스페이스의 이름을 하나의 변경으로 커밋된 선택에 추가하되 한 번에 하나의 지연 복원씩 추가합니다. 이러한 소스 중 어느 것도 없는 경우(명시적 `--channel`, 부팅 시 `serve.channels` 복원, 또는 자체 `serve.channels`를 구성하는 워크스페이스의 등록) — 첫 번째 엄격 게이트된 `PUT /workspace/channel`이 지연 초기화를 수행합니다. `GET /workspace/channel`은 매니저 스냅샷을 읽고 `DELETE /workspace/channel`은 멱등적으로 중지합니다. SDK 헬퍼는 `getChannelWorkerControl()`, `setChannelWorkerSelection()`, `stopChannelWorker()`이며, CLI 진입점은 `qwen channel set`과 원격 `status` 및 `stop` 변형입니다.
 
 저장된 시작 이름은 비어 있으면 안 되며, 선행 또는 후행 공백이 없어야 하고, 안전하지 않은 제어 문자나 보이지 않는 문자를 포함하면 안 됩니다. 유효하지 않은 항목은 배열 인덱스별로 개별적으로 건너뛰어지고 기록됩니다. daemon은 이를 다른 인스턴스 이름으로 다듬거나 설정을 다시 작성하지 않습니다. 워커 인수는 `--channel=<value>`를 사용하므로 이름 내부의 선행 대시를 유지합니다. Channel 관리는 영속화된 시작 설정과 실제 런타임 상태를 계속 보고합니다.
 
-유효하지 않은 시작 필드나 워커 시작 전 검증 또는 리스 에러는 관련 없는 설정을 버리지 않고 자동 복원을 건너뛰고 `serve.channels` 소스를 기록합니다. 워커 시작이 실패한 후, daemon은 정리가 성공한 경우에만 계속 실행됩니다. 전역 런타임 시작 타임아웃과 확인되지 않은 워커 중지는 기존 시작 실패 경로를 따릅니다. 워커 종료가 확인되지 않는 동안 서비스 리스는 유지됩니다. 건너뛰거나 실패한 복원 시도는 daemon 로그를 확인하세요.
+유효하지 않은 시작 필드나 워커 시작 전 검증 또는 리스 에러는 관련 없는 설정을 버리지 않고 자동 복원을 건너뛰고 `serve.channels` 소스를 기록합니다. 워커 시작이 실패한 후, daemon은 정리가 성공한 경우에만 계속 실행됩니다. 설정 기반 복원은 제어 레인에 큐잉되고 백그라운드에서 처리되므로, 런타임 준비 상태는 adapter가 연결되기 전에 게시되며 전역 런타임 시작 타임아웃의 제약을 받지 않습니다. 슈퍼바이저의 자체 `startupTimeoutMs`는 여전히 적용됩니다. 확인되지 않은 워커 중지는 기존 시작 실패 경로를 따르며, 워커 종료가 확인되지 않는 동안 서비스 리스는 유지됩니다. 명시적 `--channel` 부팅은 동기 경로와 전역 런타임 시작 타임아웃을 유지합니다. 건너뛰거나 실패한 복원 시도는 daemon 로그를 확인하세요.
 
 daemon은 각 워커 시작 시 `settings.json`에서 channel 설정을 읽습니다(`packages/cli/src/commands/channel/daemon-worker.ts` → `loadSettings` → `loadChannelsConfig`). `POST /workspace/channel/reload`은 해당 설정을 다시 읽고 커밋된 선택을 강제로 조정합니다. 모든 라이프사이클 변경은 하나의 FIFO 레인을 공유합니다. 변경되지 않은 워크스페이스 그룹은 일반 선택 교체에서 생존합니다. 변경된 그룹은 serve 소유 PID 임대가 유지된 상태에서 순차적으로 중지되고 시작됩니다.
 
 교체가 실패하면, 새로 시작된 워커가 중지되고 요청이 반환되기 전에 이전 워커가 복원됩니다. SIGTERM과 SIGKILL 이후에도 종료를 관찰하지 못하는 슈퍼바이저는 자식 참조를 유지하고 중지에 실패합니다. 매니저는 PID 임대를 유지하고 두 번째 워커를 시작하지 않습니다. Webhook 설정과 라우팅은 선택 커밋이 성공한 경우에만 변경됩니다. 런타임 선택은 프로세스 로컬이며 daemon 재시작 시 사라집니다.
 
-adapter `connect()` 실패는 워커 라이프사이클 에러와 별도로 보고됩니다. 워커는 각 경계가 있고 자격 증명이 삭제된 실패를 시작 IPC를 통해 보내고, 다음 adapter를 시도하기 전에 슈퍼바이저의 확인을 기다립니다. 부분적으로 연결된 워커는 실행 상태로 유지되며 스냅샷에 `startupFailures`를 노출합니다. 동적 시도에서 모든 adapter가 실패하면, `502 channel_worker_start_failed` 응답은 워크스페이스가 주석된 시도된 실패를 전달하며 `state`는 롤백 결과를 반영합니다. 이후 GET 응답은 시도를 유지하지 않습니다. 명시적 `--channel` 부팅에서 연결된 adapter가 없으면 fail-fast를 유지합니다. 설정 기반 시작 실패는 기록되며, 전역 런타임 시작 타임아웃 내에서 정리가 성공한 후 daemon이 계속 실행될 수 있습니다. 선택적 adapter `code`는 진단용이며, 현재 `phase`는 `connect`입니다.
+adapter `connect()` 실패는 워커 라이프사이클 에러와 별도로 보고됩니다. 워커는 구성된 모든 adapter의 `connect()`를 동시에 시작한 다음, 각 경계가 있고 자격 증명이 삭제된 실패를 시작 IPC를 통해 하나씩 보고하며, 다음 보고를 보내기 전에 슈퍼바이저의 확인을 기다립니다. 따라서 빠른 실패는 느린 형제가 연결되기를 기다리지 않고 보고됩니다. 연결된 channel은 완료 순서에 관계없이 구성된 순서로 게시됩니다. 부분적으로 연결된 워커는 실행 상태로 유지되며 스냅샷에 `startupFailures`를 노출합니다. 동적 시도에서 모든 adapter가 실패하면, `502 channel_worker_start_failed` 응답은 워크스페이스가 주석된 시도된 실패를 전달하며 `state`는 롤백 결과를 반영합니다. 이후 GET 응답은 시도를 유지하지 않습니다. 명시적 `--channel` 부팅에서 연결된 adapter가 없으면 fail-fast를 유지합니다. 설정 기반 시작 실패는 기록되며 정리가 성공한 후 daemon이 계속 실행될 수 있습니다. 선택적 adapter `code`는 진단용이며, 현재 `phase`는 `connect`입니다. 이는 백그라운드에서 처리되며 전역 런타임 시작 타임아웃의 제약을 받지 않습니다.
+
+명시적 `DELETE /workspaces/:workspace/channels/:name`은 워크스페이스의 해석된 설정 범위에서 Channel의 설정이 누락된 경우에도 수렴할 수 있습니다. 이 `DELETE` 계약의 확장은 `channel_delete_config_loss_convergence` 기능 태그로 광고됩니다. 수렴을 위해서는 워커가 해석하는 병합된 설정 뷰(시스템 + 사용자 + 워크스페이스 범위)에 해당 Channel에 대한 유효한 구성 항목이 더 이상 없어야 합니다. 읽기 뷰가 필터링하는 항목(레거시 스칼라 값 등)은 아무것도 실행하지 않고 손실된 것으로 간주합니다. 런타임은 settled 상태여야 하며, Channel에 대해 silent(커밋된 선택 없고 워커 없음)이거나 선택된 워크스페이스에서 정확히 하나의 커밋된 워커 소유자를 확인해야 합니다. 소유자가 존재하면 해당 범위에서 보유된 영속화된 시작 선택이 제거되기 전에 중지됩니다. 중지 후 병합된 뷰가 다시 읽혀지므로, 그 동안 다른 범위에서 설정이 다시 나타나면 `channel_settings_conflict`로 실패하고 수렴하지 않습니다. 다른 범위(예: primary 워크스페이스의 파일)에 영속화된 시작 선택은 제거되지 않습니다. 병합된 뷰가 여전히 선택된 워크스페이스의 channel 설정 범위가 소유하지 않는 범위에서 Channel의 설정을 보유하고 있는 경우(예: 선택된 워크스페이스가 프로젝트 디렉토리인 동안 사용자 범위에서만 구성된 경우) — `channel_instance_not_found`을 보고하며 런타임은 변경되지 않은 상태로 유지됩니다. 디렉토리가 사용자의 홈 디렉토리인 워크스페이스는 channel 설정 범위를 공유 사용자 파일로 해석하므로, 사용자 범위의 Channel이 그곳에 구성되고 명시적 `DELETE`가 이를 제거합니다. 여전히 시작 중이거나 조정 중인 워커 매니저는 silent로 읽히지만 실제 silent는 아니므로, 전환 중에 도착하는 delete는 `channel_service_conflict`로 거부되며 매니저가 settled된 후 재시도할 수 있습니다. 알 수 없거나 모호하거나 커밋되지 않았거나 외부 런타임 소유권도 동일한 방식으로 거부됩니다. 리비전 확인과 워커 중지 실패는 여전히 적용됩니다. 구성, 시작 선택, 런타임이 모두 없는 경우 삭제는 멱등적입니다. 누락된 구성을 읽는 것은 정리를 트리거하지 않습니다. 남아있는 커밋된 Channel은 여전히 기존 매니저 조정을 통해 해석되어야 합니다. 다른 선택된 Channel도 구성을 잃은 경우, 삭제가 수렴하지 못하고 실패할 수 있습니다. 두 개의 선택된 Channel이 모두 구성을 잃은 경우, 각 `DELETE`는 다른 쪽을 지정하며 `channel_workspace_mismatch`로 실패합니다. 모든 Channel 호스팅을 먼저 중지(`DELETE /workspace/channel`)하면 두 삭제 모두 수렴할 수 있습니다.
 
 ## 의존성
 

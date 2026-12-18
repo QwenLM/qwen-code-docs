@@ -1,5 +1,3 @@
----
-
 # Conecte o Qwen Code a ferramentas via MCP
 
 O Qwen Code pode se conectar a ferramentas e fontes de dados externas através do [Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction). Os servidores MCP dão ao Qwen Code acesso às suas ferramentas, bancos de dados e APIs.
@@ -45,8 +43,33 @@ Em seguida, digite:
 /mcp
 ```
 
-3. Se o Qwen Code já estava em execução antes de você adicionar o servidor, reinicie-o no
-   mesmo projeto. Em seguida, peça ao modelo para usar as ferramentas desse servidor.
+3. Quando o `/mcp` mostrar que o servidor está conectado, peça ao modelo para usar suas ferramentas.
+   Sessões interativas que carregam servidores do `settings.json` aplicam
+   mudanças em `mcpServers` sem reiniciar (hot reload). Se você editar o
+   `.mcp.json` do projeto, reinicie o Qwen Code no mesmo projeto para carregar
+   as alterações.
+
+### Aprovação de servidor e restrições de sessão
+
+- Em uma [pasta não confiável](../configuration/trusted-folders.md), a sessão
+  ignora conexões MCP, incluindo servidores configurados no escopo de usuário.
+- Se um servidor do `.mcp.json` do projeto ou do `.qwen/settings.json` estiver
+  com aprovação pendente na sessão interativa, use o prompt de aprovação para
+  conectá-lo. Para aprová-lo a partir de um shell, execute
+  `qwen mcp approve <name>` nesse projeto e inicie uma nova sessão interativa,
+  ou use `qwen mcp reject <name>` para negá-lo.
+- Com `--bare` ou `--safe-mode`, o Qwen Code ignora servidores do `settings.json`
+  e do `.mcp.json` do projeto. Passe servidores na inicialização com `--mcp-config`.
+- O [sandbox de execução de ferramentas do Linux](./sandbox.md#linux-tool-execution-sandbox)
+  rejeita a inicialização se a configuração da sessão incluir um servidor MCP. Para iniciar
+  neste sandbox, remova as entradas de servidor das configurações e da configuração
+  do projeto usadas pela sessão e omita `--mcp-config`. Se configurado,
+  também desfaça `mcp.serverCommand` e remova `memory.mem0`, que registra
+  o servidor Mem0 integrado.
+
+Se a sessão suporta servidores baseados em configurações e um servidor elegível ainda
+não aparece em `/mcp` após uma alteração de configurações, reinicie o Qwen Code no
+mesmo projeto.
 
 ## Onde a configuração é armazenada (escopos)
 
@@ -161,9 +184,9 @@ qwen mcp add --transport sse sseServer http://localhost:8080/sse --timeout 30000
 
 Além de ferramentas, o Qwen Code descobre e expõe outras duas primitivas do MCP.
 
-### Prompts (comandos de barra)
+### Prompts (comandos slash)
 
-Qualquer prompt que um servidor anuncie via `prompts/list` se torna um **comando de barra** executável. Após a descoberta, digite `/` e você verá o prompt
+Qualquer prompt que um servidor anuncie via `prompts/list` se torna um **comando slash** executável. Após a descoberta, digite `/` e você verá o prompt
 listado (rotulado como `MCP: <server>`); execute-o como qualquer outro comando:
 
 ```text
@@ -295,7 +318,7 @@ ambiente. Isso é mantido como uma saída de emergência por pelo menos um relea
 
 ### Confiança (pular confirmações)
 
-- **Confiança do servidor** (`trust: true`): ignora os prompts de confirmação de chamada de ferramenta para este servidor em um workspace confiável (use com moderação).
+- **Confiança do servidor** (`trust: true`): ignora os prompts de confirmação de chamada de ferramenta para este servidor em um workspace confiável (use com moderação). No [Modo Auto](./auto-mode.md), as chamadas ainda passam pelo classificador, porque a confiança também cobre ferramentas que o servidor adicionar posteriormente.
 
 ### Replay em caso de perda de conexão
 
@@ -423,6 +446,8 @@ O objeto `mcp` no seu `settings.json` define regras globais para todos os servid
 
 Ambas as listas suportam padrões glob: `*` corresponde a qualquer sequência de caracteres e `?` corresponde a um único caractere (por exemplo, `"*puppeteer*"` corresponde a qualquer servidor cujo nome contenha `puppeteer`). Entradas sem caracteres glob são correspondidas exatamente. Quando um servidor corresponde a ambas as listas, `mcp.excluded` tem precedência.
 
+Fora dos modos safe e bare, o servidor de runtime integrado de primeira parte `channel_loop` está isento dos globs wildcards de `mcp.excluded`. Adicione a entrada exata `"channel_loop"` em `mcp.excluded` para desativá-lo. Os modos safe e bare ignoram o `mcp.excluded` das configurações. Use `--disable-mcp-server channel_loop` nesses modos. A lista `mcp.allowed` ainda filtra os servidores configurados normalmente.
+
 Exemplo:
 
 ```json
@@ -436,7 +461,7 @@ Exemplo:
 
 ## Solução de problemas
 
-- **Servidor mostra "Disconnected" no `qwen mcp list`**: verifique se a URL/comando está correto e aumente o `timeout`.
+- **Servidor mostra "Disconnected" no `qwen mcp list`**: verifique a URL ou o comando. O probe independente tem um prazo fixo de conexão de 10 segundos, independentemente do `timeout` ou `discoveryTimeoutMs`. Se o servidor demorar mais para iniciar, pré-instale suas dependências ou verifique seu status com `/mcp` em uma sessão em execução. Se a descoberta da sessão também expirar, aumente o [`discoveryTimeoutMs`](#per-server-discoverytimeoutms).
 - **Servidor Stdio falha ao iniciar**: use um caminho `command` absoluto e verifique novamente o `cwd`/`env`.
 - **Variáveis de ambiente no JSON não são resolvidas**: certifique-se de que elas existam no ambiente onde o Qwen Code é executado (os ambientes de shell vs aplicativo GUI podem diferir).
 
@@ -491,6 +516,51 @@ Opcional:
 | `excludeTools`         | array                        | Lista de nomes de ferramentas a serem excluídas deste servidor MCP. As ferramentas listadas aqui não estarão disponíveis para o modelo, mesmo que sejam expostas pelo servidor.<br>Nota: `excludeTools` tem precedência sobre `includeTools` - se uma ferramenta estiver em ambas as listas, ela será excluída. |
 | `targetAudience`       | string                       | O Client ID do OAuth na lista de permissões do aplicativo protegido por IAP que você está tentando acessar. Usado com `authProviderType: 'service_account_impersonation'`.                                                                                                         |
 | `targetServiceAccount` | string                       | O endereço de e-mail da Conta de Serviço do Google Cloud a ser personificada. Usado com `authProviderType: 'service_account_impersonation'`.                                                                                                                              |
+
+### Limites de recursos de MCP Apps
+
+MCP Apps podem retornar HTML empacotado maior que o padrão de 1 MiB ou levar mais
+tempo que o padrão de 10 segundos para carregar. Configure apenas o servidor que precisa
+de mais margem no `settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "amplitude": {
+      "httpUrl": "https://mcp.amplitude.com/mcp",
+      "appResourceMaxBytes": 4194304,
+      "appResourceTimeoutMs": 120000
+    }
+  }
+}
+```
+
+O Amplitude ainda requer autenticação OAuth. Essas configurações não habilitam
+capacidades adicionais do App bridge nem garantem que todo App seja compatível.
+
+- `appResourceMaxBytes`: tamanho máximo de HTML decodificado em bytes UTF-8. O padrão é
+  1.048.576 (1 MiB); limitado a 1–4.194.304 bytes (4 MiB).
+- `appResourceTimeoutMs`: prazo de leitura de recurso, independente da execução de ferramenta
+  quando definido explicitamente; limitado a 100–120.000 ms. Sem uma substituição, o
+  prazo permanece o menor entre o `timeout` geral e 10.000 ms.
+- Valores finitos são arredondados para baixo e limitados. Valores não numéricos ou não finitos
+  voltam ao padrão. O cancelamento permanece efetivo em qualquer limite configurado.
+
+Uma falha de limite preserva o resultado de ferramenta bem-sucedido e exibe um aviso
+com a chave de configuração aplicável. HTML maior permanece fora do contexto do modelo,
+embora aumente a transcrição retida e o tamanho de replay. A verificação de tamanho ocorre
+**depois** que o SDK lê a resposta; não limita a transferência de rede nem o pico
+de memória. Essas duas configurações de limite não alteram o sandbox nem o CSP.
+
+O HTML do App é montado apenas em uma sessão WebShell com suporte de daemon e no replay de
+uma transcrição gravada. Sessões de terminal e headless renderizam o texto de fallback,
+então essas chaves alteram apenas o texto do aviso, o custo e a latência de fetch,
+e o tamanho da transcrição retida.
+
+Defina essas chaves na mesma fonte que declara o servidor. Fontes de configuração
+substituem objetos de servidor inteiros por precedência em vez de mesclar campos,
+então uma entrada com o mesmo nome adicionada em outro arquivo sobrepõe o servidor original
+em vez de ajustar seus limites.
 
 <a id="qwen-mcp-cli"></a>
 

@@ -91,7 +91,7 @@ flowchart LR
 
 `mutationGate`는 라우트별 미들웨어 팩토리입니다(`createMutationGate`가 `mutate()`를 반환). 라우트는 등록 시 `mutate()` 또는 `mutate({strict: true})`를 호출합니다. 전역 `app.use()` 미들웨어가 아닙니다. 접근 로깅과 인바운드 trace-id 캡처는 origin 방어벽과 동일 출처 자격 증명 검사 이전에 등록되므로, 해당 403/401 단락 회로도 다른 모든 거부와 마찬가지로 기록되며 로그 라인은 호출자의 trace id와 결합됩니다. 둘 다 `bearerAuth`보다 앞섰으므로 401 거부도 기록됩니다. 루프백 Host 허용 목록은 인증 이전 health 라우트 이전에 등록되므로 DNS 리바인딩 방어가 이를 커버합니다. 인증 이전 `/health`는 origin 방어벽 아래에 위치합니다(일치하는 교차 origin 프로브는 CORS 헤더를 수반). 접근 로그는 finish 로거를 부착하기 전에 경로별로 `GET /health`와 `POST */heartbeat`를 면제하므로, 정확히 경로가 일치하는 `GET /health`와 `POST */heartbeat` 프로브는 어떤 마운트 위치에서도 기록되지 않으며 해당 면제 경로에서의 방어벽 거부도 마찬가지로 기록되지 않습니다(`HEAD /health`와 `GET /health/`는 다른 모든 요청처럼 기록됨). 일반 API 속도 제한은 `bearerAuth` 이후, `express.json()` 이전에 실행되므로 인증된 요청만 카운트되고, 제한을 초과할 경우 큰 본문이 파싱 전에 거부됩니다. 채널 웹훅 수신은 베어러 인증 이전에 분기하며, 자체 공유 비밀 검사, 뮤테이션 티어 속도 검사, 1 MiB 파서를 적용합니다.
 
-동일 출처 표면은 `server/self-origin.ts`의 두 미들웨어로 구성되어 있으며 분리되어 설치됩니다: 루프백 전용 `Origin` 제거는 접근 로그 이전에 설치되고(일치하는 `Origin`만 삭제하며 절대 거부하지 않음), `installRemoteSelfOriginMiddleware`는 설정된 토큰을 가진 비 루프백 기본 리스너에서 `allowOriginCors` 직전에 실행됩니다. 원격 미들웨어는 표준 `Origin`을 직접 소켓 스킴과 정규화된 `Host` authority에 대해 매칭합니다 — 전달된 헤더는 절대 참조되지 않습니다 — 그리고 일치하면 `Origin`을 삭제하기 전에 베어러 인증하므로, 내장 Web Shell의 동일 출처 HTTP 뮤테이션은 `--allow-origin`이 필요 없습니다. 인증 이전 술어(`web-shell-preauth.ts`)는 셸 진입점(`/`, `//`, `/assets*`, `/mcp-app-sandbox`, 정확한 `/session/:id` 문서 탐색)을 자격 증명 검사에서 면제합니다. 브라우저 모듈 스크립트 fetch는 `Authorization` 없이 `Origin`을 운반하기 때문입니다. WebSocket 업그레이드와 TLS 프론트 프록시 `https` origin은 커버되지 않습니다: 업그레이드 게이트는 자체 CSWSH 정책(루프백 origin, `--allow-origin` 항목, 또는 Local Control 리스너의 자체 origin)을 유지하며, 프록시의 `https` origin은 평문 소켓의 스킴과 절대 매칭되지 않습니다.
+동일 출처 표면은 `server/self-origin.ts`의 두 미들웨어로 구성되어 있으며 분리되어 설치됩니다: 루프백 전용 `Origin` 제거는 접근 로그 이전에 설치되고(일치하는 `Origin`만 삭제하며 절대 거부하지 않음), `installRemoteSelfOriginMiddleware`는 설정된 토큰을 가진 비 루프백 기본 리스너에서 `allowOriginCors` 직전에 실행됩니다. 원격 미들웨어는 표준 `Origin`을 직접 소켓 스킴과 정규화된 `Host` authority에 대해 매칭합니다 — 전달된 헤더는 절대 참조되지 않습니다 — 그리고 일치하면 `Origin`을 삭제하기 전에 베어러 인증하므로, 내장 Web Shell의 동일 출처 HTTP 뮤테이션은 `--allow-origin`이 필요 없습니다. 인증 이전 술어(`web-shell-preauth.ts`)는 셸 진입점(`/`, `//`, `/assets*`, `/manifest.webmanifest`, `/sw.js`, `/mcp-app-sandbox`, 정확한 `/session/:id`, `/plugins`, `/channels`, `/channel-events`, `/live`, `/scheduled-tasks`, `/pr-watches`, `/goals`, `/artifacts`, `/settings` 문서 탐색)을 자격 증명 검사에서 면제합니다. 브라우저 모듈 스크립트 fetch는 `Authorization` 없이 `Origin`을 운반하기 때문입니다. WebSocket 업그레이드와 TLS 프론트 프록시 `https` origin은 커버되지 않습니다: 업그레이드 게이트는 자체 CSWSH 정책(루프백 origin, `--allow-origin` 항목, 또는 Local Control 리스너의 자체 origin)을 유지하며, 프록시의 `https` origin은 평문 소켓의 스킴과 절대 매칭되지 않습니다.
 
 ### `bearerAuth`
 
@@ -301,5 +301,5 @@ sequenceDiagram
 - `packages/cli/src/serve/loopback-binds.ts`
 - `packages/cli/src/serve/auth/device-flow.ts`
 - `packages/cli/src/serve/auth/qwen-device-flow-provider.ts`
-- 사용자 대상 위협 모델: [`../../users/qwen-serve.md`](../../users/qwen-serve.md).
+- 사용자 대상 위협 모델: [`../../users/qwen-serve-security.md`](../../users/qwen-serve-security.md#default-deployment-threat-model).
 - 프로토콜 참조: [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md).

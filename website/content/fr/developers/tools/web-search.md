@@ -377,16 +377,17 @@ Remplacez `${FIRECRAWL_API_KEY}` par votre véritable clé API, ou définissez-l
 
 ### SerpApi
 
-Le serveur MCP hébergé officiel de SerpApi, fournissant des résultats de recherche structurés en temps réel depuis Google, Baidu, Bing et d'autres moteurs de recherche via un seul outil. Les requêtes de recherche et leurs paramètres sont envoyés à SerpApi.
+Le serveur MCP hébergé officiel de SerpApi, fournissant des résultats de recherche structurés en temps réel depuis Google, Bing, Baidu et d'autres moteurs de recherche, ainsi que l'extraction de pages, la cartographie et le crawl de sites web. Les requêtes de recherche, leurs paramètres et les URLs que vous demandez de lire sont envoyés à SerpApi.
 
 - **Documentation :** https://serpapi.com/integrations/mcp
 - **Coût :** Payant (plan gratuit disponible)
 - **Obtenir une clé API :** https://serpapi.com/manage-api-key
-- **Idéal pour :** Des résultats structurés provenant d'un large choix de moteurs de recherche
+- **Idéal pour :** Des résultats structurés provenant d'un large choix de moteurs de recherche, et l'extraction de pages web
 
 #### Outils disponibles
 
 - `search` — Recherche web, renvoyant optionnellement les résultats au format Markdown
+- `extract` — Extraire une seule page web, cartographier les URLs d'un site web, ou crawler et extraire plusieurs pages
 
 #### Configuration
 
@@ -414,7 +415,7 @@ qwen mcp add serpapi \
 }
 ```
 
-Remplacez `${SERPAPI_API_KEY}` par votre véritable clé API, ou définissez-la comme variable d'environnement. La clé n'est nécessaire que pour les recherches. Sans clé API valide, le serveur se connecte toujours et liste ses outils, mais `search` retourne une erreur.
+Remplacez `${SERPAPI_API_KEY}` par votre véritable clé API, ou définissez-la comme variable d'environnement. Sans clé API valide, le serveur se connecte toujours et liste ses outils, mais `search` et `extract` retournent une erreur.
 
 ---
 
@@ -463,5 +464,158 @@ qwen mcp add looot \
 ```
 
 Remplacez `${LOOOT_API_KEY}` par votre clé API réelle, ou définissez-la comme variable d'environnement.
+
+---
+
+### You.com
+
+Le serveur MCP hébergé de You.com. Le profil gratuit (`?profile=free`) fonctionne sans clé API ni compte et expose la recherche web et la découverte d'agents/MCP. Les requêtes de recherche sont envoyées à You.com. Avec une clé API, les URLs que vous demandez de lire sont également envoyées à You.com.
+
+- **Documentation :** https://you.com/docs/agents/mcp-server
+- **Coût :** Profil gratuit : 100 recherches par jour par IP, sans clé API. Une clé API donne des limites plus élevées par compte et ajoute l'outil `you-contents`
+- **Obtenir une clé API :** Non nécessaire pour le profil gratuit. Pour le serveur avec clé : https://you.com/platform
+- **Idéal pour :** Tester la recherche web MCP sans configuration sur les fournisseurs qui ne peuvent pas alimenter l'outil intégré (OpenRouter, DeepSeek, modèles locaux)
+
+#### Outils disponibles
+
+- `you-search` : Recherche web renvoyant des résultats classés avec URLs et extraits
+- `you-discover` : Trouve des agents IA, des serveurs MCP et des skills (recherche uniquement, n'installe jamais rien)
+
+Avec une clé API, le serveur (`https://api.you.com/mcp`, sans profil) offre également `you-contents` pour lire le contenu des pages, et `you-balance` pour vérifier le solde de votre compte.
+
+#### Configuration
+
+**Méthode 1 : commande CLI (MCP distant, sans clé)**
+
+```bash
+qwen mcp add you -t http "https://api.you.com/mcp?profile=free"
+```
+
+**Méthode 2 : `settings.json` (MCP distant, sans clé)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp?profile=free"
+    }
+  }
+}
+```
+
+**Méthode 3 : `settings.json` (MCP distant, avec clé)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${YDC_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Remplacez `${YDC_API_KEY}` par votre propre clé API You.com, ou définissez-la comme variable d'environnement.
+
+---
+
+### SpecStream
+
+Un serveur MCP hébergé de SpecStream offrant la recherche web, la lecture de pages et la recherche multi-étapes. Les requêtes de recherche, les URLs que vous demandez de lire et les questions de recherche sont envoyées à SpecStream.
+
+- **Documentation :** https://specstream.ai/docs/mcp
+- **Coût :** Payant (paiement par appel sur un solde prépayé ; les nouveaux comptes reçoivent 10 $ de crédit)
+- **Obtenir une clé API :** https://specstream.ai/workspace (Agents & API)
+- **Idéal pour :** La recherche web avec une URL source et une date de publication par résultat, et la lecture de pages ou de PDF au format Markdown
+
+#### Outils disponibles
+
+- `search_web` — Recherche web
+- `read_pages` — Lire jusqu'à 20 pages ou documents au format Markdown ou texte
+- `research_price`, `start_research`, `get_research` — Prix, démarrer et lire un rapport de recherche multi-étapes
+
+Le serveur expose également des outils pour les listes et moniteurs enregistrés dans un compte SpecStream.
+
+#### Configuration
+
+**Méthode 1 : commande CLI (MCP distant)**
+
+```bash
+qwen mcp add specstream \
+  -t http \
+  "https://api.specstream.ai/mcp" \
+  -H "Authorization: Bearer ${SPECSTREAM_API_KEY}"
+```
+
+**Méthode 2 : `settings.json` (MCP distant)**
+
+```json
+{
+  "mcpServers": {
+    "specstream": {
+      "httpUrl": "https://api.specstream.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPECSTREAM_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Remplacez `${SPECSTREAM_API_KEY}` par votre propre clé API, ou définissez-la comme variable d'environnement.
+
+---
+
+### SearchApi
+
+Le serveur MCP hébergé de SearchApi, avec des résultats de recherche en temps réel au format JSON structuré depuis Google (web, Maps, Shopping, Flights, Hotels, News, Scholar, Trends), Amazon, YouTube, Reddit, GitHub et d'autres sites. Les requêtes de recherche et leurs paramètres sont envoyés à SearchApi.
+
+- **Documentation :** https://www.searchapi.io/integrations/mcp
+- **Coût :** Payant (les nouveaux comptes obtiennent 100 requêtes gratuites)
+- **Obtenir une clé API :** https://www.searchapi.io/mcp_integrations (après l'inscription sur https://www.searchapi.io, créez une intégration et copiez son token MCP ; la clé API SearchApi standard n'est pas acceptée ici)
+- **Idéal pour :** Des résultats structurés des verticales Google et des recherches spécifiques à des sites (shopping, voyage, vidéo, forums, code), avec l'ensemble d'outils choisi par intégration
+
+#### Outils disponibles
+
+Les outils sont regroupés en bundles que vous choisissez lors de la création de l'intégration, donc les outils que le serveur liste dépendent de ce choix. Les bundles incluent :
+
+- Web Search — Recherche web Google et Seznam, et résolution des liens de redirection Google
+- News Search — Google News, DuckDuckGo News, Naver News et Baidu News
+- Google Maps, Google Travel, Google Shopping, Google Scholar et Google Trends — les services Google correspondants
+- YouTube, Reddit, GitHub, Hacker News et Wikipedia — recherche, plus transcriptions vidéo, posts et commentaires, dépôts et articles
+- Amazon, Walmart, eBay et autres sites de shopping — recherche et détails de produits
+
+La page de documentation liste chaque bundle et outil.
+
+#### Configuration
+
+**Méthode 1 : commande CLI (MCP distant)**
+
+```bash
+qwen mcp add searchapi \
+  -t http \
+  "https://www.searchapi.io/mcp" \
+  -H "X-MCP-Token: ${SEARCHAPI_MCP_TOKEN}"
+```
+
+**Méthode 2 : `settings.json` (MCP distant)**
+
+```json
+{
+  "mcpServers": {
+    "searchapi": {
+      "httpUrl": "https://www.searchapi.io/mcp",
+      "headers": {
+        "X-MCP-Token": "${SEARCHAPI_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Remplacez `${SEARCHAPI_MCP_TOKEN}` par le token MCP de votre intégration, ou définissez-le comme variable d'environnement. Le token va dans l'en-tête `X-MCP-Token`, pas dans `Authorization`, que SearchApi réserve pour OAuth.
 
 ---

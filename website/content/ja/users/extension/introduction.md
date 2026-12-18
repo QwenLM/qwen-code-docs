@@ -113,6 +113,10 @@ qwen extensions install owner/sample-qoder-plugin
 
 Qoder プラグインにルートの `system-prompt.md` が含まれている場合、Qwen Code はそれを拡張機能のコンテキストとして読み込みます。プラグインに `QWEN.md` が含まれているか、他のコンテキストファイルが宣言されている場合、すべてのコンテキストファイルが保持され、重複が排除されます。
 
+Qoder [コマンドフック](../features/hooks.md)は、`QODER_PLUGIN_ROOT` を通じてバンドルされたスクリプトを検索できます。プラグインマニフェストにフックをインラインで定義し、`hooks` を相対 JSON ファイルに向けるか、デフォルトで `hooks/hooks.json` を使用します。Bash では、`bash "${QODER_PLUGIN_ROOT}/hooks/check.sh"` のようにパスを引用符で囲みます。exec 形式では、`command` または個別の `args` で `${QODER_PLUGIN_ROOT}` を使用し、シェルクォートを追加しません。
+
+同じディレクトリにサポートされている [Agent Plugins v1](./agent-plugins.md) マニフェストがルートにある場合、直接インストールはその形式を使用し、プラグインフックをスキップします。
+
 #### Agent Plugins v1 から
 
 Qwen Code は、ポータブルな Agent Plugins v1 パッケージをネイティブに読み込みます。`plugin.json`、`mcp.json`、`SKILL.md` ファイルの変換や書き換えは行いません。
@@ -123,7 +127,7 @@ qwen extensions link ./my-agent-plugin
 qwen extensions install owner/my-agent-plugin
 ```
 
-ポータブルランタイムは Agent Skills および stdio と Streamable HTTP MCP サーバーをサポートしています。コマンド、エージェント、フック、クライアント名前空間、レガシー SSE MCP は有効化されません。完全なサポートマトリクスについては、[Agent Plugins v1](./agent-plugins.md) を参照してください。
+ポータブルランタイムは Agent Skills および stdio と Streamable HTTP MCP サーバーをサポートしています。1.1.0 ワーキングドラフトを対象とするパッケージは、ルートの `hooks.json` を提供することもできます。完全なサポートマトリクスについては、[Agent Plugins v1](./agent-plugins.md) を参照してください。
 
 #### npm レジストリから
 
@@ -400,6 +404,8 @@ Qwen Code が起動すると、すべての拡張機能が読み込まれ、そ�
 ```
 
 拡張機能のサブエージェントは、サブエージェントマネージャーダイアログの「拡張機能エージェント」セクションに表示されます。
+
+マニフェストの `mcpServers` と同様に、拡張機能のサブエージェントの `mcpServers` フロントマターでは `trust` はサポートされておらず、サブエージェントの読み込み時に削除されます。
 
 ### カスタムワークフロー
 

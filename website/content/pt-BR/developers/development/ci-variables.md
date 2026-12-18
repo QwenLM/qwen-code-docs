@@ -70,8 +70,11 @@ nenhum teste com falha e o orçamento de RPC worker-to-main do Vitest
 formato é contenção de host e não uma regressão — as execuções principais
 43018456551 e 43016357976 ficaram vermelhas com 902 de 902 testes passando em
 `packages/channels/github`. A primeira tentativa mantém a chamada em lote própria
-do npm; somente os workspaces que o npm nomeia como falhos são re-executados, cada
-um isoladamente.
+do npm; Cada workspace elegível faz retry sozinho com metade do limite de workers
+da lane (arredondado para baixo, mínimo um, fallback dois se não definido). A suite
+de scripts usa a mesma regra. Com uma contagem de retry acima de um, cada nova
+tentativa requer evidência fresca de timeout da tentativa precedente. Uma suite para
+em sucesso ou qualquer outra falha, mesmo que uma suite diferente ainda precise de um retry.
 
 A lane de release já concede essa mesma passagem em seus próprios shards
 (`.github/scripts/run-release-workspace-tests.sh`), e as regras de evidência são
@@ -336,10 +339,15 @@ assumir uma regressão de teste.
 `QWEN_CI_VITEST_MAX_WORKERS` limita os processos do Vitest nos steps listados
 abaixo (`VITEST_MAX_THREADS` / `VITEST_MAX_FORKS`, com o mínimo correspondente
 forçado para `1`) nos runners self-hosted reservados cujo nome começa com
-`ecs-qwen-`. A variável é exportada apenas pelo step principal de teste de
-workspace do CI e pelos steps `workspace_tests` e `quality_scripts` do release;
-outros testes de integração que executam o Vitest e caem no mesmo pool
-reservado nos workflows de CI e release não a consomem. Os jobs `integration_none` e
+`ecs-qwen-`. O prefixo `ecs-qwen-` corresponde intencionalmente tanto ao pool
+compartilhado Linux ECS (`ecs-qwen-*`) quanto aos runners Windows ECS self-hosted
+(`ecs-qwen-runner-win-hk-*`, rotulados `ecs-win`): embora `QWEN_CI_VITEST_MAX_WORKERS`
+seja exportado apenas pelo step principal de teste de workspace do CI Linux e pelos
+steps `workspace_tests` e `quality_scripts` do release, as configurações do Vitest
+por workspace e os branches de timeout ECS por teste leem `RUNNER_NAME` diretamente,
+então a lane Windows ECS herda esses tetos de 60 s e branches ECS também. Outros
+testes de integração executando Vitest que caem no mesmo pool reservado nos workflows
+de CI e release não consomem `QWEN_CI_VITEST_MAX_WORKERS`. Os jobs `integration_none` e
 `integration_docker` do release têm seu próprio limite de forks,
 `QWEN_RELEASE_INTEGRATION_MAX_FORKS` (padrão `2`), exportado como
 `VITEST_MAX_FORKS`.

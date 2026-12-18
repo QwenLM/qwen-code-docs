@@ -6,6 +6,8 @@ Cada sessão do Qwen Code começa com uma janela de contexto nova. Três mecanis
 - **Auto-memory** — notas que o próprio Qwen escreve com base no que aprende sobre você
 - **Memória externa (`context_search`)** — uma ferramenta MCP opcional que o Qwen chama sob demanda para pesquisar no Mem0 ou em um índice de sessão local
 
+> **A memória é contexto consultivo, não um gate de enforcement.** O `QWEN.md` e a auto-memory orientam o modelo através do contexto do prompt, mas não bloqueiam nem interceptam chamadas de ferramenta. Se o modelo ignorar uma regra armazenada, as ações ainda seguem o fluxo de aprovação normal. Para restrições permanentes que devem ser aplicadas deterministicamente (como bloquear comandos de shell ou exigir confirmação explícita antes de certas chamadas de ferramenta), use [`permissions.deny` / `permissions.ask`](../configuration/settings.md#permissions) (ou `/permissions`). Um [hook `PreToolUse`](./hooks.md) também pode bloquear uma chamada, mas é mais fraco que uma regra de permissão: um hook que falha ou expira deixa a chamada passar, a menos que defina [`"onFailure": "block"`](./hooks.md#block-the-action-when-a-hook-fails), e um hook desativado nas configurações ou silenciado automaticamente após falhas repetidas nunca é executado.
+
 ---
 
 ## QWEN.md: suas instruções para o Qwen
@@ -95,17 +97,21 @@ O Qwen não salva tudo — apenas coisas que seriam realmente úteis na próxima
 
 ### Onde é armazenado
 
-Os arquivos da Auto-memory ficam em `~/.qwen/projects/<project>/memory/`. Todos os branches do mesmo checkout compartilham a mesma pasta de memória, então o que o Qwen aprende em um branch fica disponível nos outros. Cada git worktree vinculado obtém sua própria pasta de memória, correspondendo ao isolamento por worktree de chats e outros estados de sessão — convenções de todo o repositório que você deseja em cada worktree pertencem à [memória da equipe](#memória-da-equipe-compartilhada-com-colaboradores).
+A auto-memory do projeto fica em `~/.qwen/projects/<encoded-workspace-path>/memory/` por padrão. O Qwen usa o diretório onde a sessão começa ou o workspace registrado no `qwen serve`. Um worktree de tarefa criado a partir desse workspace usa a mesma memória privada do projeto. Quando você abre uma nova sessão diretamente em um worktree vinculado, seu próprio caminho de checkout seleciona a pasta de memória.
 
-Tudo o que é salvo é markdown simples — você pode abrir, editar ou excluir qualquer arquivo a qualquer momento.
+Os arquivos de tópico são Markdown simples. Edite os tópicos para atualizar a memória do projeto e deixe o Qwen gerar o índice do projeto.
 
-O `MEMORY.md` é um índice compacto, em vez do repositório de memória completo. Seu corpo gerado e a porção carregada nos prompts compartilham um limite de 200 linhas e 25.000 unidades de código UTF-16; avisos de truncamento são adicionados separadamente. As quebras de linha são normalizadas antes do orçamento do prompt. Sob pressão de tamanho, entradas ordinárias completas (até 150 unidades de código) recebem espaço antes de entradas mais longas, e entradas retidas mantêm sua ordem original. Uma entrada que não cabe é ignorada por completo, então seu link Markdown nunca é cortado no meio. Mantenha os detalhes nos arquivos de tópico vinculados.
+O `MEMORY.md` é um índice compacto de links para arquivos de tópico. O Qwen limita o índice gerado do projeto e seu conteúdo carregado a 200 linhas e 25.000 unidades de código UTF-16. Um modelo com janela de contexto abaixo de 128K carrega até 100 linhas e 12.500 unidades de código. As quebras de linha são normalizadas antes do orçamento. Sob pressão de tamanho, entradas ordinárias completas de até 150 unidades de código recebem espaço antes de entradas mais longas. As entradas retidas mantêm sua ordem original e cada link Markdown permanece intacto.
 
-Quando a reconstrução omite entradas, o aviso salvo relata a contagem descartada e até três nomes para cada limite: o limite de varredura do arquivo de tópico e o orçamento do corpo do índice. As contagens permanecem separadas porque uma entrada de equipe agrupada pode representar vários arquivos. O aviso permanece visível quando o índice é carregado em um prompt enquanto for o último parágrafo do arquivo. Insira novos ponteiros de índice acima do aviso final para preservá-lo. A omissão do índice não exclui os arquivos de tópico vinculados. Para pressão do corpo do índice, mescle arquivos de tópico ou remova os obsoletos, ou encurte seus nomes e descrições de frontmatter. Um link muito longo já não tem descrição: encurte o caminho do arquivo de tópico ou o nome do frontmatter em vez disso. Editar apenas o índice gerado não sobrevive à próxima reconstrução. Para o limite de varredura de contagem de arquivos, mescle arquivos de tópico ou remova os obsoletos; editar apenas o índice gerado não reduz o número de arquivos varridos.
+Quando a reconstrução omite entradas, o aviso salvo relata a contagem descartada e até três nomes para cada limite, incluindo o limite de varredura do arquivo de tópico, quando aplicável. As contagens permanecem separadas porque uma entrada de equipe agrupada pode representar vários arquivos. Os arquivos de tópico vinculados permanecem disponíveis para recordação sob demanda. Mescle tópicos redundantes, remova os obsoletos ou encurte nomes e descrições de frontmatter para que mais tópicos salvos caibam no índice.
 
 O aviso para um índice parcialmente carregado distingue os orçamentos de linha e caractere. Encurtar descrições pode ajudar com o orçamento total de caracteres mesmo quando nenhuma entrada excede o comprimento de linha ordinário. Para entradas que correspondem ao formato gerado, esse conselho considera nomes e links, incluindo links agrupados; remova ou mescle entradas quando esses links sozinhos consumirem o orçamento. Formatos editados manualmente ou sufixos agrupados que poderiam ser texto de descrição recebem possíveis remédios sem a promessa de que encurtar caberá. Se o limite de contagem de entradas for excedido, as entradas ainda devem ser removidas ou mescladas: encurtar uma descrição não reduz o número de entradas. Quando ambos os orçamentos são excedidos, reduzir o índice para 200 entradas ainda pode exigir descrições mais curtas ou menos entradas para atender ao orçamento de caracteres; o aviso relata a contagem real de candidatos. Encurtar para 150 unidades por entrada nem sempre é suficiente para atender ao total de 25.000 unidades.
 
-Um aviso final limitado de parágrafo único do writer é excluído do orçamento do prompt. Quando todas as entradas salvas cabem, o Qwen preserva esse aviso sem afirmar que mais entradas foram omitidas durante o carregamento. Regenerar um índice saturado pode preencher o espaço liberado por descrições mais curtas, então o tamanho do arquivo salvo não precisa encolher imediatamente. Para memória de projeto, usuário e equipe, edite o frontmatter `description` dos arquivos de tópico e verifique o índice regenerado. Uma descrição vazia pode fazer fallback para o tipo de memória, então encurtar o frontmatter não garante que todas as entradas caberão. Edições diretas de linha do índice podem ser substituídas pela próxima escrita gerenciada. Mantenha os alvos de link completos mesmo quando um link exceder 150 unidades; encurte metadados de exibição ou remova/mescle arquivos de tópico em vez de cortar links.
+O orçamento do projeto inclui seus avisos finais. Os índices de usuário e equipe podem exibir um aviso limitado de writer além do orçamento de entradas. Regenerar um índice saturado pode preencher o espaço liberado por descrições mais curtas. Edite o frontmatter `description` dos arquivos de tópico e verifique o índice regenerado. Uma descrição vazia pode fazer fallback para o tipo de memória. Encurte metadados de exibição ou mescle tópicos para preservar links completos.
+
+#### Trazendo memória de um worktree mais antigo
+
+Execute `/memory migrate-worktree <old path>` em uma sessão interativa para revisar tópicos úteis de uma biblioteca mais antiga única. Use o caminho de checkout anterior ou seu diretório de memória sob a base de memória ativa. O Qwen mostra a origem, o destino, as alterações propostas e os conflitos antes de pedir confirmação. A aprovação aplica as alterações à memória do projeto do workspace atual. A biblioteca original permanece disponível. Ambas as bibliotecas devem caber na janela de contexto do modelo e no limite de entrada de migração de 512 KiB. O modelo pode retornar até 8.192 tokens de saída por proposta.
 
 #### Memória fixada (Pinned)
 
@@ -113,9 +119,19 @@ Coloque documentos curados manualmente que a manutenção automática de memóri
 
 Apenas o diretório `pinned/` de nível superior diretamente dentro de uma raiz de memória gerenciada é protegido; diretórios aninhados como `memory/project/pinned/` são memória gravável comum. A extração automática e os workers do Dream correspondem ao nome de diretório reservado sem diferenciar maiúsculas de minúsculas.
 
-A extração automática é instruída a deixar os registros fixados e suas entradas de índice válidas inalterados, enquanto o Dream é instruído a pular `pinned/` durante a consolidação. Tanto a extração automática quanto os workers bifurcados do Dream, incluindo a limpeza em segundo plano, aplicam o limite de arquivos fixados em suas ferramentas de escrita e edição, incluindo caminhos que resolvem através de um symlink para `pinned/`; sua política existente de shell somente leitura bloqueia a exclusão por linha de comando. Você ainda controla esses arquivos diretamente e pode removê-los com uma solicitação explícita de `/forget`.
+A extração automática é instruída a deixar os registros fixados e suas entradas de índice válidas inalterados, enquanto o Dream é instruído a pular `pinned/` durante a consolidação. A extração automática, o Dream em segundo plano e o comando slash `/dream` manual são executados através de workers com escopo que aplicam o limite de arquivos fixados em suas ferramentas de escrita e edição, incluindo caminhos que resolvem através de um symlink para `pinned/`. A exclusão por linha de comando também é bloqueada: apenas o worker Dream do projeto possui um shell, e sua política é somente leitura, enquanto a extração automática e o worker Dream de memória do usuário não possuem shell algum. Você ainda controla esses arquivos diretamente e pode removê-los com uma solicitação explícita de `/forget`.
 
-> **Nota:** O comando slash `/dream` visível é executado no Agent principal. Ele recebe a mesma instrução de skip, mas ainda não recebe o gate determinístico por turno do worker bifurcado.
+### Arquivamento e remoção de memória
+
+O `MEMORY.md` é gerado a partir dos arquivos de tópico ativos em cada diretório de memória gerenciada, então excluir linhas apenas no `MEMORY.md` não sobreviverá à próxima reconstrução do índice. Para remover permanentemente memórias obsoletas e reconstruir o `MEMORY.md` em uma única etapa, execute `/forget <text>`.
+
+Para aposentar arquivos de tópico obsoletos sem excluí-los, mova-os para o diretório `archive/` de nível superior dentro de uma raiz de memória gerenciada — por exemplo, `~/.qwen/projects/<project>/memory/archive/`, `~/.qwen/memories/archive/` ou `.qwen/team-memory/archive/`. Os arquivos sob o `archive/` de nível superior permanecem no disco e são excluídos das reconstruções do índice `MEMORY.md`, recordação automática, `search_memory`, `/forget`, consolidação do Dream e migração de metadados ou worktree.
+
+Apenas o diretório `archive/` de nível superior diretamente dentro de uma raiz de memória gerenciada é excluído (correspondência sem diferenciar maiúsculas de minúsculas); diretórios aninhados como `memory/project/archive/` permanecem como memória ativa comum. A extração automática, `/remember` e workers bifurcados do Dream aplicam um limite somente leitura no `archive/` de nível superior, então a manutenção em segundo plano não sobrescreverá, editará ou excluirá arquivos arquivados.
+
+Mover arquivos para dentro ou para fora do `archive/` manualmente não reescreve o `MEMORY.md` gerado; o índice é regenerado na próxima vez que o Qwen escreve memória nesse escopo (extração automática, `/remember`, `/forget` ou uma execução de `/dream` que alterou algo). O `/forget` não varre o `archive/` — para excluir permanentemente uma memória arquivada, remova o arquivo em si; para restaurar uma, mova-a de volta. Arquivar também não é um tombstone: a extração automática e o `/remember` não consultam arquivos arquivados, então um fato ainda em discussão pode ser salvo novamente como um novo tópico ativo.
+
+Se um catálogo `MEMORY.md` grande estiver disparando o aviso de contexto sempre ativo, você também pode ativar a [recordação estruturada](#recordação-estruturada-opt-in) (`memory.enableStructuredRecall: true`) para que o catálogo plano não seja mais carregado no contexto de sessão sempre ativo.
 
 ### Limpeza periódica
 
@@ -224,6 +240,8 @@ A partir daqui você pode:
 - Abrir o QWEN.md do projeto
 - Navegar na pasta da auto-memory
 
+No Web Shell, use **Refresh** dentro do painel de Memória para recarregar a lista de arquivos e o conteúdo do arquivo selecionado. Se uma falha de leitura temporária tornou o arquivo somente leitura, resolva o problema e clique em **Refresh** para tentar novamente sem fechar o painel. A edição é restaurada apenas após uma leitura completa; conteúdo truncado permanece somente leitura. Um refresh é confirmado após o arquivo selecionado carregar completamente ou ser confirmado como ausente. Se o refresh da lista de arquivos falhar, o painel mostra um erro. Se a memória mudar enquanto a lista de arquivos estiver atualizando, o painel pede para você atualizar novamente com uma mensagem de status; nada é gravado no disco. Seu rascunho não salvo permanece quando o refresh falha ou é substituído antes de recarregar o arquivo selecionado. Um refresh que recarrega o arquivo selecionado substitui o rascunho. Para usar `/memory refresh` a partir do compositor, feche o painel primeiro; o comando o reabre e a carga inicial normal lê o conteúdo.
+
 ### `/memory migrate-team`
 
 Migra a camada de **memória da equipe** (`.qwen/team-memory/`) para o formato de metadados estruturados: cada arquivo ganha o frontmatter (nome, descrição, categoria, palavras-chave, cenários de uso) que a recordação de memória precisa. A memória pessoal e do projeto é migrada automaticamente em segundo plano quando a [recordação estruturada](#recordação-estruturada-opt-in) é ativada; a memória da equipe é compartilhada através do git, então a reescrita é executada apenas mediante solicitação explícita e aparece como um commit revisável. Execute-o uma vez por repositório em um workspace confiável com a memória da equipe ativada.
@@ -240,6 +258,8 @@ Salva imediatamente algo na auto-memory sem esperar que o Qwen o capture automat
 /remember always use snake_case for Python variable names
 /remember the staging environment is at staging.example.com
 ```
+
+Entradas salvas com `/remember` são contexto consultivo, não regras aplicadas. Para restrições que devem ser aplicadas antes de uma ferramenta ser executada, use `/permissions` ([`permissions.deny`](../configuration/settings.md#permissions)); um [hook `PreToolUse`](./hooks.md) também bloqueia, mas apenas enquanto estiver realmente em execução — veja a nota no topo desta página.
 
 ### `/forget <text>`
 
@@ -308,9 +328,9 @@ qwen mcp add deja-context deja mcp --context-search --timeout 8000 --include-too
 }
 ```
 
-3. Reinicie o Qwen Code para que o novo servidor MCP seja carregado na inicialização da sessão, depois execute `/mcp` para confirmar que `deja-context` está conectado (veja [MCP Servers](./mcp.md)).
+3. Execute `/mcp` para confirmar que `deja-context` está conectado. Uma sessão interativa normal detecta a nova entrada sem reinicialização. Se o servidor estiver faltando, verifique as [restrições de aprovação e sessão do servidor MCP](./mcp.md#server-approval-and-session-restrictions).
 
-Para remover o servidor posteriormente, execute `qwen mcp remove deja-context` (ou exclua a entrada `deja-context` de `mcpServers` em `~/.qwen/settings.json`) e reinicie o Qwen Code.
+Para remover o servidor posteriormente, execute `qwen mcp remove deja-context` (ou exclua a entrada `deja-context` de `mcpServers` em `~/.qwen/settings.json`); uma sessão interativa em execução detecta a remoção sem reinicialização.
 
 ---
 
@@ -335,4 +355,4 @@ Execute `/memory` e selecione **Abrir pasta da auto-memory**. Todas as memórias
 
 Se a auto-memory estiver ativada, mas o Qwen não parecer lembrar das coisas entre as sessões, tente executar `/dream` para forçar uma passagem de limpeza. Verifique também `/memory` para confirmar se ambos os interruptores estão ativados.
 
-Para coisas que você sempre quer que o Qwen lembre, adicione-as ao QWEN.md em vez disso — a auto-memory é best-effort, o QWEN.md é garantido.
+Para orientações que você sempre quer carregadas no contexto, adicione-as ao QWEN.md em vez disso — a recordação da auto-memory é best-effort, enquanto o QWEN.md é sempre carregado. Ambos permanecem como contexto consultivo, não como regras aplicadas; para restrições que devem ser mantidas mesmo se o modelo ignorar as instruções, configure [permissões](../configuration/settings.md#permissions) — [hooks](./hooks.md) também podem bloquear, mas apenas enquanto estiverem realmente em execução.

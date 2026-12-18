@@ -6,7 +6,7 @@
 
 | 现有文档                                                                             | 目标受众              | 权威参考                                                   |
 | ------------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------- |
-| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | 运维人员              | 用户快速入门、命令行参数、威胁模型                         |
+| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | 运维人员              | 用户快速入门及指向其他 daemon 用户页面的链接                         |
 | [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                             | 协议实现者            | HTTP 路由目录、请求/响应结构、错误码                       |
 | [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md) | SDK 用户              | 端到端 TypeScript 实战指南                                 |
 | [`../daemon-client-adapters/`](../daemon-client-adapters/)                           | 适配器开发者          | 旧版客户端适配器设计文档                                   |

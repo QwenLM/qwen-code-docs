@@ -22,7 +22,7 @@ import { WebShellWithProviders } from '@qwen-code/web-shell';
 
 ## Layout-Übersicht
 
-Home-only-Hosts zeigen Branding, Neue Session, Workspaces, archivierte Sessions und das Einklapp-Control in einer Spalte. Die Konfiguration eines anderen verfügbaren primären Entry oder Footer-Action fügt eine 56px Icon-Rail neben der standardmäßigen 300px sekundären Spalte hinzu. Primäre Entries leben in der Rail; Footer-Actions und Version leben in More. Custom Renderer bleiben in der breiten Home-Spalte. Es gibt keine öffentliche Layout-Option.
+Home-only-Hosts zeigen Branding, Neue Session, Workspaces, archivierte Sessions und das Einklapp-Control in einer Spalte. Die Konfiguration eines anderen verfügbaren primären Entry oder Footer-Action fügt eine 56px Icon-Rail neben der standardmäßigen 300px sekundären Spalte hinzu. Primäre Entries leben in der Rail und werden automatisch in More eingeklappt, wenn der vertikale Platz nicht ausreicht; Settings sitzt direkt am Rail-Unterrand über More und dem Einklapp-Control; verbleibende Footer-Actions und Version leben in More. Custom Renderer bleiben in der breiten Home-Spalte. Es gibt keine öffentliche Layout-Option.
 
 **Breaking Change:** Früher hat das Weglassen von `sidebar` die Sidebar ausgeblendet, und das Weglassen der Navigations-/Footer-Item-Listen hat alle eingebauten Elemente angezeigt, wenn die Sidebar aktiviert war. Hosts müssen jetzt `sidebar={false}` übergeben, um den früheren Standard "ausgeblendet" beizubehalten, oder explizit die benötigten Entries auflisten. Standalone Web Shell konfiguriert sein vollständiges Menü explizit. `branding.hideWhenCompact` ist jetzt standardmäßig `false`; setze es auf `true`, um eine ausgeblendete Marke im kompakten Drawer beizubehalten.
 
@@ -78,8 +78,25 @@ type WebShellSidebarPrimaryNavItem =
   | 'scheduledTasks' // 📅 Geplante-Tasks-Button
   | 'goals'; // 🎯 Ziele-Button
 
+interface WebShellSidebarCustomPageContext {
+  close: () => void; // das benutzerdefinierte Panel schließen und zum Chat zurückkehren
+  compact: boolean; // ob die Shell gerade im kompakten Layout ist
+}
+
+interface WebShellSidebarCustomItem {
+  id: string; // stabile eindeutige vom Host definierte Id
+  label: string; // zugänglicher Name & Rail-Tooltip / Überlauf-Label
+  icon: ReactNode; // 16–17px Icon, das in der Rail und im More-Menü gerendert wird
+  renderContent?: (context: WebShellSidebarCustomPageContext) => ReactNode; // rendert benutzerdefinierten Vollflächen-Inhalt im Hauptbereich
+  panelKey?: string; // optionaler gemeinsamer Mount-Key, um Subtree/iframe-Zustand über benutzerdefinierte Entries hinweg zu erhalten
+  onClick?: () => void; // optionaler Click-Handler
+  active?: boolean; // kontrollierter Aktiv-Zustand für Items ohne renderContent
+  disabled?: boolean; // deaktiviert das Element in sowohl Rail als auch More-Menü
+}
+
 interface WebShellSidebarPrimaryNavOptions {
   items?: readonly WebShellSidebarPrimaryNavItem[]; // welche eingebauten Buttons angezeigt werden (Standard: ['newTask'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // vom Host registrierte primäre Rail-Einträge
   render?: () => ReactNode; // zusätzlicher benutzerdefinierter Inhalt nach den eingebauten Buttons
 }
 ```
@@ -128,6 +145,8 @@ type WebShellSidebarFooterItem =
 
 interface WebShellSidebarFooterOptions {
   items?: readonly WebShellSidebarFooterItem[]; // welche eingebauten Elemente angezeigt werden (Standard: ['collapse'])
+  customItems?: readonly WebShellSidebarCustomItem[]; // benutzerdefinierte Elemente in More (Rail) oder Footer (einspaltig)
+  onOpenSettings?: () => void; // optionales Click-Override für die Settings-Schaltfläche
   render?: () => ReactNode; // benutzerdefinierter Inhalt im Home-Footer
 }
 ```
@@ -138,7 +157,7 @@ interface WebShellSidebarFooterOptions {
 | `false`                                      | Footer ausgeblendet; der Mobile-Drawer behält nur seine Schließen-Steuerung |
 | `{ items: ['settings', 'theme', 'collapse'] }` | Nur aufgeführte Elemente angezeigt; der Mobile-Drawer behält immer seine Schließen-Steuerung |
 
-In der Rail-Layout erscheinen Footer-Actions und Version in More; nur das Einklapp-/Erweiter-Control bleibt am Rail-Unterrand. Der Home-only-Modus behält das bestehende kompakte Footer-Verhalten.
+Im Rail-Layout wird Settings direkt am Rail-Unterrand über More und dem Einklapp-/Erweiter-Control platziert (und unterstützt `footer.onOpenSettings`); verbleibende Footer-Actions, Version und alle überlaufenden primären Rail-Einträge erscheinen in More. Der Home-only-Modus behält das bestehende kompakte Footer-Verhalten.
 
 ```tsx
 sidebar={{
@@ -251,23 +270,23 @@ type WebShellSidebarSessionInlineActionItem =
 
 interface WebShellSidebarSessionActionsOptions {
   items?: readonly WebShellSidebarSessionActionItem[]; // welche Aktionen angezeigt werden (Standard: alle)
-  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // welche Elemente als Inline-Buttons erscheinen (Standard: ['pin'])
+  inlineItems?: readonly WebShellSidebarSessionInlineActionItem[]; // welche Elemente als Inline-Buttons erscheinen (Standard: [])
 }
 ```
 
 Steuert, welche Aktionsbuttons auf Session-Zeilen erscheinen:
 
-- **`items`**: Hauptsteuerung für alle Aktionen (sowohl Inline als auch Dropdown). Wenn ein Element nicht in `items` ist, wird es überall ausgeblendet.
-- **`inlineItems`**: Steuert, welche Elemente als **Inline-Buttons** (beim Hovern) auf Standard-Session-Zeilen erscheinen. Standardmäßig `['pin']`. Nur Elemente mit funktionierenden Inline-Handlern können verwendet werden: `'pin'`, `'rename'`, `'export'`, `'delete'`. `'details'`, `'bindPr'`, `'group'`, `'archive'` und `'split'` sind nur Dropdown-only auf Standard-Zeilen.
+- **`items`**: Hauptsteuerung für sowohl Inline- als auch Dropdown-Aktionen. Standard-Zeilen blenden Elemente aus, die nicht in dieser Liste enthalten sind; Recent behält seinen festen Aktionsslot und stellt ausgeschlossene Elemente als deaktivierte Controls dar, anstatt sie zu aktivieren.
+- **`inlineItems`**: Steuert, welche Elemente als **Inline-Buttons** (beim Hovern) auf Standard-Session-Zeilen erscheinen. Standardmäßig `[]`, sodass optionale Aktionen wie Pin standardmäßig im More-Menü erscheinen. Nur Elemente mit funktionierenden Inline-Handlern können verwendet werden: `'pin'`, `'rename'`, `'export'`, `'delete'`. Auf Coarse-Pointer-Geräten bleiben alle optionalen Aktionen unabhängig von dieser Option in More. `'details'`, `'bindPr'`, `'group'`, `'archive'` und `'split'` sind Dropdown-only auf Standard-Zeilen.
 - **`bindPr` eingebaute Bedingung**: wird nur angezeigt, wenn die Session Metadaten-Mutation unterstützt — die aktuelle Session in einem primären oder gesperrten Workspace, oder jede andere Session mit der `workspace_session_metadata`-Capability (plus `workspace_qualified_rest_core` wenn diese Session in einem gesperrten oder eingeschränkten sekundären Workspace ist) — und die Zeile keine alleinstehende Session ist (einschließlich Recents-Zeilen) — alleinstehende Metadaten-Routen akzeptieren nur einen Anzeigenamen. Dies ist unabhängig vom `rename`-Element: ein Host kann `bindPr` ohne `rename` whitelisten.
 
-Archivierte Zeilen in Einstellungen verwenden Export conversation und Restore als Inline-Buttons, mit Rename und Delete in More. Ihre Aktionen folgen weiterhin `items` und eingebauten Verfügbarkeitsbeschränkungen; `inlineItems` ändert dieses Layout nicht. Die bestehenden Styles zeigen diese Buttons beim Hovern oder Tastaturfokus und halten sie auf Touch-Geräten sichtbar.
+Archivierte Zeilen in Einstellungen verwenden Export conversation und Restore als Inline-Buttons, mit Rename und Delete in More. Ihre Aktionen folgen weiterhin `items` und eingebauten Verfügbarkeitsbeschränkungen; `inlineItems` ändert dieses Layout nicht. Die bestehenden Styles zeigen diese Buttons beim Hovern oder Tastaturfokus und halten sie auf Touch-Geräten sichtbar. Zeilen, die vom Recent-Abschnitt geladen werden, behalten dedizierte Pin- und Archive-Buttons auf Desktop. Auf Coarse-Pointer-Geräten verwenden sie stattdessen ein More-Menü mit den gleichen Aktionen und Deaktiviert-Zustands-Wächtern. Recent reserviert diesen festen Aktionsslot und rendert ausgeschlossene oder nicht verfügbare Aktionen als deaktiviert, anstatt den Slot auszublenden.
 
 **Sichtbarkeitspriorität auf Standard-Zeilen**: Sowohl `items` ALS AUCH die eingebaute Bedingung des Elements ALS AUCH `inlineItems` müssen alle erfüllt sein, damit der Inline-Button angezeigt wird. Zum Beispiel erfordert `delete` als Inline, dass `items` `'delete'` enthält UND `inlineItems` `'delete'` enthält.
 
 | Wert                                   | Effekt                                       |
 | -------------------------------------- | -------------------------------------------- |
-| `undefined` (Standard)                 | Alle Aktionen angezeigt, nur Pin als Inline |
+| `undefined` (Standard)                   | Alle optionalen Aktionen in More angezeigt |
 | `{ inlineItems: ['pin', 'delete'] }`    | Pin + Delete als Inline-Buttons              |
 | `{ inlineItems: [] }`                   | Keine Inline-Buttons auf Standard-Zeilen |
 | `{ inlineItems: ['rename', 'export'] }` | Umbenennen + Exportieren als Inline-Buttons |
@@ -327,7 +346,8 @@ Diese `WebShellProps` beeinflussen das Sidebar-Verhalten indirekt:
 | `onSessionIdChange`             | Auf Session-Wechsel reagieren            |
 | `splitSessionIds`               | Split-View-Sessions extern steuern       |
 | `theme` / `onThemeChange`       | Theme steuern / beobachten               |
-| `language` / `onLanguageChange` | UI-Sprache steuern / beobachten          |
+| `language` / `onLanguageChange`                                 | UI-Sprache steuern / beobachten                                                       |
+| `activeCustomSidebarItemId` / `onActiveCustomSidebarItemChange` | das aktive `renderContent` benutzerdefinierte Sidebar-Panel programmatisch steuern oder beobachten |
 
 ## Eingeklappter und Mobile-Status
 
@@ -335,7 +355,7 @@ Diese `WebShellProps` beeinflussen das Sidebar-Verhalten indirekt:
 | --------- | ---------------------------------------------------------------------------------------------- |
 | Expanded  | Vollständige Sidebar mit Text-Labels                                                                                        |
 | Collapsed | Home-only: bestehender 56px-Streifen und Hover-Sessions; mit Rail: nur die 56px primäre Rail                             |
-| Mobile    | Drawer verwendet 70% seines Containers, innerhalb der Breitenlimits, mit Backdrop und einem Schließen-Control am unteren Rand der besitzenden Spalte |
+| Mobile    | Touch-Drawer verwenden 85% ihres Containers, innerhalb der Breitenlimits; eingeschränkte Non-Touch-Drawer bleiben bei 70% |
 
 Der Einklapp-Status wird in `localStorage` unter dem Schlüssel
 `qwen-code-web-shell-sidebar-collapsed` persistiert.

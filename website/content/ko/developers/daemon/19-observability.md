@@ -154,7 +154,9 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 건강의 증거가 아님. 각 측은 분자와 분모 모두 사용 가능할 때만 보고되므로, `source`는
 0인 `rssBytes` / `heapUsedBytes`와 실제 값을 구분하는 기준이기도 함.
 
-**`rssRatio`는 분모만큼 정확하며,
+`hard` 또는 `critical` 압박에서 기존 메트릭 샘플러는 적합한 detached-retention 항목을 오래된 순으로 자식의 conditional-close guard를 통해 방출. 연결된 세션과 보고된 백그라운드 작업은 보호됨. `--memory-pressure-mode off`는 압박 이슈와 이 회수를 비활성화하면서 읽기는 유지; detached-retention 표시 없는 prompt-settled retention은 변경되지 않음.
+
+**`rssRatio`는 분모만큼 정확이며,
 `limits.memory.availableMemorySource`가 이를 평가.** cgroup (`constrained`)에서는
 OOM killer가 강제하는 정확한 제한이므로 비율은 말 그대로 의미 있음. 베어메탈 (`host`)에서는
 전체 머신 크기이지만, 데몬은 _머신_이 다 달았을 때 죽음 — 이는 박스의
@@ -167,8 +169,7 @@ OOM killer가 강제하는 정확한 제한이므로 비율은 말 그대로 의
 `qwen --acp` 자식이 성장 중인 경우 데몬은 내내 `normal`을 보고할 수 있음 —
 곁에서 `runtime.memory.children`을 확인. 이는 라이브 자식의 RSS를 합산하며
 (`sampled`를 통해 실제로 보고한 수를 알림).
-그리고 아무것도 remediation하지 않음: `normal`을 벗어나면 `daemon_memory_pressure`
-경고를 발생시키지만 동작은 변경하지 않음.
+상승하는 압박은 위의 제한된 detached-retention 회수와 별개로 `daemon_memory_pressure` 경고를 발생시키며; 일반적인 힙 감소 메커니즘은 없음.
 
 `--memory-pressure-mode off`에서는 위의 모든 수치가 계속 보고되며
 이슈가 발생하지 않으므로, 최상위 `status`는 기존과 동일하게 유지됨.
@@ -222,6 +223,9 @@ flowchart TD
 - **수락된 프롬프트, 계속 및 취소 변이는 수명 주기 로그를 가짐.** `prompt enqueued`, `continuation enqueued`, `cancel sent`는 해당 `sessionId`, `promptId`(해당 시), `clientId`(제공 시)를 포함하며 프롬프트 내용은 기록되지 않음. 각 독립 컨트롤러에 대해 고유한 안정 클라이언트 ID를 사용할 것. 의도적으로 ID를 공유하는 컨트롤러는 이 레코드에서 구별 불가.
 - **DaemonLogger 보존은 크기 기반, 기간 기반이 아님.** 활성 파일과 4개의 아카이브가 패밀리당 제한; 라이브 폴백 소유자는 삭제되지 않음.
 - **접근 요약은 의도적인 손실 회계.** WARN `access logs suppressed`는 stderr와 파일 모두에서 생략된 개별 접근 레코드를 나타내며, 삭제된 HTTP 요청을 의미하지 않음.
+- **정상 상태 `304` 폴링은 손실되지 않고 집계됨.** `304` 응답은 요청별로 기록되는 대신 라우트별로 카운트됨. 60초 창은 첫 번째 카운트된 `304`에서 시작; 경과 후 다음 `304`는 라우트당 하나의 INFO `access polls aggregated`를 `polls`, `status=304` 및 창의 첫 번째 카운트된 `304` 이후 경과 시간인 `windowMs`와 함께 내보낸 후 새 창에 속함. 최대 32개의 라우트 키가 추적되며, 포화 시 새 키는 가장 적게 폴링된 키를 단일 `(other routes)` 오버플로로 축출하고 이미 추적 중인 키는 계속 증가함. 잘린 키는 `routeOriginalBytes`를 전달함. `304`는 속도 제한 토큰을 소모하지 않으며 억제로 카운트되지 않으므로 이 요약은 볼륨 축소이지 위의 손실 회계가 아님; 이미 보류 중인 `access logs suppressed` 요약을 각자의 토큰으로 청구하며 각 억제에서 방출하고 거부 요약을 방출해도 운영자 토큰이 소모되지 않음. 3xx를 포함한 다른 모든 상태는 요청별 레코드를 유지함. 창은 다음 `304` 또는 graceful-shutdown seal에 의해 플러시되며 타이머로는 플러시되지 않음. [Access-Log 304 Poll Aggregation](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-access-log-304-aggregation.md) 참조.
+- **일반 접근 레코드는 건강한 안정적 싱크에서 파일 전용.** 접근 로그는 호출별 `{ accessLog: true }`로 옵트인하므로 동일한 `request completed` 텍스트를 로그로 기록하는 무관한 호출자도 계속 미러링; 정책은 메시지가 아닌 해당 플래그를 읽음. 옵트인된 INFO 레코드는 로거가 `stable`이 아니거나 이슈(헬스 `degraded`)를 보고하거나 `close()` 후 파일 레코드 수락을 중단했을 때 stderr에 도달함. WARN/ERROR 접근 레코드(상태 >= 400)와 다른 모든 `info` / `warn` / `error` 레코드는 모든 모드에서 stderr 사본을 유지하므로 외부 감독자 캡처는 수명 주기와 실패에 대해 유용하게 유지되는 반면 정상 상태 폴링은 더 이상 성장하지 않음; `raw`, 부트 및 파일 드롭 요약 레코드는 이전과 동일하게 파일 전용으로 유지됨. 파일 레코드는 trace 필드를 포함하여 변경되지 않음. [Daemon Access-Log stderr Mirror Policy](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-daemon-access-log-stderr-mirror.md) 참조.
+- **접근 레코드 손실 창은 경계가 있지만 제거되지는 않음.** 억제된 접근 레코드만 드롭포인트 폴백을 전달: 실행 중인 데몬이 파일 복사본을 거부하거나 손실(큐 오버플로, 싱크 포이즈닝, 추가 또는 회전 실패)할 때 해당 레코드는 stderr로 재방출되며 복구된 사본이 뒤에 대기 중인 레코드 이후에 도착할 수 있음. `raw()`는 폴백을 전달하지 않으므로 드롭된 ACP 자식 stderr 라인이나 파일 드롭 요약은 `droppedRecords`에 카운트되고 사라짐; 브리지의 stderr 전달자는 `raw()`에 전달하기 전에 각 자식 라인을 `process.stderr`에 직접 작성하므로 자식 stderr는 이 정책과 관계없이 외부 캡처에 도달함. 이슈는 실행 동안 누적되므로 하나의 실패가 해당 데몬 수명 동안 미러링을 복원함. 프로세스 종료 시(SIGKILL, 또는 제한된 종료 드레인 만료 후 `process.exit()`) 여전히 대기 중인 레코드는 동기 stderr 사본을 유지한 레코드와 달리 두 싱크 모두에서 손실됨. stderr 자체도 실패할 수 있음(EPIPE, 닫힌 디스크립터, 전체 캡처 볼륨); 억제된 레코드는 더 이상 throw하는 emit-time stderr 작성에 파일 사본을 잃지 않지만 파일 사본이 손실되고 폴백 stderr 작성도 실패하는 레코드는 둘 다에서 사라짐.
 - **외부 logrotate는 활성 패밀리를 변경하면 안 됨.** 읽기/복사 후 안정적 경로명을 다시 여는 shipper를 사용.
 - **OpenTelemetry span에는 요청별 상관관계가 포함됨.** bearer 인증, 속도 제한, 본문 파싱을 통과한 분류된 데몬 API 요청은 표준 경로, sessionId, clientId, (고유하게 해석된 경우) `qwen-code.workspace.hash` 속성을 가짐. 이전 미들웨어 게이트에서 거부된 요청은 이러한 요청 span을 가지지 않음.
 - **HTTP 메트릭은 데몬 전역.** OpenTelemetry HTTP 요청 메트릭과 Web Shell 상태 메트릭 링은 워크스페이스 차원을 포함하지 않음. 성공적인 세션 SSE 연결은 요청 span을 가지지만, 수명 주기가 요청 지연 시간이 아니므로 일반 요청 수/지속 시간 메트릭에서 제외됨; 실패한 SSE 핸드셰이크는 정상적으로 카운트됨.
@@ -240,4 +244,4 @@ flowchart TD
 - `packages/cli/src/serve/server.ts` (`daemonTelemetryMiddleware`, 접근 로그 미들웨어)
 - 설정: [`17-configuration.md`](./17-configuration.md)
 - 오류 분류: [`18-error-taxonomy.md`](./18-error-taxonomy.md)
-- 사용자 운영 가이드: [`../../users/qwen-serve.md`](../../users/qwen-serve.md)
+- 사용자 운영 가이드: [`../../users/qwen-serve-manage.md`](../../users/qwen-serve-manage.md)

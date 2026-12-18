@@ -6,6 +6,8 @@ Jede Qwen Code-Sitzung beginnt mit einem leeren Kontextfenster. Drei Mechanismen
 - **Auto-memory** — Notizen, die Qwen selbst basierend auf dem schreibt, was es von dir lernt
 - **Externer Memory (`context_search`)** — ein optionales MCP-Tool, das Qwen bei Bedarf aufruft, um Mem0 oder einen lokalen Session-Index zu durchsuchen
 
+> **Memory ist beratender Kontext, kein Durchsetzungs-Gate.** `QWEN.md` und Auto-memory leiten das Modell über Prompt-Kontext, aber sie blockieren oder fangen keine Tool-Aufrufe ab. Wenn das Modell eine gespeicherte Regel ignoriert, folgen die Aktionen weiterhin dem normalen Genehmigungs-Flow. Für dauerhafte Einschränkungen, die deterministisch gelten müssen (etwa das Blockieren von Shell-Befehlen oder das Verlangen einer ausdrücklichen Bestätigung vor bestimmten Tool-Aufrufen), verwende [`permissions.deny` / `permissions.ask`](../configuration/settings.md#permissions) (oder `/permissions`). Ein [`PreToolUse`-Hook](./hooks.md) kann einen Aufruf ebenfalls blockieren, ist aber schwächer als eine Permission-Regel: Ein Hook, der fehlschlägt oder ein Timeout hat, lässt den Aufruf durch, außer er setzt [`"onFailure": "block"`](./hooks.md#block-the-action-when-a-hook-fails), und ein in den Settings deaktivierter oder nach wiederholten Fehlern automatisch gestummter Hook läuft überhaupt nicht.
+
 ---
 
 ## QWEN.md: Deine Anweisungen an Qwen
@@ -248,6 +250,8 @@ Speichert sofort etwas in Auto-memory, ohne zu warten, dass Qwen es automatisch 
 /remember the staging environment is at staging.example.com
 ```
 
+Mit `/remember` gespeicherte Einträge sind beratender Kontext, keine erzwungenen Regeln. Für Einschränkungen, die vor einem Tool-Lauf durchgesetzt werden müssen, verwende `/permissions` ([`permissions.deny`](../configuration/settings.md#permissions)); ein [`PreToolUse`-Hook](./hooks.md) blockiert ebenfalls, aber nur während er tatsächlich läuft — siehe den Hinweis oben auf dieser Seite.
+
 ### `/forget <text>`
 
 Entfernt Auto-memory-Einträge, die deiner Beschreibung entsprechen:
@@ -346,4 +350,4 @@ Führe `/memory` aus und wähle **Open auto-memory folder**. Alle gespeicherten 
 
 Wenn Auto-memory aktiviert ist, aber Qwen sich scheinbar nicht über Sitzungen hinweg an Dinge erinnert, versuche `/dream` auszuführen, um einen Bereinigungsdurchlauf zu erzwingen. Überprüfe auch `/memory`, um zu bestätigen, dass beide Schalter aktiviert sind.
 
-Für Dinge, bei denen du immer möchtest, dass Qwen sie sich merkt, füge sie stattdessen zu QWEN.md hinzu – Auto-memory ist best-effort, QWEN.md ist garantiert.
+Für Guidance, die immer in den Kontext geladen werden soll, füge sie stattdessen zu QWEN.md hinzu – Auto-memory-Recall ist best-effort, während QWEN.md immer geladen wird. Beide bleiben beratender Kontext statt erzwungener Regeln; für Einschränkungen, die auch dann gelten müssen, wenn das Modell Anweisungen ignoriert, konfiguriere [Permissions](../configuration/settings.md#permissions) – [Hooks](./hooks.md) können ebenfalls blockieren, aber nur während sie tatsächlich laufen.

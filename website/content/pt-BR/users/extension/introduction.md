@@ -113,6 +113,10 @@ O instalador converte o manifesto do Qoder para `qwen-extension.json` e preserva
 
 Quando um plugin do Qoder contém `system-prompt.md` em sua raiz, o Qwen Code o carrega como contexto da extensão. Se o plugin também contém `QWEN.md` ou declara outros arquivos de contexto, todos os arquivos de contexto são mantidos e desduplicados.
 
+[Command hooks](../features/hooks.md) do Qoder podem localizar scripts incluídos através de `QODER_PLUGIN_ROOT`. Defina hooks inline no manifesto do plugin, aponte `hooks` para um arquivo JSON relativo ou use `hooks/hooks.json` por padrão. No Bash, coloque o caminho entre aspas como em `bash "${QODER_PLUGIN_ROOT}/hooks/check.sh"`. Na forma exec, use `${QODER_PLUGIN_ROOT}` em `command` ou `args` individuais sem adicionar aspas de shell.
+
+Se o mesmo diretório também contiver um manifesto [Agent Plugins v1](./agent-plugins.md) suportado em sua raiz, uma instalação direta usa esse formato e ignora os hooks do plugin.
+
 #### De Agent Plugins v1
 
 O Qwen Code carrega nativamente pacotes portáteis Agent Plugins v1 sem converter ou reescrever arquivos `plugin.json`, `mcp.json` ou `SKILL.md`:
@@ -140,7 +144,7 @@ qwen extensions install @escopo/minha-extensao@1.2.0
 qwen extensions install @escopo/minha-extensao --registry https://seu-registro.com
 ```
 
-Apenas pacotes com escopo (`@escopo/nome-pacote`) são suportados para evitar ambiguidade com o formato abreviado `owner/repo` do GitHub.
+Tanto `package-name` quanto `@scope/package-name` são suportados, com sufixos opcionais de `@version` ou `@tag`. Arquivos e diretórios locais existentes têm precedência; use um caminho explícito como `./my-extension` quando uma fonte local for pretendida. A forma `owner/repo` continua sendo uma abreviação para o GitHub.
 
 **A resolução do registro** segue esta prioridade:
 
@@ -282,6 +286,7 @@ O arquivo `qwen-extension.json` contém a configuração da extensão. O arquivo
   "commands": "commands",
   "skills": "skills",
   "agents": "agents",
+  "workflows": "workflows",
   "settings": [
     {
       "name": "API Key",
@@ -298,7 +303,7 @@ O arquivo `qwen-extension.json` contém a configuração da extensão. O arquivo
 - `mcpServers`: Um mapa de servidores MCP para configurar. A chave é o nome do servidor e o valor é a configuração do servidor. Esses servidores serão carregados na inicialização, assim como os servidores MCP configurados em um arquivo [`settings.json`](../configuration/settings.md). Se tanto uma extensão quanto um arquivo `settings.json` configurarem um servidor MCP com o mesmo nome, o servidor definido no arquivo `settings.json` terá precedência.
   - Observe que todas as opções de configuração do servidor MCP são suportadas, exceto `trust`.
 - `channels`: Um mapa de adaptadores de canal personalizados. A chave é o nome do tipo de canal e o valor tem um `entry` (caminho para o ponto de entrada JS compilado) e um `displayName` opcional. O ponto de entrada deve exportar um objeto `plugin` em conformidade com a interface `ChannelPlugin`. Consulte [Plugins de Canal](../features/channels/plugins) para um guia completo.
-- `contextFileName`: O nome do arquivo que contém o contexto da extensão. Isso será usado para carregar o contexto do diretório da extensão. Se esta propriedade não for usada, mas um arquivo `QWEN.md` estiver presente no diretório da sua extensão, esse arquivo será carregado.
+- `contextFileName` aceita um nome de arquivo ou uma lista ordenada de nomes de arquivo para carregar como contexto do diretório da extensão. Quando este campo é omitido ou vazio, extensões nativas carregam `QWEN.md` seguido de `AGENTS.md` se esses arquivos existirem na raiz da extensão. Uma seleção não vazia substitui esses padrões.
 - `commands`: O diretório que contém comandos personalizados (padrão: `commands`). Comandos são arquivos `.md` que definem prompts.
 - `skills`: O diretório que contém skills personalizadas (padrão: `skills`). As skills são descobertas automaticamente e ficam disponíveis através do comando `/skills`.
 - `agents`: O diretório que contém subagentes personalizados (padrão: `agents`). Subagentes são arquivos `.yaml` ou `.md` que definem assistentes de IA especializados.
@@ -325,12 +330,13 @@ qwen extensions settings set <nome-extensao> <nome-configuracao> [--scope user|w
 qwen extensions settings list <nome-extensao>
 ```
 
-As configurações podem ser definidas em dois níveis:
+As configurações podem ser configuradas em dois níveis, e uma extensão também pode declarar um padrão não sensível:
 
 - **Nível de usuário** (padrão): As configurações se aplicam a todos os projetos (`~/.qwen/.env`)
 - **Nível de workspace**: As configurações se aplicam apenas ao projeto atual (`.qwen/.env`)
+- **Padrão declarado**: Uma extensão pode declarar um padrão não sensível no `.qwen/extensions.json` do workspace. Ele é exibido como `(workspace default)` em `qwen extensions settings list`, fica acima do nível de usuário e abaixo do nível de workspace, e é ignorado para configurações `sensitive: true`.
 
-As configurações de workspace têm precedência sobre as configurações de usuário. Configurações sensíveis são armazenadas de forma segura e nunca exibidas em texto simples.
+As configurações de workspace têm precedência sobre os padrões declarados, que têm precedência sobre as configurações de usuário. Configurações sensíveis são armazenadas de forma segura e nunca exibidas em texto simples.
 
 Quando o Qwen Code é iniciado, ele carrega todas as extensões e mescla suas configurações. Se houver conflitos, a configuração do workspace terá precedência.
 
@@ -365,11 +371,11 @@ As extensões podem fornecer habilidades personalizadas colocando arquivos de sk
 **Exemplo**
 
 ```
-.qwen/extensions/minha-extensao/
+.qwen/extensions/gcp/
 ├── qwen-extension.json
 └── skills/
     └── pdf-processor/
-        └── SKILL.md
+        └── SKILL.md   # frontmatter: name: pdf-processor
 ```
 
 fornece uma skill, registrada como `gcp:pdf-processor` — o `name` da extensão, dois pontos e então o nome que os autores do `SKILL.md` definiram. Execute com `/gcp:pdf-processor`; `/skills` a lista e a rotula com o nome de exibição da extensão, usando o `name` como fallback quando o manifesto não declara nenhum.
@@ -393,7 +399,56 @@ As extensões podem fornecer subagentes personalizados colocando arquivos de con
 
 Os subagentes de extensão aparecem no diálogo do gerenciador de subagentes na seção "Extension Agents".
 
-### Resolução de conflitos
+Assim como no `mcpServers` do manifesto, `trust` não é suportado no frontmatter `mcpServers` de um subagente de extensão e é removido quando o subagente é carregado.
+
+### Workflows personalizados
+
+Extensões podem distribuir scripts de workflow colocando arquivos `.js` em um subdiretório `workflows/`, ou nos diretórios e arquivos que o manifesto lista em `workflows`. Eles aparecem apenas quando os Workflows estão ativados com a configuração [`tools.workflowsEnabled`](../configuration/settings.md), que está desativada por padrão; o prompt de consentimento de instalação os lista de qualquer forma.
+
+**Exemplo**
+
+Uma extensão chamada `gcp` com a seguinte estrutura:
+
+```
+.qwen/extensions/gcp/
+├── qwen-extension.json
+└── workflows/
+    └── deep-research.js
+```
+
+fornece um workflow quando seu script declara um objeto `meta` estático com `name: 'deep-research'`, registrado como `gcp:deep-research` — o `name` da extensão, dois pontos e então `meta.name`. Execute com `/gcp:deep-research`, chame de outro workflow com `workflow('gcp:deep-research')` ou deixe o modelo executá-lo por nome com `Workflow({ name: 'gcp:deep-research' })`. Como uma skill de extensão, um workflow de extensão sempre carrega seu dono, então ele nunca sombreia um dos seus workflows de projeto ou usuário. Se a mesma extensão também distribuir uma skill com esse nome, a skill mantém `/gcp:deep-research` e o comando slash do workflow é renomeado para `/gcp.gcp:deep-research`, como em qualquer comando de extensão colidente; uma entrada `slashCommands.disabled` escrita como `gcp:deep-research` ainda remove ambos. Um comando personalizado de usuário ou projeto com o mesmo nome (por exemplo `commands/gcp/deep-research.md`) é carregado por último e fica com o comando slash, e o workflow então permanece acessível através de `workflow('gcp:deep-research')`.
+
+Cada script deve declarar um bloco estático `export const meta = { name, description }`. A `description` é exibida no prompt de consentimento de instalação e na lista de comandos. O nome do arquivo pode diferir de `meta.name`; chamadas sempre usam o nome dos metadados. Se múltiplos scripts declararem o mesmo `meta.name`, o primeiro script descoberto é mantido. Uma `description` com mais de 500 caracteres é reduzida onde quer que seja exibida.
+
+Um script também pode declarar `whenToUse`, uma frase indicando quando o workflow se aplica:
+
+```js
+export const meta = {
+  name: 'deep-research',
+  description: 'Researches a question across the codebase and the web',
+  whenToUse:
+    'When the user asks for a sourced, multi-angle answer to an open question',
+};
+```
+
+Apenas um workflow que declara `whenToUse` é listado para o modelo, junto com sua descrição, para que o modelo possa iniciá-lo quando uma solicitação corresponder; cada execução ainda passa pela aprovação do workflow. Sem ele, o modelo não vê o workflow, que então é executado quando você o invoca, pede por ele pelo nome ou outro workflow o chama. `whenToUse` é reduzido após 500 caracteres, assim como `description`, e como vive no script, alterá-lo faz com que a próxima atualização peça consentimento novamente.
+
+Na UI interativa, `/gcp:deep-research` inicia o workflow diretamente. Em modo headless e via ACP, o mesmo comando pede ao modelo para executá-lo pelo nome, e a aprovação segue.
+
+Para permitir que o modelo inicie os workflows da sua extensão sem permitir que ele escreva e execute seus próprios scripts, faça o deploy com [`tools.workflowNameOnly`](../configuration/settings.md) (ou `QWEN_CODE_WORKFLOW_NAME_ONLY=1`) e permita os workflows por nome, por exemplo `Workflow(name:gcp:deep-research)`. O lock faz com que cada execução iniciada pelo modelo seja endereçável por tal regra; ele não aprova nada por si só, então continue pedindo nomes que você não permitiu.
+
+A descoberta é deliberadamente restrita:
+
+- Apenas arquivos `.js` diretamente dentro de cada diretório são lidos; subdiretórios são ignorados.
+- `meta.name` deve usar letras minúsculas, dígitos e hífens, começar com uma letra e conter no máximo 41 caracteres.
+- Todo caminho declarado deve permanecer dentro do diretório da extensão. Uma extensão vinculada (`qwen extensions link`) ignora arquivos e diretórios de workflow com symlink; uma extensão instalada é uma cópia na qual cada symlink já foi substituído pelo arquivo ao qual aponta.
+- Scripts maiores que 256 KiB ou sem um bloco `meta` válido são ignorados com um aviso.
+
+Instalar uma extensão lista seus workflows no prompt de consentimento. Uma atualização pede novamente quando adiciona ou remove um workflow, altera o nome ou descrição de um workflow ou altera o código de um script; quando apenas o código mudou, o prompt nomeia os scripts alterados. Workflows de extensão seguem as mesmas regras dos seus próprios workflows salvos: eles ficam ocultos em pastas não confiáveis e no modo bare, e cada execução passa pela aprovação usual de workflow, que mostra o início do script. Um "always allow" para uma execução de workflow por nome ou caminho é salvo como uma regra fixada ao conteúdo do script, como `Workflow(name:gcp:deep-research,sha256:3f2a9c1d0b4e5f67)`, então deixa de se aplicar quando o script muda. Uma regra que você escreve sem `sha256`, como `Workflow(name:gcp:deep-research)`, permite todas as versões do script.
+
+Edições em arquivos no diretório padrão `workflows/` são detectadas automaticamente. Alterações em outros caminhos declarados têm efeito após `/reload-plugins` ou uma reinicialização.
+
+Plugins do Claude Code que distribuem workflows são convertidos na instalação. Um plugin que não declara `workflows` mantém seu diretório `workflows/`, que é descoberto como o padrão. Quando o plugin declara `workflows`, os arquivos declarados mantêm seus caminhos relativos e são listados explicitamente no manifesto da extensão convertida, e apenas esses arquivos são descobertos: arquivos com o mesmo basename em diretórios diferentes permanecem distintos sob seus valores `meta.name`, e um diretório `workflows/` que o plugin também distribui é copiado mas não lido. Um symlink dentro de um diretório declarado é copiado como um arquivo regular quando seu alvo permanece dentro do plugin.
 
 ### Resolução de conflitos
 
@@ -406,6 +461,8 @@ Por exemplo, se tanto um usuário quanto a extensão `gcp` definirem um comando 
 
 - `/deploy` - Executa o comando deploy do usuário
 - `/gcp.deploy` - Executa o comando deploy da extensão (marcado com a tag `[gcp]`)
+
+- `workflows`: Um diretório ou uma lista de diretórios e arquivos `.js` contendo scripts de workflow (padrão: `workflows`). Consulte [Workflows personalizados](#workflows-personalizados).
 
 ## Variáveis
 
