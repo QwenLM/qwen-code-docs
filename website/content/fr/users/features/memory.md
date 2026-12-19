@@ -6,6 +6,8 @@ Chaque session Qwen Code démarre avec une fenêtre de contexte vierge. Trois m�
 - **Auto-memory** — des notes que Qwen rédige lui-même en fonction de ce qu'il apprend de vous
 - **External memory (`context_search`)** — un outil MCP optionnel que Qwen appelle à la demande pour rechercher dans Mem0 ou un index de session local
 
+> **La mémoire est un contexte consultatif, pas une porte d'enforcement.** `QWEN.md` et l'auto-memory guident le modèle via le contexte de prompt, mais elles ne bloquent ni n'interceptent les appels d'outils. Si le modèle ignore une règle stockée, les actions suivent toujours le flux d'approbation normal. Pour les restrictions permanentes qui doivent s'appliquer de manière déterministe (comme bloquer des commandes shell ou exiger une confirmation explicite avant certains appels d'outils), utilisez [`permissions.deny` / `permissions.ask`](../configuration/settings.md#permissions) (ou `/permissions`). Un [`PreToolUse` hook](./hooks.md) peut également bloquer un appel, mais il est plus faible qu'une règle de permission : un hook qui échoue ou expire laisse passer l'appel sauf s'il définit [`"onFailure": "block"`](./hooks.md#block-the-action-when-a-hook-fails), et un hook désactivé dans les paramètres ou auto-muet après des échecs répétés ne s'exécute jamais du tout.
+
 ---
 
 ## QWEN.md : vos instructions pour Qwen
@@ -95,17 +97,21 @@ Qwen n'enregistre pas tout — seulement les choses qui seront réellement utile
 
 ### Où ces données sont stockées
 
-Les fichiers de l'Auto-memory se trouvent dans `~/.qwen/projects/<project>/memory/`. Toutes les branches d'un même checkout partagent le même dossier de mémoire, ainsi ce que Qwen apprend dans une branche est disponible dans les autres. Chaque worktree git lié obtient son propre dossier de mémoire, ce qui correspond à l'isolation par worktree des chats et des autres états de session — les conventions à l'échelle du dépôt que vous voulez dans chaque worktree appartiennent dans la [mémoire d'équipe](#mémoire-déquipe-partagée-avec-les-collaborateurs).
+L'auto-memory de projet se trouve dans `~/.qwen/projects/<encoded-workspace-path>/memory/` par défaut. Qwen utilise le répertoire où la session démarre ou le workspace enregistré dans `qwen serve`. Un worktree de tâche créé depuis ce workspace utilise la même mémoire de projet privée. Lorsque vous ouvrez une nouvelle session directement dans un worktree lié, son propre chemin de checkout sélectionne le dossier de mémoire.
 
-Tout ce qui est enregistré l'est en markdown brut — vous pouvez ouvrir, modifier ou supprimer n'importe quel fichier à tout moment.
+Les fichiers de sujet sont en Markdown brut. Modifiez les sujets pour mettre à jour la mémoire de projet et laissez Qwen générer l'index de projet.
 
-`MEMORY.md` est un index compact, plutôt que le store de mémoire complet. Son corps généré et la portion chargée dans les prompts partagent une limite de 200 lignes et 25 000 unités de code UTF-16 ; les avis de troncature sont ajoutés séparément. Les fins de ligne sont normalisées avant le budgétisation du prompt. Sous pression de taille, les entrées ordinaires complètes (jusqu'à 150 unités de code) obtiennent de l'espace avant les entrées plus longues, et les entrées conservées gardent leur ordre original. Une entrée qui ne peut pas tenir est sautée entièrement, donc son lien Markdown n'est jamais coupé au milieu. Gardez les détails dans les fichiers de sujet liés.
+`MEMORY.md` est un index compact de liens vers les fichiers de sujet. Qwen limite l'index de projet généré et son contenu chargé à 200 lignes et 25 000 unités de code UTF-16. Un modèle avec une fenêtre de contexte inférieure à 128K charge jusqu'à 100 lignes et 12 500 unités de code. Les fins de ligne sont normalisées avant le calcul du budget. Sous pression de taille, les entrées ordinaires complètes jusqu'à 150 unités de code obtiennent de l'espace avant les entrées plus longues. Les entrées conservées gardent leur ordre original et chaque lien Markdown reste intact.
 
-Lorsqu'une reconstruction omet des entrées, l'avertissement sauvegardé rapporte le nombre supprimé et jusqu'à trois noms pour chaque limite : la limite de scan de fichiers de sujet et le budget du corps d'index. Les comptes restent séparés car une entrée d'équipe groupée peut représenter plusieurs fichiers. L'avertissement reste visible lorsque l'index est chargé dans un prompt tant qu'il est le dernier paragraphe du fichier. Insérez les nouveaux pointeurs d'index au-dessus de l'avertissement final pour le préserver. L'omission de l'index ne supprime pas les fichiers de sujet liés. Pour la pression du corps d'index, fusionnez les fichiers de sujet ou supprimez les obsolètes, ou raccourcissez leurs noms et descriptions de frontmatter. Un lien trop long n'a déjà pas de description : raccourcissez plutôt le chemin de son fichier de sujet ou son nom de frontmatter. Modifier uniquement l'index généré ne survit pas à la prochaine reconstruction. Pour la limite de scan de nombre de fichiers, fusionnez les fichiers de sujet ou supprimez les obsolètes ; modifier uniquement l'index généré ne réduit pas le nombre de fichiers scannés.
+Lorsqu'une reconstruction omet des entrées, l'avertissement sauvegardé rapporte le nombre supprimé et jusqu'à trois noms pour chaque limite, y compris la limite de scan de fichiers de sujet le cas échéant. Les comptes restent séparés car une entrée d'équipe groupée peut représenter plusieurs fichiers. Les fichiers de sujet liés restent disponibles pour le rappel à la demande. Fusionnez les sujets redondants, supprimez les obsolètes, ou raccourcissez les noms et descriptions de frontmatter pour faire tenir plus de sujets sauvegardés dans l'index.
 
-L'avertissement pour un index partiellement chargé distingue les budgets de lignes et de caractères. Raccourcir les descriptions peut aider avec le budget total de caractères même lorsqu'aucune entrée ne dépasse la longueur de ligne ordinaire. Pour les entrées correspondant au format généré, ce conseil prend en compte les noms et les liens, y compris les liens groupés ; supprimez ou fusionnez les entrées lorsque ces liens seuls consomment le budget. Les formats édités manuellement ou les suffixes groupés qui pourraient plutôt être du texte de description reçoivent des remèdes possibles sans promesse que le raccourcissement tiendra. Si la limite du nombre d'entrées est dépassée, les entrées doivent quand même être supprimées ou fusionnées : raccourcir une description ne réduit pas le nombre d'entrées. Lorsque les deux budgets sont dépassés, réduire l'index à 200 entrées peut encore nécessiter des descriptions plus courtes ou moins d'entrées pour respecter le budget de caractères ; l'avertissement rapporte le nombre réel de candidats. Raccourcir à 150 unités par entrée n'est pas toujours suffisant pour respecter le total de 25 000 unités.
+L'avertissement pour un index partiellement chargé distingue les budgets de lignes et de caractères. Raccourcir les descriptions peut aider avec le budget total de caractères même lorsqu'aucune entrée ne dépasse la longueur de ligne ordinaire. Pour les entrées correspondant au format généré, ce conseil prend en compte les noms et les liens, y compris les liens groupés ; supprimez ou fusionnez les entrées lorsque ces liens seuls consomment le budget. Les formats édités manuellement ou les suffixes groupés qui pourraient plutôt être du texte de description reçoivent des remèdes possibles sans promesse que le raccourcissement suffira. Si la limite du nombre d'entrées est dépassée, les entrées doivent quand même être supprimées ou fusionnées : raccourcir une description ne réduit pas le nombre d'entrées. Lorsque les deux budgets sont dépassés, réduire l'index à 200 entrées peut encore nécessiter des descriptions plus courtes ou moins d'entrées pour respecter le budget de caractères ; l'avertissement rapporte le nombre réel de candidats. Raccourcir à 150 unités par entrée n'est pas toujours suffisant pour respecter le total de 25 000 unités.
 
-Un avis final de writer borné et en un seul paragraphe est exclu du budgétisation du prompt. Lorsque toutes les entrées sauvegardées tiennent, Qwen préserve cet avis sans affirmer que plus d'entrées ont été omises lors du chargement. Régénérer un index saturé peut remplir l'espace libéré par des descriptions plus courtes, donc la taille du fichier sauvegardé n'a pas besoin de rétrécir immédiatement. Pour la mémoire de projet, utilisateur et d'équipe, modifiez le frontmatter `description` des fichiers de sujet et vérifiez l'index régénéré. Une description vide peut revenir au type de mémoire, donc raccourcir le frontmatter ne garantit pas que chaque entrée tiendra. Les modifications directes de lignes d'index peuvent être remplacées par la prochaine écriture gérée. Gardez les cibles de lien complètes intactes même lorsqu'un lien dépasse 150 unités ; raccourcissez plutôt les métadonnées d'affichage ou supprimez/fusionnez les fichiers de sujet au lieu de couper les liens.
+Le budget du projet inclut ses avis de fin. Les index utilisateur et d'équipe peuvent afficher un avis de writer borné en plus de leur budget d'entrées. Régénérer un index saturé peut remplir l'espace libéré par des descriptions plus courtes. Modifiez le frontmatter `description` des fichiers de sujet et vérifiez l'index régénéré. Une description vide peut revenir au type de mémoire. Raccourcissez les métadonnées d'affichage ou fusionnez les sujets pour préserver les liens complets.
+
+#### Importer de la mémoire depuis un worktree plus ancien
+
+Exécutez `/memory migrate-worktree <old path>` dans une session interactive pour examiner les sujets utiles d'une seule bibliothèque plus ancienne. Utilisez l'ancien chemin de checkout ou son répertoire de mémoire sous la base de mémoire active. Qwen affiche la source, la destination, les modifications proposées et les conflits avant de demander une confirmation. L'approbation applique les modifications à la mémoire de projet du workspace actuel. La bibliothèque originale reste disponible. Les deux bibliothèques doivent tenir dans la fenêtre de contexte du modèle et la limite d'entrée de migration de 512 KiB. Le modèle peut retourner jusqu'à 8 192 tokens de sortie par proposition.
 
 #### Mémoire épinglée
 
@@ -125,17 +131,56 @@ manière insensible à la casse.
 
 L'extraction automatique est instruite de laisser les enregistrements épinglés
 et leurs entrées d'index valides inchangés, tandis que Dream est instruit de
-passer `pinned/` lors de la consolidation. L'extraction automatique et les
-workers Dream forkés, y compris le nettoyage en arrière-plan, appliquent la
-limite des fichiers épinglés sur leurs outils d'écriture et de modification,
-y compris les chemins qui se résolvent via un lien symbolique vers `pinned/` ;
-leur politique shell existante en lecture seule bloque la suppression en ligne
-de commande. Vous contrôlez toujours ces fichiers directement et pouvez les
-supprimer avec une requête `/forget` explicite.
+passer `pinned/` lors de la consolidation. L'extraction automatique, le Dream
+en arrière-plan et la slash command `/dream` manuelle s'exécutent tous via des
+workers scopés qui appliquent la limite des fichiers épinglés sur leurs outils
+d'écriture et de modification, y compris les chemins qui se résolvent via un
+lien symbolique vers `pinned/`. La suppression en ligne de commande est
+également fermée : seul le worker Dream de projet détient un shell, et sa
+politique est en lecture seule, tandis que l'extraction automatique et le
+worker Dream de mémoire utilisateur ne détiennent aucun shell. Vous contrôlez
+toujours ces fichiers directement et pouvez les supprimer avec une requête
+`/forget` explicite.
 
-> **Note :** La slash command visible `/dream` s'exécute sur l'Agent principal.
-> Elle reçoit la même instruction de skip, mais ne reçoit pas encore la porte
-> déterministe par tour du worker forké.
+#### Archiver et élaguer la mémoire
+
+`MEMORY.md` est généré à partir des fichiers de sujet actifs dans chaque
+répertoire de mémoire gérée, donc supprimer des lignes uniquement dans
+`MEMORY.md` ne survivra pas à la prochaine reconstruction de l'index. Pour
+supprimer définitivement les mémoires obsolètes et reconstruire `MEMORY.md`
+en une seule étape, exécutez `/forget <text>`.
+
+Pour retirer les fichiers de sujet obsolètes sans les supprimer, déplacez-les
+sous le répertoire `archive/` de premier niveau à l'intérieur d'une racine de
+mémoire gérée — par exemple
+`~/.qwen/projects/<project>/memory/archive/`, `~/.qwen/memories/archive/`, ou
+`.qwen/team-memory/archive/`. Les fichiers sous `archive/` de premier niveau
+restent sur disque et sont exclus des reconstructions de l'index `MEMORY.md`,
+du rappel automatique, de `search_memory`, de `/forget`, de la consolidation
+Dream, et de la migration de métadonnées ou de worktree.
+
+Seul le répertoire `archive/` de premier niveau directement à l'intérieur d'une
+racine de mémoire gérée est exclu (correspondance insensible à la casse) ; les
+répertoires imbriqués tels que `memory/project/archive/` restent de la mémoire
+active ordinaire. L'extraction automatique, `/remember`, et les workers Dream
+forkés appliquent une limite en lecture seule sur `archive/` de premier niveau,
+donc la maintenance en arrière-plan ne remplacera, ne modifiera ni ne supprimera
+les fichiers archivés.
+
+Déplacer des fichiers dans ou hors de `archive/` à la main ne réécrit pas le
+`MEMORY.md` généré ; l'index est régénéré la prochaine fois que Qwen écrit de
+la mémoire dans ce scope (extraction automatique, `/remember`, `/forget`, ou
+une exécution de `/dream` qui a modifié quelque chose). `/forget` ne scanne pas
+`archive/` — pour supprimer définitivement une mémoire archivée, supprimez le
+fichier lui-même, et pour en restaurer une, déplacez-la à nouveau dehors.
+L'archivage n'est pas non plus une pierre tombale : l'extraction automatique et
+`/remember` ne consultent pas les fichiers archivés, donc un fait encore en
+discussion peut être sauvegardé à nouveau comme nouveau sujet actif.
+
+Si un grand catalogue `MEMORY.md` déclenche l'avertissement de contexte
+always-on, vous pouvez également activer le [rappel structuré](#rappel-structuré-opt-in)
+(`memory.enableStructuredRecall: true`) pour que le catalogue plat ne soit plus
+chargé dans le contexte de session always-on.
 
 ### Nettoyage périodique
 
@@ -244,6 +289,8 @@ De là, vous pouvez :
 - Ouvrir le QWEN.md du projet
 - Parcourir le dossier de l'auto-memory
 
+Dans Web Shell, utilisez **Refresh** dans le panneau Memory pour recharger la liste de fichiers et le contenu du fichier sélectionné. Si une erreur de lecture temporaire a rendu le fichier en lecture seule, résolvez le problème et cliquez sur **Refresh** pour réessayer sans fermer le panneau. L'édition n'est restaurée qu'après une lecture complète ; le contenu tronqué reste en lecture seule. Un rafraîchissement est confirmé après que le fichier sélectionné est chargé complètement ou confirmé absent. Si le rafraîchissement de la liste de fichiers échoue, le panneau affiche une erreur. Si la mémoire change pendant le rafraîchissement de la liste de fichiers, le panneau vous demande de rafraîchir à nouveau avec un message de statut ; rien n'est écrit sur le disque. Votre brouillon non sauvegardé reste en place lorsque le rafraîchissement échoue ou est remplacé avant de recharger le fichier sélectionné. Un rafraîchissement qui recharge le fichier sélectionné remplace le brouillon. Pour utiliser `/memory refresh` depuis le composer, fermez d'abord le panneau ; la commande le rouvre et le chargement initial normal lit le contenu.
+
 ### `/memory migrate-team`
 
 Migre le niveau **mémoire d'équipe** (`.qwen/team-memory/`) vers le format de métadonnées structuré : chaque fichier gagne le frontmatter (nom, description, catégorie, mots-clés, scénarios d'utilisation) dont le rappel de mémoire a besoin. La mémoire personnelle et de projet est migrée automatiquement en arrière-plan une fois le [rappel structuré](#rappel-structuré-opt-in) activé ; la mémoire d'équipe est partagée via git, donc la réécriture s'exécute uniquement sur demande explicite et apparaît comme un commit vérifiable. Exécutez-le une fois par dépôt dans un workspace de confiance avec la mémoire d'équipe activée.
@@ -260,6 +307,8 @@ Enregistre immédiatement quelque chose dans l'auto-memory sans attendre que Qwe
 /remember toujours utiliser snake_case pour les noms de variables Python
 /remember l'environnement de staging est sur staging.example.com
 ```
+
+Les entrées sauvegardées avec `/remember` sont un contexte consultatif, pas des règles appliquées. Pour les restrictions qui doivent être appliquées avant l'exécution d'un outil, utilisez `/permissions` ([`permissions.deny`](../configuration/settings.md#permissions)) ; un [`PreToolUse` hook](./hooks.md) bloque également, mais seulement tant qu'il s'exécute réellement — voir la note en haut de cette page.
 
 ### `/forget <text>`
 
@@ -328,9 +377,9 @@ qwen mcp add deja-context deja mcp --context-search --timeout 8000 --include-too
 }
 ```
 
-3. Redémarrez Qwen Code pour que le nouveau serveur MCP soit chargé au démarrage de la session, puis exécutez `/mcp` pour confirmer que `deja-context` est connecté (voir [MCP Servers](./mcp.md)).
+3. Exécutez `/mcp` pour confirmer que `deja-context` est connecté. Une session interactive normale prend en compte la nouvelle entrée sans redémarrage. Si le serveur est absent, vérifiez les [restrictions d'approbation et de session du serveur MCP](./mcp.md#server-approval-and-session-restrictions).
 
-Pour supprimer le serveur plus tard, exécutez `qwen mcp remove deja-context` (ou supprimez l'entrée `deja-context` de `mcpServers` dans `~/.qwen/settings.json`) et redémarrez Qwen Code.
+Pour supprimer le serveur plus tard, exécutez `qwen mcp remove deja-context` (ou supprimez l'entrée `deja-context` de `mcpServers` dans `~/.qwen/settings.json`) ; une session interactive en cours prend en compte la suppression sans redémarrage.
 
 ---
 
@@ -355,4 +404,4 @@ Exécutez `/memory` et sélectionnez **Open auto-memory folder**. Toutes les mé
 
 Si l'auto-memory est activée mais que Qwen ne semble pas se souvenir des choses d'une session à l'autre, essayez d'exécuter `/dream` pour forcer un passage de nettoyage. Vérifiez également `/memory` pour confirmer que les deux interrupteurs sont activés.
 
-Pour les choses dont vous voulez toujours que Qwen se souvienne, ajoutez-les plutôt à QWEN.md — l'auto-memory fait au mieux, QWEN.md est garanti.
+Pour les directives que vous voulez toujours chargées dans le contexte, ajoutez-les plutôt à QWEN.md — le rappel de l'auto-memory est best-effort, alors que QWEN.md est toujours chargé. Les deux restent un contexte consultatif plutôt que des règles appliquées ; pour les restrictions qui doivent tenir même si le modèle ignore les instructions, configurez les [permissions](../configuration/settings.md#permissions) — les [hooks](./hooks.md) peuvent également bloquer, mais seulement tant qu'ils s'exécutent réellement.

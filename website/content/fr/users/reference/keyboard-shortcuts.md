@@ -16,6 +16,8 @@ Ce document liste les raccourcis clavier disponibles dans Qwen Code.
 | `Alt/Option+M`                 | Bascule la sortie Markdown entre les aperçus enrichis et le mode brut/source. Sur macOS, le terminal doit envoyer Option comme Meta.                                                                                                                                                                               |
 | `Shift+Tab` (`Tab` sur Windows) | Alterne entre les modes d'approbation (`plan` → `default` → `auto-edit` → `auto` → `yolo`)                                                                                                                                                                                                                                 |
 
+Lors de la confirmation de la sortie avec `Ctrl+C` ou `Ctrl+D`, appuyez à nouveau sur le même raccourci dans un délai d'une seconde. Cette fenêtre de confirmation s'applique également lorsque la boîte de dialogue d'authentification est ouverte. Pendant une tentative de connexion, `Ctrl+C` est ignoré ; avec un tampon de saisie vide, appuyez deux fois sur `Ctrl+D` dans la même fenêtre pour quitter.
+
 ## Invite de saisie
 
 | Shortcut                                              | Description                                                                                                                         |
@@ -67,7 +69,9 @@ Ces raccourcis s'appliquent lorsqu'une commande shell interactive au premier pla
 
 ## Boîte de dialogue des tâches en arrière-plan
 
-Focusrez la pilule des tâches en arrière-plan dans le pied de page (utilisez `Flèche bas` depuis un composer vide — cela traverse le panneau des agents en direct et, s'il est présent, la barre d'onglets Arena d'abord) et appuyez sur `Enter` pour ouvrir la boîte de dialogue. Elle liste les agents en arrière-plan, les shells, les moniteurs, les exécutions de workflow et les rêves mémoire.
+Placez le focus sur la pilule des tâches en arrière-plan dans le pied de page (utilisez `Flèche bas` depuis un composer vide — cela traverse le panneau des agents en direct et, s'il est présent, la barre d'onglets Arena d'abord) et appuyez sur `Enter` pour ouvrir la boîte de dialogue. Elle liste les agents en arrière-plan, les shells, les moniteurs, les exécutions de workflow et les rêves mémoire.
+
+Une approbation de workflow qui ouvre la liste automatiquement reste sélectionnée lorsque d'autres tâches démarrent ou se terminent et que la liste est réordonnée.
 
 | Shortcut                  | Description                                                                                                                                              |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -135,7 +139,7 @@ Un **simple clic** sur un lien hypertexte OSC 8 http(s) dans la zone d'affichage
 
 Dans tmux, certains terminaux traduisent les gestes du trackpad ou de la molette en simples séquences `Up Arrow` et `Down Arrow` avant que qwen-code ne les reçoive. Ces octets sont identiques à de véritables pressions sur les touches fléchées, donc qwen-code ne peut pas déterminer si vous vouliez faire défiler la zone d'affichage ou naviguer dans l'historique des prompts.
 
-Si le défilement au trackpad modifie l'historique des prompts dans tmux, assurez-vous que `ui.useTerminalBuffer` est activé ; utilisez ensuite `Shift+Up` / `Shift+Down`, ou la molette de la souris lorsque tmux transmet les événements de la molette à l'application (nécessite `ui.mouseTracking`). Si vous préférez le scrollback de l'hôte, ajustez les raccourcis souris de tmux pour les événements de la molette.
+Si le défilement au trackpad modifie l'historique des prompts dans tmux, assurez-vous que `ui.useTerminalBuffer` est activé ; utilisez ensuite `Shift+Up` / `Shift+Down`, ou la molette de la souris lorsque tmux transmet les événements de la molette à l'application (nécessite `ui.mouseTracking`). Si vous préférez que les simples `Up Arrow` / `Down Arrow` fassent défiler la zone d'affichage lorsque le composer est vide, définissez `ui.arrowKeysScrollTranscript` sur `true` — l'historique de saisie passe alors à `Ctrl+P` / `Ctrl+N` depuis un composer vide. Si vous préférez le scrollback de l'hôte, ajustez les raccourcis souris de tmux pour les événements de la molette.
 
 ## Intégration IDE
 

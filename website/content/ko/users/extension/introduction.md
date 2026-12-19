@@ -114,6 +114,10 @@ qwen extensions install owner/sample-qoder-plugin
 
 Qoder 플러그인에 루트의 `system-prompt.md`가 있으면 Qwen Code가 확장 컨텍스트로 로드합니다. 플러그인에 `QWEN.md`가 있거나 다른 컨텍스트 파일이 선언되어 있으면 모든 컨텍스트 파일이 유지되고 중복이 제거됩니다.
 
+Qoder [command hook](../features/hooks.md)은 `QODER_PLUGIN_ROOT`를 통해 번들 스크립트를 찾을 수 있습니다. 플러그인 매니페스트에 hook을 인라인으로 정의하거나, `hooks`를 상대 JSON 파일로 지정하거나, 기본값으로 `hooks/hooks.json`을 사용합니다. Bash에서는 `bash "${QODER_PLUGIN_ROOT}/hooks/check.sh"`와 같이 경로를 인용합니다. exec 형식에서는 셸 인용을 추가하지 않고 `command` 또는 개별 `args`에 `${QODER_PLUGIN_ROOT}`를 사용합니다.
+
+같은 디렉토리에 지원되는 [Agent Plugins v1](./agent-plugins.md) 매니페스트가 루트에 있으면 직접 설치 시 해당 형식을 사용하며 플러그인 hook을 건너뜁니다.
+
 #### Agent Plugins v1에서
 
 Qwen Code는 휴대 가능한 Agent Plugins v1 패키지를 `plugin.json`, `mcp.json`, `SKILL.md` 파일을 변환하거나 다시 작성하지 않고도 네이티브로 로드합니다:
@@ -124,29 +128,34 @@ qwen extensions link ./my-agent-plugin
 qwen extensions install owner/my-agent-plugin
 ```
 
-휴대 가능한 런타임은 Agent Skills와 stdio 및 Streamable HTTP MCP 서버를 지원합니다. Commands, agents, hooks, 클라이언트 네임스페이스 및 레거시 SSE MCP는 활성화되지 않습니다. 전체 지원 매트릭스는 [Agent Plugins v1](./agent-plugins.md)을 참조하세요.
+휴대 가능한 런타임은 Agent Skills와 stdio 및 Streamable HTTP MCP 서버를 지원합니다. 1.1.0 워킹 드래프트를 대상으로 하는 패키지는 루트 `hooks.json`을 제공할 수도 있습니다. 전체 지원 매트릭스는 [Agent Plugins v1](./agent-plugins.md)을 참조하세요.
 
 #### npm 레지스트리에서
 
-Qwen Code는 스코프된 패키지 이름을 사용하여 npm 레지스트리에서 확장을 설치하는 것을 지원합니다. 인증, 버전 관리 및 게시 인프라가 이미 갖춰진 프라이빗 레지스트리를 사용하는 팀에 이상적입니다.
+Qwen Code는 스코프드 또는 언스코프드 패키지 이름을 사용하여 npm 레지스트리에서 확장을 설치하는 것을 지원합니다. 인증, 버전 관리 및 게시 인프라가 이미 갖춰진 프라이빗 레지스트리를 사용하는 팀에 이상적입니다.
 
 ```bash
 # 최신 버전 설치
 qwen extensions install @scope/my-extension
 
+# 언스코프드 패키지 설치
+qwen extensions install my-extension
+
 # 특정 버전 설치
-qwen extensions install @scope/my-extension@1.2.0
+qwen extensions install my-extension @1.2.0
 
 # 사용자 정의 레지스트리에서 설치
 qwen extensions install @scope/my-extension --registry https://your-registry.com
 ```
+
+`package-name`과 ` @scope/package-name`이 모두 지원되며, 선택적으로 ` @version` 또는 ` @tag` 접미사를 사용할 수 있습니다. 기존 로컬 파일과 디렉토리가 우선합니다. 로컬 소스가 의도된 경우 `./my-extension`과 같이 명시적 경로를 사용하세요. `owner/repo` 형식은 GitHub 단축으로 계속 유지됩니다.
 
 `owner/repo` GitHub 단축 형식과의 모호성을 피하기 위해 스코프된 패키지(`@scope/package-name`)만 지원됩니다.
 
 **레지스트리 확인**은 다음 우선순위를 따릅니다:
 
 1. `--registry` CLI 플래그(명시적 재정의)
-2. `.npmrc`의 스코프된 레지스트리(예: `@scope:registry=https://...`)
+2. `.npmrc`의 스코프된 레지스트리(스코프드 패키지 전용, 예: `@scope:registry=https://...`)
 3. `.npmrc`의 기본 레지스트리
 4. 폴백: `https://registry.npmjs.org/`
 
@@ -283,6 +292,7 @@ qwen extensions update --all
   "commands": "commands",
   "skills": "skills",
   "agents": "agents",
+  "workflows": "workflows",
   "settings": [
     {
       "name": "API Key",
@@ -299,10 +309,11 @@ qwen extensions update --all
 - `mcpServers`: 구성할 MCP 서버의 맵. 키는 서버의 이름이고 값은 서버 구성입니다. 이 서버는 [`settings.json` 파일](../configuration/settings.md)에서 구성된 MCP 서버와 마찬가지로 시작 시 로드됩니다. 확장과 `settings.json` 파일이 동일한 이름의 MCP 서버를 구성하면 `settings.json` 파일에 정의된 서버가 우선합니다.
   - `trust`를 제외한 모든 MCP 서버 구성 옵션이 지원됩니다.
 - `channels`: 사용자 정의 채널 어댑터의 맵. 키는 채널 유형 이름이고 값은 `entry`(컴파일된 JS 진입점 경로)와 선택적 `displayName`을 가집니다. 진입점은 `ChannelPlugin` 인터페이스를 따르는 `plugin` 객체를 내보내야 합니다. 전체 가이드는 [Channel Plugins](../features/channels/plugins)를 참조하세요.
-- `contextFileName`: 확장에 대한 컨텍스트를 포함하는 파일의 이름. 확장 디렉토리에서 컨텍스트를 로드하는 데 사용됩니다. 이 속성이 사용되지 않지만 `QWEN.md` 파일이 확장 디렉토리에 있으면 해당 파일이 로드됩니다.
+- `contextFileName`: 확장 디렉토리에서 컨텍스트로 로드할 파일 이름 또는 정렬된 파일 이름 목록을 허용합니다. 이 필드가 생략되거나 비어 있으면 네이티브 확장은 확장 루트에 `QWEN.md`와 `AGENTS.md` 파일이 있으면 순서대로 로드합니다. 비어있지 않은 선택은 이러한 기본값을 대체합니다.
 - `commands`: 사용자 정의 명령어를 포함하는 디렉토리(기본값: `commands`). 명령어는 프롬프트를 정의하는 `.md` 파일입니다.
 - `skills`: 사용자 정의 skill을 포함하는 디렉토리(기본값: `skills`). Skill은 자동으로 발견되어 `/skills` 명령어를 통해 사용 가능해집니다.
 - `agents`: 사용자 정의 서브에이전트를 포함하는 디렉토리(기본값: `agents`). 서브에이전트는 특수화된 AI 어시스턴트를 정의하는 `.yaml` 또는 `.md` 파일입니다.
+- `workflows`: 워크플로우 스크립트를 포함하는 디렉토리 또는 디렉토리와 `.js` 파일의 목록(기본값: `workflows`). [사용자 정의 워크플로우](#사용자-정의-워크플로우)를 참조하세요.
 - `settings`: 확장에 필요한 설정 배열. 설치 시 사용자는 이러한 설정에 대한 값을 제공하라는 프롬프트를 받습니다. 값은 안전하게 저장되고 환경 변수로 MCP 서버에 전달됩니다.
   - 각 설정에는 다음 속성이 있습니다:
     - `name`: 설정의 표시 이름
@@ -395,6 +406,57 @@ Qwen Code가 시작되면 모든 확장을 로드하고 구성을 병합합니�
 ```
 
 확장 서브에이전트는 서브에이전트 관리자 대화상자의 "Extension Agents" 섹션에 나타납니다.
+
+매니페스트의 `mcpServers`와 마찬가지로, 확장 서브에이전트의 `mcpServers` 프론트매터에서 `trust`는 지원되지 않으며 서브에이전트 로드 시 제거됩니다.
+
+### 사용자 정의 워크플로우
+
+확장은 `workflows/` 하위 디렉토리에 `.js` 파일을 배치하거나 매니페스트의 `workflows`에 나열된 디렉토리와 파일에 배치하여 워크플로우 스크립트를 제공할 수 있습니다. 워크플로우는 [`tools.workflowsEnabled`](../configuration/settings.md) 설정으로 Workflows가 활성화된 경우에만 표시되며, 기본적으로 꺼져 있습니다. 설치 동의 프롬프트에는 어쨌든 나열됩니다.
+
+**예시**
+
+다음 구조의 `gcp`라는 확장이:
+
+```
+.qwen/extensions/gcp/
+├── qwen-extension.json
+└── workflows/
+    └── deep-research.js
+```
+
+스크립트가 `name: 'deep-research'`를 포함한 정적 `meta` 객체를 선언하면 하나의 워크플로우를 제공하며, `gcp:deep-research`로 등록됩니다 — 확장의 `name`, 콜론, 그리고 `meta.name`입니다. `/gcp:deep-research`로 실행하고, 다른 워크플로우에서 `workflow('gcp:deep-research')`로 호출하거나, 모델이 `Workflow({ name: 'gcp:deep-research' })`로 이름으로 실행하도록 합니다. 확장 skill과 마찬가지로 확장 워크플로우는 항상 소유자를 포함하므로 프로젝트나 사용자 워크플로우를 가리지 않습니다. 같은 확장이 같은 이름의 skill도 제공하면 skill이 `/gcp:deep-research`를 유지하고 워크플로우의 슬래시 명령어는 `/gcp.gcp:deep-research`로 변경됩니다(충돌하는 확장 명령어와 동일). `slashCommands.disabled` 항목이 `gcp:deep-research`로 작성되면 둘 다 제거합니다. 같은 이름의 사용자 또는 프로젝트 사용자 정의 명령어(예: `commands/gcp/deep-research.md`)가 마지막에 로드되어 슬래시 명령어를 가져가며, 워크플로우는 `workflow('gcp:deep-research')`로 계속 접근할 수 있습니다.
+
+각 스크립트는 정적 `export const meta = { name, description }` 블록을 선언해야 합니다. `description`은 설치 동의 프롬프트와 명령어 목록에 표시됩니다. 파일 이름은 `meta.name`과 다를 수 있으며, 호출은 항상 메타데이터 이름을 사용합니다. 여러 스크립트가 같은 `meta.name`을 선언하면 처음 발견된 스크립트가 유지됩니다. 500자를 초과하는 `description`은 표시되는 곳에서 짧아집니다.
+
+스크립트는 워크플로우가 언제 적용되는지를 설명하는 `whenToUse`도 선언할 수 있습니다:
+
+```js
+export const meta = {
+  name: 'deep-research',
+  description: 'Researches a question across the codebase and the web',
+  whenToUse:
+    'When the user asks for a sourced, multi-angle answer to an open question',
+};
+```
+
+`whenToUse`를 선언한 워크플로우만 설명과 함께 모델에 나열되어 요청이 일치할 때 모델이 시작할 수 있지만, 각 실행은 여전히 워크플로우 승인을 거칩니다. 이것이 없으면 모델은 워크플로우를 보지 못하며, 직접 호출하거나 이름으로 요청하거나 다른 워크플로우가 호출할 때 실행됩니다. `whenToUse`도 500자를 초과하면 `description`과 마찬가지로 짧아지며, 스크립트에 있으므로 변경하면 다음 업데이트에서 다시 동의를 요청합니다.
+
+대화형 UI에서는 `/gcp:deep-research`가 워크플로우를 직접 시작합니다. 헤드리스 모드와 ACP에서는 같은 명령어가 모델에게 이름으로 실행하도록 요청하며 승인이 뒤따릅니다.
+
+모델이 확장 워크플로우를 시작하도록 허용하면서 자체 스크립트를 작성하고 실행하는 것은 방지하려면 [`tools.workflowNameOnly`](../configuration/settings.md)(또는 `QWEN_CODE_WORKFLOW_NAME_ONLY=1`)로 배포하고 이름으로 워크플로우를 허용하세요(예: `Workflow(name:gcp:deep-research)`). 잠금은 모델이 시작하는 모든 실행을 이러한 규칙으로 주소 지정 가능하게 만들지만, 자체적으로 어떤 것도 승인하지는 않으므로 허용하지 않은 이름은 계속 요청해야 합니다.
+
+발견은 의도적으로 제한적입니다:
+
+- 각 디렉토리 바로 안의 `.js` 파일만 읽으며 하위 디렉토리는 무시됩니다.
+- `meta.name`은 소문자, 숫자, 하이픈만 사용해야 하며 문자로 시작하고 최대 41자까지 포함할 수 있습니다.
+- 선언된 모든 경로는 확장 디렉토리 안에 있어야 합니다. 링크된 확장(`qwen extensions link`)은 심볼릭 링크된 워크플로우 파일과 디렉토리를 건너뜁니다. 설치된 확장은 각 심볼릭 링크가 가리키는 파일로 이미 대체된 복사본입니다.
+- 256 KiB보다 큰 스크립트나 유효한 `meta` 블록이 없는 스크립트는 경고와 함께 건너뛰어집니다.
+
+확장 설치는 동의 프롬프트에 워크플로우를 나열합니다. 업데이트는 워크플로우를 추가하거나 제거하거나, 워크플로우의 이름이나 설명을 변경하거나, 스크립트의 코드를 변경할 때 다시 요청합니다. 코드만 변경된 경우 프롬프트가 변경된 스크립트의 이름을 지정합니다. 확장 워크플로우는 사용자가 저장한 워크플로우와 동일한 규칙을 따릅니다. 신뢰할 수 없는 폴더와 베어 모드에서 숨겨지며, 각 실행은 스크립트의 시작을 보여주는 일반적인 워크플로우 승인을 거칩니다. 이름이나 경로로 실행되는 워크플로우에 대한 "항상 허용"은 스크립트의 콘텐츠에 고정된 규칙으로 저장됩니다(예: `Workflow(name:gcp:deep-research,sha256:3f2a9c1d0b4e5f67)`). 따라서 스크립트가 변경되면 적용이 중지됩니다. `sha256` 없이 작성한 규칙(예: `Workflow(name:gcp:deep-research)`)은 스크립트의 모든 버전을 허용합니다.
+
+기본 `workflows/` 디렉토리의 파일 편집은 자동으로 감지됩니다. 다른 선언된 경로의 변경 사항은 `/reload-plugins` 또는 재시작 후에 적용됩니다.
+
+워크플로우를 제공하는 Claude Code 플러그인은 설치 시 변환됩니다. `workflows`를 선언하지 않은 플러그인은 `workflows/` 디렉토리를 유지하며 기본값으로 발견됩니다. 플러그인이 `workflows`를 선언하면 선언된 파일은 상대 경로를 유지하며 변환된 확장의 매니페스트에 명시적으로 나열되고 해당 파일만 발견됩니다. 다른 디렉토리의 같은 기본 이름을 가진 파일은 `meta.name` 값 아래에서 구분되며, 플러그인이 제공하는 `workflows/` 디렉토리는 복사되지만 읽히지 않습니다. 선언된 디렉토리 안의 심볼릭 링크는 대상이 플러그인 안에 있으면 일반 파일로 복사됩니다.
 
 ### 충돌 해결
 

@@ -20,6 +20,14 @@
 - `--yes`：跳过启动确认（与 `--in-place` 一起使用或 PR 作者无法推送时不生效）。在无法显示对话框的环境中必须使用。
 - 自由文本会传递给每次修复，例如 `/autofix-pr 123 do not change the public API`。
 
+## 严格监视和修复
+
+对于绑定到守护进程会话的 PR，在 PR watches 中选择 **Strict**，或使用 `/autofix-pr 123 --auto-workspace --watch --strict`。这会添加一个质量策略，而不是编辑或合并的权限。它在恢复时持续存在。修复 agent 处理可信评论、CI 失败和冲突，审计 diff 并在本地验证。独立的守护进程管道还会检查静默的 HEAD。它需要两次干净的盲审、对抗性审查以及针对该 HEAD 的真实验证报告。发现会被送回修复；新的 HEAD 会重新开始审查。缺少证据或轮次用尽需要人工关注。
+
+在 operator 设置中启用 `serve.autofixPr.centralDriver` 和 `serve.autofixPr.audit.enabled`。使用 `serve.autofixPr.audit.maxAuditRounds` 允许至少四轮审计（完整重试为八轮）。启动 `qwen serve --strict-verifier /absolute/path/to/trusted-verifier`。没有验证器时，独立执行会被阻止，而不是通过。仅终端的监视无法运行此守护进程管道。
+
+operator 在工作区之外提供可执行文件，而不是通过 PR 或项目设置（对于 `qwen-code` 本身，在仓库之外安装 `scripts/strict-pr-verifier.mjs` 的副本，例如 `install -m 700 scripts/strict-pr-verifier.mjs ~/.qwen/strict-verifiers/qwen-code-strict-verifier.mjs`）。它接收一个 JSON 参数，包含 `prKey`、`headSha`、`checkout`，以及可选的 `baseRefName` 和 `headRefName`。它必须独立检查确切的修订版本，隔离不受信任的代码，测试更改的行为并编辑掉密钥。它直接运行而不使用 shell，使用经过整理的非密钥环境（保留工具 `PATH`，剥离 token、API 密钥和 Node 加载器覆盖（如 `NODE_OPTIONS`）），受审计轮次超时限制，取消时进行进程组终止，stdout 限制为 16 KiB。退出零并打印一个 JSON 对象，重复 `prKey` 和 `headSha`，包含 `status` 和简洁的 `evidence`。对于 `passed`，包含描述结果或为什么比较不适用的 `scenario`、`ab` 和 `mutation` 字符串。对于 `not_applicable`，需要 `noExecutableChange: true` 并解释原因。对于可重现的缺陷使用 `failed`，对于缺少先决条件使用 `blocked`，对于不确定性使用 `inconclusive`。守护进程检查报告结构和身份，而不是 operator 测量的真实性。
+
 ## 开始之前
 
 - `gh` 已登录，并且对 PR 分支有推送权限：对同仓库 PR 有写权限，或者是你自己的 fork，或者是允许维护者编辑的 fork。
@@ -27,6 +35,7 @@
 - 该 skill 通过 `autofix_pr` 工具运行其 helper。在你于本会话中启动或恢复的监视上，一轮的 helper——包括推送和回复——无需询问即可运行。启动或恢复监视、对其进行调度，以及从另一个会话接管——`/autofix-pr stop <n>` 指定 PR 即属于此类——每次仍然需要询问（在 [Auto Mode](./auto-mode.md) 中由其分类器决定，但启动始终由你确认），`gh pr view` 和创建调度任务也是如此。拒绝 shell 命令的规则（例如 `Bash` 或 `Bash(qwen autofix-pr *)`）同样会拒绝该工具的调用，针对它的询问规则会让调用继续询问，而你拒绝规则中的 `AutofixPr(command:push)` 会阻止所有推送。你在 shell 工具上设置的 PreToolUse hook 看不到这些调用；请在 `autofix_pr` 上设置。在带有 push 或 sync 会运行的 git hook（`pre-push`、`post-checkout`、`post-merge`、`reference-transaction`）的 clone 中——worktree 内的 hook 路径（例如 husky 的），或者运行 PR 中文件所指定的内容的 hook 管理器（例如 pre-commit 或 lefthook）——`sync` 和 `push` 也会询问，除非修复无需询问即可运行（见下文）。对于 git 目录位于 worktree 内（而非 clone 自身）的子模块的 worktree 的每个 helper 也是如此，而针对 shell 命令的询问规则在这里同样适用。该 skill 还授予读取 `.qwen/tmp/` 下自身文件的权限，在其中写入其修复简报、回复计划和你的指令，以及列出调度任务。这些文件位于 clone 的主 worktree 中；从链接 worktree 中启动的会话读写这些文件同样需要询问。
 - 启动问题还提供**启动，修复无需询问即可运行**：修复 agent 的命令——PR worktree 中的构建、测试、提交——随后在该监视期间无需询问即可运行，但需再经过一个确认对话框（拒绝该对话框会取消启动；请再次运行 `/autofix-pr <n>`）。它的 agent 会像 [YOLO](./approval-mode.md) 会话那样运行：使用你的 `git` 和 `gh` 凭据，能够访问 worktree 之外的文件，绕过你的询问规则；你的拒绝规则仍然生效。这种状态持续到监视被停止、以普通的**启动**（或 `--yes`）重新启动，或者会话退出或被清除；`/autofix-pr resume` 会再次询问。选择普通的**启动**，则在默认的[审批模式](./approval-mode.md)下，它的每条命令都会先询问，这适合你持续关注的监视。接管监视和 `/autofix-pr resume` 会提供相同的选择。只有你能回答该对话框：没有已保存的规则、[Auto Mode](./auto-mode.md) 的分类器或 `--yes` 可以代替，并且在不受信任的文件夹中以及通过 stream-json 驱动 Qwen Code 的程序会被拒绝。在 `autofix_pr` 工具不可用的环境中（你设置中的工具允许列表可能会将其排除），helper 通过 shell 运行，并且每个都会先询问。
 - 如果 PR 的作者无法向仓库推送，那么它实际上是在运行别人的代码，而你的 `gh` 和 `git` 凭据在修复验证时是可访问的。这样的 PR 永远不会被监视：只提供 `--once`、`--audit`，或一次性的 `--in-place`（不带 `--watch` 或 `--every`），并且在确认提示中会明确说明，且 `--yes` 不会跳过该确认。
+- 该 skill 仅在本会话持有此处的监视时才会提供给模型：它从当前所在目录启动或恢复的监视，或者其调度任务命名本会话并与其 `schedule` 记录的任务匹配的监视（持久任务在守护进程重启后仍然存在，因此其轮次仍然可以到达该 skill）。所有其他会话都不会在 `<available_skills>` 中包含该条目，因此普通会话不会携带它——包括同一 clone 的兄弟会话和 `/clear` 之后的会话，后者也会丢弃离开会话调度的仅会话监视任务。守护进程会话的监视任务是持久的，可以在 `/clear` 后存活；它会持续触发直到 `/autofix-pr stop <n>` 或其过期。`/resume` 和 `/branch` 在切换完成后会丢弃它们；切换失败并返回会话时则保留它们，因此其监视会继续。在 `/cd` 到另一个 clone 后，该 skill 不再为本会话在那里确认的监视提供；已调度的监视仍保持 skill 可达，因为该监视自身的轮次仍然需要它。当 cron 启用且未设置 shell 沙箱时，`/autofix-pr` 本身始终可用——输入它会加载 skill，无论列表显示什么。在没有持有监视的会话中用自然语言要求模型监视 PR 会被拒绝，并显示一条消息指明 `/autofix-pr <pr>` 和 `/autofix-pr resume <pr>`，或者指明 `tools.executionSandbox` 或 cron（如果这是阻止该 skill 在会话中使用的原因）；请使用斜杠命令启动。调度一个命令仅看起来像监视探针的任务不会提供该 skill：探针必须命名 helper 记录的任务。你自己命名的 `autofix-pr` 项目或个人 skill 永远不会以这种方式被限制。
 
 启动时，它会请求一次确认，告知将推送到哪里、将在 PR 上回复并解决其已验证并推送修复的 review thread（除非 `--no-resolve` 或 `--no-reply`），以及（在 worktree 模式下）修复是否可以无需询问即运行其命令；使用 `--in-place` 时，修复始终在你的审批模式下于前台有人值守运行。
 

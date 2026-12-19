@@ -6,7 +6,7 @@ Ela complementa, e não substitui, estas documentações existentes:
 
 | Doc existente                                                                        | Público-alvo            | Fonte da verdade para                                    |
 | ------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------- |
-| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | Operadores              | Início rápido para usuários, flags, modelo de ameaças    |
+| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | Operadores              | Início rápido para usuários e links para as outras páginas de usuário do daemon |
 | [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                             | Implementadores de protocolo | Catálogo de rotas HTTP, formatos de request/response, códigos de erro |
 | [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md) | Usuários do SDK         | Passo a passo completo em TypeScript                     |
 | [`../daemon-client-adapters/`](../daemon-client-adapters/)                           | Autores de adaptadores  | Docs de design do adaptador de cliente legado            |
@@ -129,9 +129,10 @@ Use estas âncoras ao transitar da documentação para o código mais recente da
 | Capacidades   | `SERVE_PROTOCOL_VERSION = 'v1'`; tags registradas e condicionais são definidas pelo registro autoritativo.                                                                                             | [`11`](./11-capabilities-versioning.md)                                                                         |
 | Session shell | `POST /session/:id/shell` existe atrás de `--enable-session-shell`, autoridade bearer ou loopback confiável, e `X-Qwen-Client-Id` vinculado à sessão; a tag de capacidade é condicional.                                          | [`11`](./11-capabilities-versioning.md), [`17`](./17-configuration.md), [`20`](./20-quickstart-operations.md)   |
 | Rate limiting | Limite de taxa HTTP opcional por tier é exposto por flags/env de CLI e tag de capacidade condicional.                                                                                               | [`11`](./11-capabilities-versioning.md), [`17`](./17-configuration.md)                                          |
+
 ### Clientes / SDK
 
-| Área                         | Estado atual                                                                                                                                                | Documentação principal                                                                                                                                  |
+| Área                         | Estado atual                                                                                                                                                | Docs principais                                                                                                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Cliente daemon do SDK TypeScript | `DaemonClient`, `DaemonSessionClient`, `DaemonAuthFlow`, parser SSE, redutores de eventos, preflight de recursos e exportações de transcrição de UI estão documentados.            | [`13`](./13-sdk-daemon-client.md)                                                                                                             |
 | Camada de transcrição de UI compartilhada   | O SDK `daemon/ui/*` normaliza eventos do daemon em 42 tipos de eventos semânticos de UI, os reduz em blocos de transcrição e fornece renderizadores/auxiliares de conformidade. | [`14`](./14-cli-tui-adapter.md), [`../daemon-ui/README.md`](../daemon-ui/README.md), [`../daemon-ui/MIGRATION.md`](../daemon-ui/MIGRATION.md) |
@@ -140,7 +141,7 @@ Use estas âncoras ao transitar da documentação para o código mais recente da
 
 ### Referência e operações
 
-| Área                    | Estado atual                                                                                                                                             | Documentação principal                          |
+| Área                    | Estado atual                                                                                                                                             | Docs principais                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Configuração           | Flags completas de `qwen serve`, variáveis de ambiente, `settings.json`, `ServeOptions`, `BridgeOptions` e constantes importantes são coletadas em uma página.                   | [`17`](./17-configuration.md)         |
 | Quickstart / operações | O caminho de inicialização mais curto, receitas de inicialização, verificações com curl, comportamento de autenticação do Web Shell, divisão de rotas, comportamento de desligamento e o limite de embedding são abordados. A receita de ciclo de vida interna do `createServeApp` está em [`02`](./02-serve-runtime.md). | [`20`](./20-quickstart-operations.md) |

@@ -239,4 +239,4 @@ flowchart TD
 - `packages/cli/src/serve/server.ts`（`daemonTelemetryMiddleware`、access-log 中间件）
 - 配置：[`17-configuration.md`](./17-configuration.md)
 - 错误分类：[`18-error-taxonomy.md`](./18-error-taxonomy.md)
-- 用户操作指南：[`../../users/qwen-serve.md`](../../users/qwen-serve.md)
+- 用户操作指南：[`../../users/qwen-serve-manage.md`](../../users/qwen-serve-manage.md)

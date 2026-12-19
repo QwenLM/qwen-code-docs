@@ -377,16 +377,17 @@ qwen mcp add firecrawl \
 
 ### SerpApi
 
-SerpApi による公式のホスト型 MCP サーバーで、Google、Baidu、Bing などの検索エンジンからのリアルタイム構造化検索結果を単一のツールを通じて提供します。検索クエリとそのパラメータは SerpApi に送信されます。
+SerpApi による公式のホスト型 MCP サーバーで、Google、Bing、Baidu およびその他の検索エンジンからのリアルタイム構造化検索結果、ならびにページ抽出、ウェブサイトのマッピングとクロールを提供します。検索クエリとそのパラメータ、および読み取りを依頼した URL は SerpApi に送信されます。
 
 - **ドキュメント:** https://serpapi.com/integrations/mcp
 - **コスト:** 有料（無料プランあり）
 - **API キー取得:** https://serpapi.com/manage-api-key
-- **適している用途:** 幅広い選択肢のある検索エンジンからの構造化結果
+- **最適な用途:** 幅広い検索エンジンからの構造化結果とウェブページ抽出
 
 #### 利用可能なツール
 
 - `search` — Web search、オプションで結果を Markdown として返す
+- `extract` — 単一のウェブページを抽出、ウェブサイトの URL をマッピング、または複数ページをクロールして抽出
 
 #### セットアップ
 
@@ -414,7 +415,7 @@ qwen mcp add serpapi \
 }
 ```
 
-`${SERPAPI_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。キーは検索時にのみ必要です。有効な API キーがない場合、サーバーは接続してツールをリストしますが、`search` はエラーを返します。
+`${SERPAPI_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。キーは検索時にのみ必要です。有効な API キーがない場合、サーバーは接続してツールをリストしますが、`search` と `extract` はエラーを返します。
 
 ---
 
@@ -518,5 +519,103 @@ qwen mcp add you -t http "https://api.you.com/mcp?profile=free"
 ```
 
 `${YDC_API_KEY}`を実際のYou.com APIキーに置き換えるか、環境変数として設定してください。
+
+---
+
+### SpecStream
+
+SpecStream によるホスト型 MCP サーバーで、ウェブ検索、ページ読み取り、マルチステップ研究を提供します。検索クエリ、読み取りを依頼した URL、研究質問は SpecStream に送信されます。
+
+- **ドキュメント:** https://specstream.ai/docs/mcp
+- **料金:** 有料（プリペイド残高からの呼び出し課金。新規アカウントは $10 のクレジット付き）
+- **API キーの取得:** https://specstream.ai/workspace (Agents & API)
+- **最適な用途:** 各結果にソース URL と公開日付を含むウェブ検索、およびページや PDF を Markdown として読み取る場合
+
+#### 利用可能なツール
+
+- `search_web` — ウェブ検索
+- `read_pages` — 最大 20 ページのページまたはドキュメントを Markdown またはテキストとして読み取る
+- `research_price`、`start_research`、`get_research` — マルチステップ研究レポートの価格確認、開始、読み取り
+
+このサーバーでは、SpecStream アカウントに保存されたリストとモニター用のツールも提供されています。
+
+#### セットアップ
+
+**方法 1: CLI コマンド（リモート MCP）**
+
+```bash
+qwen mcp add specstream \
+  -t http \
+  "https://api.specstream.ai/mcp" \
+  -H "Authorization: Bearer ${SPECSTREAM_API_KEY}"
+```
+
+**方法 2: `settings.json`（リモート MCP）**
+
+```json
+{
+  "mcpServers": {
+    "specstream": {
+      "httpUrl": "https://api.specstream.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPECSTREAM_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${SPECSTREAM_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。
+
+---
+
+### SearchApi
+
+SearchApi のホスト型 MCP サーバーで、Google（ウェブ、マップ、ショッピング、フライト、ホテル、ニュース、Scholar、Trends）、Amazon、YouTube、Reddit、GitHub およびその他のサイトからのリアルタイム検索結果を構造化 JSON で提供します。検索クエリとそのパラメータは SearchApi に送信されます。
+
+- **ドキュメント:** https://www.searchapi.io/integrations/mcp
+- **料金:** 有料（新規アカウントは 100 件の無料リクエスト付き）
+- **API キーの取得:** https://www.searchapi.io/mcp_integrations（https://www.searchapi.io でサインアップ後、統合を作成してその MCP トークンをコピーします。通常の SearchApi API キーはここでは受け付けられません）
+- **最適な用途:** Google の各種バーティカルとサイト固有の検索（ショッピング、旅行、動画、フォーラム、コード）からの構造化結果。統合ごとに選択されるツールのセット
+
+#### 利用可能なツール
+
+ツールは統合作成時に選択するバンドルで提供されるため、サーバーがリストするツールはその選択によって異なります。バンドルには以下が含まれます。
+
+- Web Search — Google と Seznam のウェブ検索、および Google のリダイレクトリンクの解決
+- News Search — Google News、DuckDuckGo News、Naver News、Baidu News
+- Google Maps、Google Travel、Google Shopping、Google Scholar、Google Trends — 各 Google サービスに対応
+- YouTube、Reddit、GitHub、Hacker News、Wikipedia — 検索、動画のトランスクリプト、投稿とコメント、リポジトリと記事
+- Amazon、Walmart、eBay およびその他のショッピングサイト — 商品検索と詳細情報
+
+ドキュメントページにすべてのバンドルとツールが記載されています。
+
+#### セットアップ
+
+**方法 1: CLI コマンド（リモート MCP）**
+
+```bash
+qwen mcp add searchapi \
+  -t http \
+  "https://www.searchapi.io/mcp" \
+  -H "X-MCP-Token: ${SEARCHAPI_MCP_TOKEN}"
+```
+
+**方法 2: `settings.json`（リモート MCP）**
+
+```json
+{
+  "mcpServers": {
+    "searchapi": {
+      "httpUrl": "https://www.searchapi.io/mcp",
+      "headers": {
+        "X-MCP-Token": "${SEARCHAPI_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+`${SEARCHAPI_MCP_TOKEN}` を統合の MCP トークンに置き換えるか、環境変数として設定してください。トークンは `Authorization` ではなく `X-MCP-Token` ヘッダーに指定します。`Authorization` は SearchApi が OAuth 用に予約しています。
 
 ---

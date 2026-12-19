@@ -307,6 +307,6 @@ sequenceDiagram
 - `packages/cli/src/serve/loopback-binds.ts`
 - `packages/cli/src/serve/auth/device-flow.ts`
 - `packages/cli/src/serve/auth/qwen-device-flow-provider.ts`
-- ユーザー向け脅威モデル: [`../../users/qwen-serve.md`](../../users/qwen-serve.md)
+- ユーザー向け脅威モデル: [`../../users/qwen-serve-security.md`](../../users/qwen-serve-security.md#default-deployment-threat-model)
 - ワイヤーリファレンス: [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)
 

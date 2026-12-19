@@ -1,4 +1,4 @@
-# Worktree
+# Worktrees
 
 > 현재 세션을 벗어나지 않고 임시 [git worktree](https://git-scm.com/docs/git-worktree)에서 실험적 작업을 격리합니다. 모델이 메인 체크아웃과 분리하고 싶은 광범위한 편집을 수행하려 할 때, 또는 서브에이전트를 전용 샌드박스에서 작업하게 하고 싶을 때 유용합니다.
 
@@ -79,10 +79,10 @@ Worktree는 네 가지 독립적인 경로에서 활성화됩니다:
 
 ## 생성되는 것
 
-모든 Qwen이 관리하는 worktree는 프로젝트의 `.qwen` 디렉토리 아래에 배치됩니다:
+기본적으로 모든 Qwen이 관리하는 worktree는 `<repoRoot>/.qwen/worktrees/<slug>/` 아래에 배치됩니다. `worktree.root`를 통해 저장소 기준 다른 디렉토리로 변경할 수 있습니다([설정](#설정) 참조):
 
 ```
-<repoRoot>/.qwen/worktrees/<slug>/         # 작업 디렉토리
+<repoRoot>/<worktree.root>/<slug>/         # 작업 디렉토리 (기본값: .qwen/worktrees)
                           ↳ branch worktree-<slug>   # 현재 브랜치에서 생성
 ```
 
@@ -91,7 +91,7 @@ Worktree는 네 가지 독립적인 경로에서 활성화됩니다:
 - **Hook** — worktree의 `core.hooksPath`가 자동으로 메인 레포의 `.husky/`(선호) 또는 `.git/hooks/`를 가리키도록 설정되어, worktree 내부의 커밋에서도 기존 pre-commit / commit-msg hook이 트리거됩니다.
 - **선택적 심볼릭 링크** — `worktree.symlinkDirectories`([설정](#설정) 참조)에 나열된 디렉토리는 메인 레포에서 새 worktree로 심볼릭 링크되어, `node_modules` 같은 무거운 디렉토리를 재설치 없이 재사용할 수 있습니다.
 
-범용 worktree 경로는 **설정할 수 없습니다** — CLI가 재시작 및 오래된 정리 스윕에서 찾을 수 있도록 `<repoRoot>/.qwen/worktrees/` 아래에 위치해야 합니다. (관련 없는 `agents.arena.worktreeBaseDir` 설정은 [Agent Arena](./arena.md) worktree만 제어하며, `~/.qwen/arena/` 아래 별도의 경로 트리를 사용합니다.)
+`worktree.root` 경로는 저장소 루트 기준 상대 경로여야 합니다(절대 경로, `..` 탐색, `.git`, `.qwen` 직접 참조, 커스텀 루트 심볼릭 링크 접두사는 거부됩니다). 관련 없는 `agents.arena.worktreeBaseDir` 설정은 [Agent Arena](./arena.md) worktree만 제어하며, `~/.qwen/arena/` 아래 별도의 경로 트리를 사용합니다.
 
 ## 푸터 및 상태 표시줄
 
@@ -188,15 +188,15 @@ CLI를 `--resume <sessionId>`로 시작하거나(`/resume`에서 세션을 선�
 
 크래시 또는 `--no-cleanup` 종료에서 생존한 임시 에이전트 worktree는 모든 CLI 시작 시 회수됩니다. 보수적인 실패 폐쇄 규칙을 따릅니다:
 
-| 가드                                     | 동작                                           |
-| ---------------------------------------- | ---------------------------------------------- |
-| 슬러그가 `agent-<7hex>` 패턴과 일치해야 함 | 사용자가 생성한 이름 있는 worktree는 절대 건드리지 않습니다. |
-| 디렉토리 `mtime` > 30일                  | 더 최근 항목은 건너뜁니다.                     |
-| 커밋되지 않은 추적 변경이 있음           | 항목을 건너뜁니다(삭제하지 않음).             |
-| 원격에서 도달할 수 없는 커밋이 있음      | 항목을 건너뜁니다(삭제하지 않음).             |
-| git 상태를 읽는 중 오류 발생             | 항목을 건너뜁니다(삭제하지 않음).             |
+| 가드                                                     | 동작                                                                                                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 슬러그가 `agent-<7hex>` 패턴과 일치해야 함               | 다른 이름은 절대 건드리지 않습니다. 정확히 `agent-<7hex>`로 이름 지은 worktree는 임시 에이전트 worktree와 구별할 수 없으며 스윕 대상이 **됩니다**.          |
+| 디렉토리 `mtime` > 30일                                  | 더 최근 항목은 건너뜁니다.                                                                                                                                 |
+| 커밋되지 않은 작업 — 추적, 미추적, git-ignored 모두 포함 | 항목을 건너뜁니다(삭제하지 않음). 일회용 빌드 출력, 심볼릭 링크, 세션 마커만 예외입니다 — 아래 노트 참조.                                                  |
+| 원격에서 도달할 수 없는 커밋이 있음                      | 항목을 건너뜁니다(삭제하지 않음).                                                                                                                          |
+| git 상태를 읽는 중 오류 발생                             | 항목을 건너뜁니다(삭제하지 않음).                                                                                                                          |
 
-이름 있는 사용자 worktree(`enter_worktree` 슬러그)는 **절대** 자동 정리되지 않습니다 — 제거를 요청할 때까지 유지됩니다.
+이름 있는 사용자 worktree(`enter_worktree` 슬러그)는 한 가지 예외를 제외하고 절대 자동 정리되지 않습니다: 예약된 `agent-<7hex>` 형태는 스윕이 임시 에이전트 worktree와 구별할 수 없으므로, 커밋되지 않은 내용과 병합되지 않은 커밋이 없으면 30일 후에 회수됩니다. 유지하려는 작업에는 다른 이름을 사용하세요.
 
 ## `exit_worktree action="remove"` 안전 가드
 
@@ -210,12 +210,14 @@ CLI를 `--resume <sessionId>`로 시작하거나(`/resume`에서 세션을 선�
 
 ## 설정
 
-두 가지 설정이 범용 worktree 경험을 조정합니다:
+네 가지 설정이 범용 및 Web Shell worktree 경험을 조정합니다:
 
-| 키                                  | 타입       | 기본값      | 효과                                                                                                                                                                                                                                                                    |
-| ----------------------------------- | ---------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui.hideBuiltinWorktreeIndicator`   | boolean    | `false`     | 내장 `⎇ worktree-… (…)` 푸터 행을 숨깁니다. `worktree` 필드는 여전히 커스텀 상태 표시줄 스크립트에 전달됩니다. 상태 표시줄에서 이미 worktree를 렌더링하는 경우에만 `true`로 설정하세요. 그렇지 않으면 모든 UI affordance가 사라집니다.                                  |
-| `worktree.symlinkDirectories`       | `string[]` | `undefined` | 생성 시 모든 범용 worktree로 심볼릭 링크할 메인 레포의 디렉토리. 경로는 레포 루트 기준 상대 경로입니다. 절대 경로와 `..`를 포함하는 항목은 거부됩니다. 누락된 소스와 기존 대상은 자동으로 건너뜁니다(덮어쓰기 없음).                                                    |
+| 키                                  | 타입       | 기본값            | 효과                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | ---------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.hideBuiltinWorktreeIndicator`   | boolean    | `false`           | 내장 `⎇ worktree-… (…)` 푸터 행을 숨깁니다. `worktree` 필드는 여전히 커스텀 상태 표시줄 스크립트에 전달됩니다. 상태 표시줄에서 이미 worktree를 렌더링하는 경우에만 `true`로 설정하세요. 그렇지 않으면 모든 UI affordance가 사라집니다.                                                           |
+| `worktree.defaultForNewSessions`    | boolean    | `true`            | Web Shell 전용: 신뢰된 Git 워크스페이스의 새 세션은 컴포저에서 기본적으로 Worktree 모드로 설정됩니다(첫 메시지 전송 시 worktree가 생성됨). `false`로 설정하면 현재 브랜치가 기본값이 됩니다. 명시적 모드 선택과 데몬 API는 변경되지 않습니다.                                                |
+| `worktree.root`                     | string     | `.qwen/worktrees` | 범용 CLI worktree와 Web Shell 세션 worktree가 생성되는 저장소 기준 상대 디렉토리. 절대 경로, `..` 탐색, `.git`, `.qwen` 직접 참조, 커스텀 루트 심볼릭 링크 접두사는 거부됩니다.                                                                                                             |
+| `worktree.symlinkDirectories`       | `string[]` | `undefined`       | 생성 시 모든 범용 worktree로 심볼릭 링크할 메인 레포의 디렉토리. 경로는 레포 루트 기준 상대 경로입니다. 절대 경로, `..`, `.git`, `.qwen`, `worktree.root`와 겹치는 경로는 거부됩니다. 누락된 소스와 기존 대상은 자동으로 건너뜁니다.                                                        |
 
 예시:
 
@@ -223,16 +225,17 @@ CLI를 `--resume <sessionId>`로 시작하거나(`/resume`에서 세션을 선�
 // ~/.qwen/settings.json 또는 <repo>/.qwen/settings.json
 {
   "worktree": {
+    "root": ".worktrees",
     "symlinkDirectories": ["node_modules", ".turbo", "dist"],
   },
 }
 ```
 
-모든 worktree 생성 경로에 적용됩니다: `--worktree` 플래그, `enter_worktree` 도구, `agent isolation: "worktree"`.
+모든 worktree 생성 경로에 적용됩니다: `--worktree` 플래그, `enter_worktree` 도구, `agent isolation: "worktree"`, Web Shell / 데몬 세션 worktree.
 
 범용 worktree와 관련 없지만 알아두면 좋은 설정:
 
-- `agents.arena.worktreeBaseDir` — **Agent Arena** worktree 배치를 제어합니다(기본값 `~/.qwen/arena`). 범용 worktree에는 영향을 주지 않으며, 범용 worktree는 항상 `<repoRoot>/.qwen/worktrees/` 아래에 위치합니다.
+- `agents.arena.worktreeBaseDir` — **Agent Arena** worktree 배치를 제어합니다(기본값 `~/.qwen/arena`). 범용 worktree에는 영향을 주지 않으며, 범용 worktree는 `worktree.root`(기본값 `<repoRoot>/.qwen/worktrees/`)를 사용합니다.
 
 `worktree.sparsePaths`에 대한 스키마는 아직 없습니다 — 로드맵 항목입니다([제한사항](#제한사항) 참조).
 
@@ -250,8 +253,8 @@ CLI를 `--resume <sessionId>`로 시작하거나(`/resume`에서 세션을 선�
 
 다음 경우 실행이 거부됩니다:
 
-- CLI가 git 레포지토리에 있지 않은 경우.
-- 현재 작업 디렉토리가 이미 `.qwen/worktrees/` 내부인 경우(중첩 worktree 불가).
+- CLI가 git 저장소에 있지 않은 경우.
+- 현재 작업 디렉토리가 이미 링크된 git worktree 내부이거나 설정된 `worktree.root` 내부인 경우(중첩 worktree 불가).
 
 ### `exit_worktree`
 
@@ -342,4 +345,4 @@ PR fetch 실패 모드(종료 코드 != 0, worktree 생성되지 않음):
 세션 소유권 가드입니다. 원래 세션을 이어가기하고 거기서 종료하거나, 제안된 `git worktree remove …` 명령을 수동으로 실행하세요.
 
 **오래된 `agent-<hex>` worktree가 계속 쌓입니다.**
-30일 차단 기간은 보수적입니다. `git worktree list && git worktree remove <path>`로 수동 정리하거나, 기다리세요 — 30일 경과 후 다음 CLI 시작 시 clean하고 push된 상태라면 회수됩니다.
+30일 차단 기간은 보수적입니다. `git worktree list && git worktree remove <path>`로 수동 정리하거나, 기다리세요 — 30일 경과 후 다음 CLI 시작 시 커밋되지 않은 작업(일회용 빌드 출력과 심볼릭 링크를 제외한 추적, 미추적, git-ignored)과 병합되지 않은 커밋이 없다면 회수됩니다. `--debug`로 실행하고 `cleanupStaleAgentWorktrees: keeping`을 grep하면 스윕이 어떤 항목을 거부했는지와 그 이유를 확인할 수 있으며, `worktreeHasWork: waiving`를 grep하면 어떤 항목이 어떤 예외로 제거를 허용했는지 확인할 수 있습니다.

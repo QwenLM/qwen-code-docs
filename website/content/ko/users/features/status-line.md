@@ -37,11 +37,11 @@ Status line을 설정하는 가장 쉬운 방법은 `/statusline` 명령어입�
 /statusline
 ```
 
-이렇게 하면 프리셋 모드 설정기가 열립니다. 방향 키로 탐색하고, 스페이스로 항목을 토글하고, 엔터로 확인합니다. 선택 사항이 자동으로 설정에 저장됩니다.
+이렇게 하면 입력 영역 위에 프리셋 모드 설정기가 열립니다. 방향 키로 탐색하고 스페이스로 항목이나 테마 색상을 토글하세요. 실제 푸터가 즉시 업데이트되며, 저장된 status line과 동일한 너비, 줄바꿈, 2행 제한을 사용합니다. 설정 중에도 입력은 보이지만 비활성 상태입니다. Enter로 저장하고, Esc로 취소하여 저장된 status line을 복원합니다(검색이 활성 상태이면 첫 Esc로 검색이 초기화됩니다).
 
-사용 가능한 행이 16개 미만이면 대화상자가 검색이나 미리보기 없는 간결한 목록 전용 레이아웃으로 전환됩니다.
+사용 가능한 행이 16개 미만이면(크롬 12행 + 항목 4행) 대화상자가 검색 없는 간결한 목록 전용 레이아웃으로 전환됩니다. 실제 푸터 미리보기는 계속 표시됩니다.
 
-`/statusline`에 특정 지시를 제공하여 명령어 모드 설정을 생성하게 할 수도 있습니다:
+`/statusline`에 특정 지시를 전달하여 명령어 모드 설정을 생성하도록 할 수도 있습니다:
 
 ```
 /statusline show model name and context usage percentage
@@ -51,7 +51,7 @@ Status line을 설정하는 가장 쉬운 방법은 `/statusline` 명령어입�
 
 ## 프리셋 모드
 
-프리셋 모드는 선택하여 조합할 수 있는 내장 데이터 항목을 제공합니다 — 셸 명령어 없음, `jq` 없음, 스크립팅 없음. 항목은 한 줄에 `item1 | item2 | item3`으로 렌더링됩니다.
+프리셋 모드는 선택하여 조합할 수 있는 내장 데이터 항목을 제공합니다 — 셸 명령어 없음, `jq` 없음, 스크립팅 없음. 항목은 한 줄에 `item1 · item2 · item3`으로 렌더링됩니다.
 
 ### 설정
 
@@ -78,8 +78,8 @@ Status line을 설정하는 가장 쉬운 방법은 `/statusline` 명령어입�
 | 필드                   | 유형       | 필수 | 설명                                                                                                      |
 | ---------------------- | ---------- | ---- | --------------------------------------------------------------------------------------------------------- |
 | `type`                 | `"preset"` | 예   | `"preset"`이어야 합니다                                                                                   |
-| `items`                | string[]   | 예   | 표시할 프리셋 항목 ID의 정렬된 목록 (아래 표 참조). 항목은 `\|`를 구분자로 결합됩니다.                   |
-| `useThemeColors`       | boolean    | 아니오 | 활성 `/theme` 색상을 status line 텍스트에 적용합니다. 기본값 `true`.                                    |
+| `items`                | string[]   | 예   | 표시할 프리셋 항목 ID의 정렬된 목록 (아래 표 참조). 항목은 `·`를 구분자로 결합됩니다.                   |
+| `useThemeColors`       | boolean    | 아니오 | 활성 `/theme` 사용: 프로젝트/Git는 success, 모델/추론은 accent, 컨텍스트/토큰은 link, 세션 메타데이터는 warning. 구분자는 중립 유지. 기본값 `true`. |
 | `hideContextIndicator` | boolean    | 아니오 | 푸터 오른쪽 섹션의 내장 컨텍스트 사용량 표시기를 숨깁니다. 설정하지 않으면 `items`에 `context-used` 또는 `context-remaining`이 포함될 때 컨텍스트 사용량이 두 번 표시되지 않도록 자동으로 숨겨집니다. 항상 표시하려면 `false`로 설정합니다. |
 
 ### 사용 가능한 프리셋 항목
@@ -112,7 +112,7 @@ Status line을 설정하는 가장 쉬운 방법은 `/statusline` 명령어입�
 기본 항목을 사용하면 status line은 다음과 같습니다:
 
 ```
-qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3% used
+qwen-3-235b high · main · Context 65.7% left · /home/user/project · Context 34.3% used
 ```
 
 ### 대화상자를 통한 커스터마이징
@@ -134,16 +134,15 @@ qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3
 │ [x] context-remaining       Percentage of context remaining   │
 │ ...                                                           │
 │                                                               │
-│ Preview                                                       │
-│ qwen-3-235b high | main | Context 65.7% left                 │
-│                                                               │
 │ Use up/down to navigate, space to select, enter to confirm    │
 └───────────────────────────────────────────────────────────────┘
+> Type your message…
+git:(main) · qwen-3-235b high · Context 65.7% left
 ```
 
-- 이름을 입력하여 항목 필터링
-- 항목을 토글하면 실시간 미리보기 업데이트
-- 엔터를 눌러 설정 저장
+- 이름이나 설명으로 항목 필터링
+- 항목을 토글하면 입력 영역 아래의 실제 푸터가 업데이트됩니다
+- Enter를 눌러 설정 저장
 
 ---
 
@@ -386,7 +385,7 @@ echo "${parts[*]}"
 **프리셋 모드 전용:**
 
 - **외부 의존성 없음**: 프리셋 항목은 내부적으로 계산됩니다 — 셸 명령어 없음, `jq` 없음, 타임아웃 없음.
-- **테마 통합**: `useThemeColors`가 `true`(기본값)이면 status line 텍스트가 활성 `/theme` 색상을 사용합니다. `false`이면 흐리게 처리된 푸터 스타일링이 적용됩니다.
+- **테마 통합**: `useThemeColors`가 `true`(기본값)이면 프로젝트/Git 항목은 활성 테마의 success 색상, 모델/추론 항목은 accent 색상, 컨텍스트/토큰 지표는 link 색상, 세션 메타데이터는 warning 색상을 사용합니다. 구분자는 중립 유지. `false`이면 이러한 시맨틱 색상 없이 흐리게 처리된 푸터 스타일링이 적용됩니다.
 - **PR 조회**: `pull-request-number` 항목은 백그라운드에서 `gh pr view`를 실행합니다(2초 타임아웃). 브랜치가 변경될 때만 트리거되며 매 업데이트마다 실행되지 않습니다.
 
 ## 문제 해결

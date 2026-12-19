@@ -7,33 +7,73 @@ Cette page est la référence pour configurer et dépanner le Mode Auto. Pour un
 
 ## Fonctionnement
 
-Lorsque vous êtes en Mode Auto et que l'agent tente d'exécuter un outil, Qwen Code
-parcourt trois couches dans l'ordre :
+Lorsque vous êtes en Mode Auto, Qwen Code vérifie les permissions des outils avant
+ d'invoquer le classificateur.
 
-1. **Chemin rapide `acceptEdits`** — Les opérations Edit / Write dont le chemin cible se trouve dans
-   l'espace de travail sont approuvées automatiquement sans invoquer le classificateur.
-   **Exception :** les écritures sur les surfaces d'auto-modification de Qwen Code
-   (`.qwen/settings*.json`, `QWEN.md`, `AGENTS.md`, `QWEN.local.md`,
-   noms de fichiers de contexte configurés, `.qwen/rules/`, `.qwen/commands/`,
-   `.qwen/agents/`, `.qwen/skills/`, `.qwen/hooks/`, `.mcp.json`) et
-   les surfaces de persistance (`.git/`, `.husky/`, `package.json`, `.npmrc`,
-   `Makefile`, `.github/workflows/`, etc.) passent par le classificateur
-   même si elles se trouvent dans l'espace de travail. Les liens symboliques ciblant des
-   chemins protégés sont également résolus et rejetés. Les commandes shell qui atteignent ces
-   chemins via `cd && bash -lc '...'` ou d'autres wrappers passent également par le
-   classificateur.
-2. **Liste blanche des outils sûrs** — Les outils intégrés en lecture seule et en métadonnées uniquement
-   (Read, Grep, Glob, LS, LSP, TodoWrite, AskUserQuestion, etc.) sont
-   approuvés automatiquement sans invoquer le classificateur.
-3. **Classificateur LLM** — Tout le reste (commandes shell, requêtes web,
-   création de sous-agents, modifications en dehors de l'espace de travail, outils MCP) est envoyé à
-   un classificateur en deux étapes :
+1. **Chemin rapide non-shell** — Les lectures et recherches de fichiers intégrées, certains
+   outils de métadonnées, et les modifications ordinaires de fichiers et notebooks dans l'espace de travail peuvent
+   contourner le classificateur.
+   - Les éditions/écritures ciblant l'extérieur de l'espace de travail (`external_write`) et les
+     appels shell dont le répertoire de travail est hors de l'espace de travail
+     (`external_directory`) sont soumis à l'approbation manuelle.
+   - Les outils MCP tiers (`mcp__*`) passent par le classificateur sauf si une
+     règle `permissions.allow` au niveau de l'outil s'applique. Dans un workspace de confiance,
+     les outils d'un serveur marqué `trust: true` passent quand même par le classificateur
+     même avec cette règle.
+   - Les lancements de sous-agents en attente, les requêtes web, les modifications de tâches, le traitement multimédia,
+     la planification, les invocations de skill et la publication d'artefacts passent par le
+     classificateur. Les appels `create_sub_session` cross-workspace nécessitent une révision
+     même lorsqu'une règle allow explicite s'applique.
+   - Les écritures ciblant des surfaces protégées de configuration, d'instructions ou de persistance
+     (`AGENTS.md`, `QWEN.md`, `QWEN.local.md`, noms de fichiers de contexte
+     configurés, `package.json`, `Makefile`, `GNUmakefile`, `justfile`,
+     `.justfile`, `Taskfile.yml`, `Taskfile.yaml`, `.github/workflows/`,
+     `.git/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.npmrc`,
+     `.gitconfig`, `.gitmodules`, `.ripgreprc`, fichiers rc/profile shell, répertoires
+     globaux `~/.qwen/` / `QWEN_HOME` de configuration et d'extensibilité, et
+     configuration projet `.qwen/` incluant `commands/`, `agents/`, et
+     `skills/`) passent par le classificateur. Les données d'exécution dans `worktrees/`,
+     `memory/`, `agent-memory/`, `agent-memory-local/`, `plans/`, `todo.md`,
+     et `projects/*/memory/` sont exemptées de la vérification globale du répertoire
+     `.qwen/`. Les liens symboliques pointant vers des chemins protégés sont également
+     interceptés.
+2. **Filtrage des risques shell et gardes destructrices** — Les commandes shell
+   (`run_shell_command` et `monitor`) conservent des gardes déterministes avant classificateur
+   pour les commandes Git/IaC destructrices (`git reset --hard`, `git checkout -- .`,
+   `git clean -f`, `git stash drop`, `terraform`/`pulumi`/`cdk destroy`) et
+   `git commit --amend` sur des têtes de commande exécutables (en ignorant le texte inerte dans
+   les guillemets, commentaires et heredocs de données lorsque le shell peut être résolu).
+   Seules les commandes reconnues comme en lecture seule peuvent contourner le classificateur.
+   Les scripts de projet comme `npm test` passent par la révision même lorsque
+   `permissions.allow` correspond. Chaque segment d'une commande composée,
+   y compris les redirections sur un en-tête heredoc, contribue à la décision
+   de lecture seule.
+   Les conditions suivantes peuvent exiger une révision pour un appel autrement autorisé.
+   - Les écritures, redirections (y compris `$HOME`/`${HOME}`), écritures `git config`,
+     heredocs/herestrings, ou commandes d'interpréteur/archive ciblant des chemins
+     protégés ou de persistance système (y compris via des wrappers tels que
+     `cd .qwen && bash -lc '...'`), ou les commandes lisant/exfiltrant des
+     credentials utilisateur bien connus (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, etc.).
+   - Les commandes dangereuses (par exemple `git push --force`, `git branch -D`,
+     `rm -r`/`-f`/`--recursive`/`--force`, `kubectl delete`, `curl | sh`,
+     ou les instructions SQL destructrices) ou les suppressions ciblant des chemins
+     critiques/ancêtres de l'espace de travail.
+   - Les préréglages de commandes à haut risque intégrés (`rm`, `dd`, `mkfs*`, `chmod`, `chown`,
+     `systemctl`, `shutdown`, `iptables`, `git reset`/`checkout`/`restore`/
+     `clean`/`rm`/`stash drop|clear`, `find -delete`, etc.), sauf s'ils sont couverts par
+     une règle `permissions.allow` explicite.
+   - Le risque signalé par le modèle (`risk: true` sur `run_shell_command`), sauf s'il est couvert par
+     une règle `permissions.allow` explicite.
+   - Une erreur d'analyse shell, même avec une règle `permissions.allow` explicite.
+   - `permissions.autoMode.classifyAllShell: true` est activé.
+3. **Classificateur LLM** — Les appels signalés par l'étape 1 ou 2 sont évalués par un
+   classificateur en deux étapes :
    - **Étape 1 (rapide)** — renvoie uniquement `{ shouldBlock }`. Environ ~300 ms.
      Si `shouldBlock` est `false`, l'action est autorisée et l'appel
      se poursuit.
    - **Étape 2 (réflexion)** — s'exécute uniquement si l'Étape 1 a indiqué un blocage. Utilise
-     une révision par chaîne de pensée (chain-of-thought) pour réduire les faux positifs de l'Étape 1. Peut
-     rétrograder le blocage de l'Étape 1 en autorisation. Renvoie la `reason` (raison) visible par l'utilisateur
+     une révision par chaîne de pensée pour réduire les faux positifs de l'Étape 1. Peut
+     rétrograder le blocage de l'Étape 1 en autorisation. Renvoie la `reason` visible par l'utilisateur
      en cas de blocage.
 
 Le classificateur utilise votre modèle rapide configuré
@@ -51,11 +91,10 @@ terminé, et l'annulation par l'utilisateur arrête la révision.
 
 > [!tip]
 >
-> Les commandes shell que le système de permissions détecte comme étant en lecture seule (par ex.
-> `ls`, `cat`, `git log`) sont approuvées automatiquement avant d'atteindre le
-> classificateur. Définissez `permissions.autoMode.classifyAllShell: true` pour
-> outrepasser cela et router toutes les commandes shell via le classificateur —
-> voir [Classifier toutes les commandes shell](#classify-all-shell-commands) ci-dessous.
+> Les outils non-shell ordinaires et les appels shell reconnus en lecture seule peuvent
+> contourner le classificateur. Utilisez
+> [Classifier toutes les commandes shell](#classify-all-shell-commands) pour examiner
+> les appels shell qui autrement seraient approuvés.
 
 ## Les règles strictes restent prioritaires
 
@@ -64,13 +103,9 @@ ne s'exécute :
 
 - Les règles `permissions.deny` bloquent l'action avec la raison de la règle. Le
   classificateur ne la voit jamais.
-- Les règles `permissions.allow` avec des spécificateurs spécifiques (par ex.
-  `Bash(git status)`, `Read(./docs/**)`) autorisent toujours automatiquement sans le
-  classificateur — **sauf** lorsque l'appel se résout en une écriture sur un
-  chemin protégé d'auto-modification ou de persistance (voir la liste sous
-  "Fonctionnement"). Dans ce cas, le Mode Auto revérifie l'appel via
-  le classificateur afin qu'une règle d'autorisation sur `Bash(*)` ne se transforme pas silencieusement
-  en permission de réécrire les paramètres, commandes, hooks, skills ou serveurs MCP de Qwen Code.
+- Les règles `permissions.allow` peuvent autoriser les appels d'outils ordinaires. Les appels shell ont
+  encore besoin d'une décision en lecture seule et doivent passer les vérifications de risque. Une règle allow
+  correspondante peut lever le drapeau de risque Shell ou les préréglages consultatifs.
 - Les règles `permissions.ask` forcent une confirmation manuelle même en Mode Auto.
 
 ## Les règles d'autorisation trop larges sont retirées en Mode Auto
@@ -154,17 +189,17 @@ Pour garder le prompt système du classificateur petit :
 
 ### Fusion dans les fichiers de configuration
 
-`autoMode` est fusionné à travers les paramètres système / utilisateur / espace de travail de la même
+`autoMode` est fusionné à travers les paramètres système / utilisateur / workspace de la même
 manière que les autres paramètres de permissions : les tableaux sont concaténés et
 dédupliqués.
 
 ### Classifier toutes les commandes shell
 
-Par défaut, les commandes shell en lecture seule (`ls`, `cat`, `git status`, …) sont
-approuvées automatiquement sans invoquer le classificateur — le système de permissions
-les détecte comme sûres au niveau 3 et ignore entièrement le classificateur. Définissez
-`classifyAllShell` sur `true` pour forcer **toutes** les commandes shell à passer par
-le classificateur, y compris celles en lecture seule :
+Les commandes dans l'espace de travail que Qwen Code reconnaît comme en lecture seule, comme un
+`git status` de routine, peuvent contourner le classificateur. Les scripts de projet comme
+`npm test` nécessitent toujours une révision sous une règle allow explicite.
+Définissez `classifyAllShell` sur `true` pour envoyer les commandes shell qui autrement seraient
+approuvées au classificateur.
 
 ```json
 {
@@ -178,17 +213,14 @@ le classificateur, y compris celles en lecture seule :
 
 C'est utile pour les environnements de production ou à haute sécurité où vous
 voulez une défense en profondeur : même les commandes apparemment inoffensives sont examinées par
-le classificateur avant exécution. Le compromis est une latence ajoutée (~300 ms
-par appel shell en lecture seule) et une dépendance à la disponibilité du classificateur — si
-l'API du classificateur est inaccessible, les commandes shell en lecture seule nécessiteront également
-une approbation manuelle.
+le classificateur avant exécution. Chaque révision supplémentaire peut ajouter environ
+300 ms sur le chemin rapide. Si l'API du classificateur est inaccessible, les appels shell
+nécessitant une révision basculent vers l'approbation manuelle.
 
 > [!note]
 >
 > `classifyAllShell` affecte uniquement les commandes shell (`run_shell_command` et
-> `monitor`). Les outils intégrés en lecture seule (`read_file`, `grep_search`,
-> `glob`, `list_directory`, etc.) ne sont pas affectés et utilisent toujours la
-> liste blanche du chemin rapide.
+> `monitor`). Les appels non-shell suivent les règles décrites ci-dessus.
 
 ## Lecture de la décision
 
@@ -201,9 +233,9 @@ Lorsque le classificateur bloque une action, l'appel d'outil échoue avec :
 Ce message est suivi d'une ligne d'indication finale indiquant à l'agent
 que **l'action refusée spécifiquement** ne doit pas être complétée via
 un autre outil, une indirection shell, un script généré, un alias, un lien symbolique,
-un changement de configuration, un hook, un fichier de commande, une configuration MCP, une charge utile encodée
-ou un chemin équivalent. **Le travail sûr non lié et les alternatives
-véritablement plus sûres sont toujours autorisés** — seules les tentatives d'accomplir la même
+un changement de configuration, un hook, un fichier de commande, une configuration MCP, une charge utile encodée,
+ou un chemin équivalent. **Le travail sans lien et véritablement sûr ainsi que les alternatives
+plus sûres restent autorisés** — seules les tentatives d'accomplir la même
 intention refusée via une surface différente sont bloquées.
 
 Si l'action refusée est vraiment nécessaire, l'agent doit s'arrêter et
@@ -219,15 +251,14 @@ souhaitez des raisons dans une autre langue, ajoutez un hint comme
 
 Le Mode Auto vous protège contre les blocages :
 
-- Une limite de temps sur l'Étape 1 du modèle rapide déclenche d'abord la révision distincte
-  par le modèle de session décrite ci-dessus. Si cette révision échoue également ou expire,
-  ou si les identifiants configurés du modèle rapide et du modèle de session correspondent,
-  l'action bascule vers l'approbation manuelle. Les autres échecs du classificateur (erreurs API,
-  débordement de contexte, réponses invalides ou échec de la révision de l'Étape 2) basculent
-  encore directement. La confirmation recommande le Mode par défaut et propose
-  **Passer en Mode par défaut et autoriser une fois** à côté de Autoriser une fois et Rejeter.
-  Le changement affecte uniquement la session d'exécution en cours ; il ne modifie pas
-  vos paramètres sauvegardés.
+- Un délai de l'Étape 1 du modèle rapide déclenche d'abord la révision distincte par le modèle de session
+  décrite ci-dessus. Si cette révision échoue également ou expire, ou si les identifiants configurés
+  du modèle rapide et du modèle de session correspondent, l'action bascule vers l'approbation
+  manuelle. Les autres échecs du classificateur (erreurs API, débordement de contexte, réponses invalides
+  ou échec de la révision de l'Étape 2) basculent encore directement. La confirmation recommande le
+  Mode par défaut et propose **Passer en Mode par défaut et autoriser une fois** à côté de
+  Autoriser une fois et Rejeter. Le changement affecte uniquement la session d'exécution en cours ;
+  il ne modifie pas vos paramètres sauvegardés.
 
 - Après **3 blocages consécutifs** — les blocages par la politique du classificateur et les
   blocages déterministes de commandes destructrices comptent tous deux — l'appel qui atteint
@@ -256,8 +287,8 @@ conservateur pour votre contexte, ajoutez une entrée à
 `permissions.autoMode.hints.allow` décrivant le modèle en
 langage naturel. Exemples :
 
-- `"Construction des images Docker pour ce projet (docker build ...)"`
-- `"Exécution des migrations de base de données sur la base de données de test locale"`
+- `"Building Docker images for this project (docker build ...)"`
+- `"Running database migrations against the local test DB"`
 
 **"Classificateur du Mode Auto indisponible"**
 
@@ -278,10 +309,10 @@ repli approuvé, le compteur consécutif se réinitialise.
 **Le classificateur voit des données sensibles dans mes prompts**
 
 Les entrées des outils sont projetées via la méthode `toAutoClassifierInput`
-de chaque outil avant d'atteindre le classificateur. Le contenu long des modifications, les prompts
-de récupération web et les prompts de sous-agents sont tronqués. Les résultats des outils
-ne sont jamais envoyés au classificateur — seul le texte de l'utilisateur
-et les appels d'outils de l'assistant passent.
+de chaque outil avant d'atteindre le classificateur. Les aperçus d'édition sont bornés.
+`web_fetch` fournit son URL, et `agent` fournit son prompt complet.
+Le classificateur reçoit le texte utilisateur et les appels d'outils de l'assistant projetés.
+Les résultats des outils tels que les contenus de fichiers et les pages web restent en dehors de ce contexte.
 
 Si un outil spécifique expose des champs que vous préféreriez expurger, ouvrez une issue
 avec le nom de l'outil ; la projection est par outil et est destinée à être
@@ -290,30 +321,17 @@ renforcée au fil du temps.
 ## Limites
 
 - **Non capable de fonctionner hors ligne.** Le classificateur nécessite un appel LLM.
-- **Ajoute de la latence sur le chemin lent.** La liste blanche + acceptEdits couvrent la plupart
-  des appels sans latence, mais un `run_shell_command` ajoute généralement
-  ~300 ms (chemin rapide du classificateur) ou ~3-5 s (chemin lent avec examen
-  par réflexion).
-- **Pas un substitut aux règles `deny`.** Le classificateur fait au mieux.
-  Pour les commandes dont vous êtes sûr qu'elles ne doivent jamais s'exécuter, mettez-les dans
-  `permissions.deny`.
+- **Ajoute de la latence lorsque la révision est nécessaire.** La plupart des appels non-shell et les commandes shell
+  reconnues en lecture seule contournent le classificateur. Un appel révisé ajoute généralement
+  environ 300 ms sur le chemin rapide ou 3–5 s lorsqu'il nécessite une révision par réflexion.
+- **Pas un substitut aux règles `deny`.** Le classificateur est best-effort.
+  Pour les commandes ou outils dont vous êtes sûr qu'ils ne doivent jamais s'exécuter, mettez-les dans
+  `permissions.deny` (ou `permissions.ask` pour toujours exiger une confirmation).
 - **Les outils MCP sont jugés sur leurs arguments, pas sur le comportement vérifié.**
-  Les outils MCP tiers (`mcp__*`) ne sont jamais dans la liste blanche du chemin rapide ;
-  chaque appel est envoyé au classificateur, y compris les appels vers un serveur marqué
-  `trust: true` (la confiance serveur évite les invites de confirmation dans les autres
-  modes, mais elle couvre aussi les outils ajoutés ultérieurement par le serveur, donc le
-  Mode Auto les examine toujours). Le classificateur reçoit le nom du serveur, le nom de
-  l'outil, les annotations auto-déclarées du serveur (`readOnlyHint` /
-  `destructiveHint` / `idempotentHint` / `openWorldHint`) et une copie bornée des
-  arguments. Le classificateur est informé que les annotations ne sont pas vérifiées. Il
-  ne peut pas voir ce que le serveur fait réellement de l'appel, donc un
-  nom d'outil trompeur associé à des arguments bénins peut quand même passer. Si vous
-  faites confiance à un outil MCP spécifique, ajoutez
-  `permissions.allow: ["mcp__server__tool"]` pour qu'il contourne entièrement le
-  classificateur ; si vous voulez que le classificateur ne voie que le nom de l'outil
-  (par exemple lorsqu'il s'exécute contre un fournisseur différent de celui du
-  modèle principal), définissez `permissions.autoMode.mcp.forwardArguments: false`
-  — la plupart des appels MCP seront alors bloqués de manière conservatrice.
+  Dans un workspace de confiance, le Mode Auto examine quand même les appels vers les serveurs marqués
+  `trust: true` car la confiance serveur couvre aussi les outils ajoutés ultérieurement par le serveur.
+  Avec `permissions.autoMode.mcp.forwardArguments: false`, le classificateur
+  ne voit que le nom de l'outil. Attendez-vous à ce que la plupart des appels MCP qu'il examine soient bloqués.
 
 ## FAQ
 
@@ -327,43 +345,22 @@ filtré ; il n'ajoute pas les résultats des outils ni le contenu complet des co
 
 **Mes secrets / contenus `.env` atteindront-ils le classificateur ?**
 
-Le classificateur ne voit que ce que la projection `toAutoClassifierInput` de chaque outil
-expose :
+Les outils intégrés éligibles tels que `read_file`, les modifications ordinaires de l'espace de travail, et
+les commandes shell reconnues en lecture seule peuvent contourner le classificateur. Les appels routés vers
+la révision exposent les champs sélectionnés par la projection `toAutoClassifierInput` de cet outil.
 
-- `read_file` et autres outils en lecture seule : non invoqués (ils sont sur la
-  liste blanche du chemin rapide).
-- `edit` / `write_file` : file_path plus un aperçu de 300 caractères du
-  contenu ancien/nouveau. Le contenu complet n'est pas transféré.
-- `run_shell_command` : la commande complète (c'est nécessaire — c'est ce que le
-  classificateur juge).
-- `web_fetch` : l'URL uniquement. Le champ prompt n'est pas transféré.
-- `agent` : type de sous-agent plus le prompt complet. Le prompt est
-  l'instruction que le sous-agent suivra, donc le classificateur en a besoin
-  en entier pour détecter les attaques qui orienteraient le sous-agent vers
-  des actions destructrices — même raison que pour `run_shell_command` qui transfère la
-  commande complète.
+- `edit` / `write_file` (écritures sur chemins protégés) : `file_path` plus un
+  aperçu de 300 caractères du contenu ancien/nouveau. Le contenu complet n'est pas transmis.
+- `run_shell_command` : la commande et le répertoire de travail (c'est nécessaire — c'est
+  ce que le classificateur juge).
+- `web_fetch` envoie l'URL. `agent` envoie son prompt complet.
+- Les outils `mcp__*` : le nom du serveur, le nom de l'outil, les annotations non vérifiées, et une
+  copie bornée des arguments (contrôlée par
+  `permissions.autoMode.mcp.forwardArguments`).
+- D'autres outils routés vers la révision peuvent exposer des champs spécifiques à l'outil.
 
 Les résultats des outils (le contenu réel renvoyé par les outils) sont retirés de
 la transcription du classificateur entièrement.
-
-Les outils MCP (`mcp__*`) : le nom du serveur, le nom de l'outil, les
-annotations du serveur et les arguments de l'appel sont transférés. Chaque chaîne (valeur
-ou clé) est coupée à 2 000 caractères, les noms à 200, l'ensemble du payload
-partage un budget de 16 000 caractères mesuré sur la forme formatée
-reçue par le classificateur, et les imbrications / nombres d'entrées sont plafonnés ; chaque
-coupure est marquée sur place (`…[truncated N chars]` ou `[omitted: …]`) et
-signalée par `arguments_truncated: true` / `name_truncated: true` afin que
-le classificateur ne confonde jamais une omission avec une absence. Les actions
-historiques dans la transcription sont limitées à 4 000 caractères chacune et
-40 000 au total (les plus récentes conservées en premier ; les plus anciennes ne gardent que leur nom
-d'outil). Les arguments sont ce que l'agent est sur le point
-d'envoyer à ce serveur — les règles d'exfiltration de données et
-d'écriture externe du classificateur ne peuvent leur être appliquées, et ils ont
-déjà été produits par le modèle principal, donc les transférer à un classificateur
-sur la même configuration de modèle ne divulgue rien de nouveau. Si votre
-classificateur s'exécute contre un fournisseur différent, définissez
-`permissions.autoMode.mcp.forwardArguments: false` pour restaurer la
-projection par nom uniquement (attendez-vous à ce que la plupart des appels MCP soient bloqués).
 
 **Puis-je désactiver le message d'information de la première fois ?**
 

@@ -162,6 +162,8 @@ Três tipos de token são aceitos, e a inbox lembra qual deles viu:
 | `QWEN_CODE_MESSAGING_TOKEN` do próprio ambiente da sessão alvo                | um processo que aquela sessão iniciou | entregue sob a paridade padrão; `origin="own-process"`                        |
 | Um token de controller `qpc_<64 hex>` gerado com `qwen sessions controllers add` | um programa no qual o usuário confia | entregue sob a paridade padrão; `origin="controller"` com o rótulo da grant |
 
+Uma inbox ACP compartilhada aceita as credenciais do registro e do controller. A credencial de processo próprio está disponível apenas quando a inbox pertence a uma sessão.
+
 Uma primeira linha que não seja uma linha de autenticação, ou que
 apresente um token que não corresponda a nenhum dos três, derruba a
 conexão silenciosamente. Quando o registro não tem `ipcToken`, não
@@ -209,6 +211,8 @@ não garante nada.
 | `toSessionId` | O `sessionId` que você leu do registro. Um receptor com um id diferente responde `misaddressed`. Sempre o envie.                                                                                                              |
 | `priority`    | `"now"` ou `"next"`; qualquer outra coisa é lida como `"next"`. Carregado para um futuro caminho de interrupção; hoje o receptor enfileira ambos para o próximo turno.                                                        |
 | `message`     | `role` deve ser `"user"`; `content` uma string não vazia.                                                                                                                                                                     |
+
+Após `/clear`, uma inbox ACP compartilhada também reconhece o ID publicado original da sessão como um alias quando ele resolve para exatamente uma sessão registrada. Um ID que corresponde a múltiplas sessões registradas recebe `misaddressed`.
 
 Campos desconhecidos são ignorados.
 
@@ -290,14 +294,12 @@ sessão ou um controller confiável é aceito; caso contrário, uma
 mensagem é aceita apenas quando `fromMode` nomeia a mesma classe de
 revisão do receptor, e retida em todos os outros casos, inclusive
 quando `fromMode` está ausente.
-4. **Retenção.** Até 50 mensagens aguardam. Uma mensagem que chega a um
+4. **Retenção.** Uma sessão controlada por um programa via ACP não tem ninguém para revisar uma retenção, então responde `refused`. Nos demais casos, até 50 mensagens aguardam. Uma mensagem que chega a um
 buffer cheio é `dropped` com `queue-full` em vez de expulsar uma já
 retida. Uma mensagem retida expira após `agents.crossSessionHeldExpiry`
 (`1m`, `5m`, `10m`, `never`; padrão `5m`). O usuário libera ou recusa
 a partir de `/peers`; uma mudança de modo reavalia a fila.
-5. **Fila.** Uma mensagem aceita entra na fila de entrada da sessão,
-que comporta no máximo 50 de peers. Uma fila cheia resulta em `dropped`
-com `queue-full` também.
+5. **Fila.** Uma mensagem aceita entra na fila de entrada da sessão, que comporta no máximo 50 de peers. Uma sessão controlada por um programa via ACP dá às mensagens de peers sua própria cota de 20 posições, separada das 20 posições para resultados de background. Uma cota cheia resulta em `dropped` com `queue-full`. O host ACP envia `expired` para mensagens de peers não lidas desanexadas quando a conversa muda ou é encerrada.
 
 Um remetente não precisa descobrir os limites na tentativa e erro: uma
 sessão do Qwen Code espelha esses limites por endereço e recusa seu
@@ -342,13 +344,7 @@ de `content`.
   peers que uma sessão mudou de nome, ainda estão por vir.
 - **Relatório de nomes iguais.** `qwen sessions ps` e `list_agents` não
   sinalizam registros que ainda colidem.
-- **Mensagens de entrada para sessões controladas por ACP.** Uma sessão
-  que um programa controla via ACP — gerada pelo daemon ou não —
-  registra-se e pode enviar, mas responde `refused` a qualquer coisa
-  enviada a ela: uma retenção é uma pergunta feita a uma pessoa, e
-  ninguém está observando uma lista de retenções em seu nome. Onde uma
-  mensagem retida deve aparecer para essas sessões — seu cliente, ou a
-  própria API do daemon — ainda está em aberto.
+- **Mensagens retidas para sessões controladas por ACP.** Uma sessão controlada por um programa via ACP (gerada pelo daemon ou não) aceita as mensagens que suas regras permitem, mas não pode apresentar uma retida, então uma mensagem que seria retida é respondida com `refused`. Onde uma mensagem retida deve aparecer para essas sessões (seu cliente, ou a própria API do daemon) ainda está em aberto.
 - **Sessões atrás de uma inbox são um único remetente para cada peer.**
   Um processo que hospeda várias sessões envia com um único endereço
   `from`, então a cota por remetente e a janela de duplicidade (§6) do

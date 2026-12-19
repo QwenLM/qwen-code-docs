@@ -69,6 +69,8 @@ Diese Tastenkürzel gelten, während ein interaktiver foreground Shell-Befehl l�
 
 Fokussiere die Background-tasks-Pille im Footer (verwende `Down Arrow` bei leerem Composer – dies bewegt sich durch das Live-Agent-Panel und, falls vorhanden, die Arena-Tab-Leiste zuerst) und drücke `Enter`, um den Dialog zu öffnen. Er listet Hintergrund-Agenten, Shells, Monitore, Workflow-Ausführungen und Memory-Dreams auf.
 
+Eine Workflow-Genehmigung, die die Liste automatisch öffnet, bleibt ausgewählt, wenn andere Tasks starten oder beendet werden und die Liste sich neu sortiert.
+
 | Shortcut                  | Beschreibung                                                                                                                                              |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Up Arrow` / `Down Arrow` | Verschiebt die Auswahl zwischen Tasks.                                                                                                                    |
@@ -135,7 +137,7 @@ Ein **einfacher Klick** auf einen http(s) OSC-8-Hyperlink im Viewport öffnet ih
 
 Innerhalb von tmux übersetzen einige Terminals Trackpad- oder Mausrad-Gesten in einfache `Up Arrow`- und `Down Arrow`-Sequenzen, bevor qwen-code sie empfängt. Diese Bytes sind identisch mit echten Pfeiltasten-Drücken, sodass qwen-code nicht unterscheiden kann, ob du das Viewport scrollen oder durch den Prompt-Verlauf navigieren wolltest.
 
-Wenn das Trackpad-Scrolling in tmux den Prompt-Verlauf ändert, stelle sicher, dass `ui.useTerminalBuffer` aktiviert ist; verwende dann `Shift+Up` / `Shift+Down` oder das Mausrad, wenn tmux Mausrad-Ereignisse an die App weiterleitet (erfordert `ui.mouseTracking`). Wenn du den Host-Scrollback bevorzugst, passe deine tmux-Maus-Bindings für Mausrad-Ereignisse an.
+Wenn das Trackpad-Scrolling in tmux den Prompt-Verlauf ändert, stelle sicher, dass `ui.useTerminalBuffer` aktiviert ist; verwende dann `Shift+Up` / `Shift+Down` oder das Mausrad, wenn tmux Mausrad-Ereignisse an die App weiterleitet (erfordert `ui.mouseTracking`). Wenn du lieber `Up Arrow` / `Down Arrow` zum Scrollen des Viewports verwenden möchtest, während der Composer leer ist, setze `ui.arrowKeysScrollTranscript` auf `true` — der Eingabeverlauf wechselt dann zu `Ctrl+P` / `Ctrl+N` bei leerem Composer. Wenn du den Host-Scrollback bevorzugst, passe deine tmux-Maus-Bindings für Mausrad-Ereignisse an.
 
 ## IDE-Integration
 

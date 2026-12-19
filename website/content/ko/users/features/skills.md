@@ -68,6 +68,8 @@ Skill은 `SKILL.md` 파일을 포함하는 디렉토리로 저장됩니다.
 mkdir -p ~/.qwen/skills/my-skill-name
 ```
 
+Qwen Code는 `~/.agents/skills/`에서도 개인 Skill을 읽습니다. 두 폴더에 같은 이름의 Skill이 있으면 `~/.qwen/skills/`의 Skill이 우선합니다.
+
 개인 Skill 사용 용도:
 
 - 개별 워크플로우와 선호도
@@ -81,6 +83,8 @@ mkdir -p ~/.qwen/skills/my-skill-name
 ```bash
 mkdir -p .qwen/skills/my-skill-name
 ```
+
+Qwen Code는 `.agents/skills/`에서도 프로젝트 Skill을 읽습니다. 두 폴더에 같은 이름의 Skill이 있으면 `.qwen/skills/`의 Skill이 우선합니다.
 
 프로젝트 Skill 사용 용도:
 
@@ -216,12 +220,14 @@ exit 0
 참고:
 
 - hook은 Skill이 호출될 때 등록되며 세션이 끝날 때까지 유지됩니다. 이는 두 호출 경로 모두에 해당됩니다 — 모델이 Skill을 호출하든 `/<skill-name>`을 입력하든.
-- 세션 hook은 인메모리에만 존재하므로 `--continue` / `--resume`으로 세션을 재개해도 복원되지 **않습니다**. 두 호출 경로 모두 동일합니다. Skill의 지시사항은 리플레이된 대화와 함께 돌아올 수 있지만 이를 강제해야 하는 hook은 사라집니다 — 재개 후 Skill을 다시 실행하여 게이트를 다시 활성화하세요.
+- `--continue` / `--resume`으로 세션을 재개하면 Skill 도구를 통해 **모델**이 로드한 모든 Skill의 `allowedTools` 허용 규칙과 `hooks:` 모두 다시 적용됩니다. 이러한 호출은 대화에서 도구 호출로 기록되기 때문입니다. 부여는 재개된 세션에서만 지속되며, 실시간 호출과 동일합니다. `/<skill-name>`으로 직접 시작한 Skill은 일반 프롬프트로 제출되며 도구 호출 기록을 남기지 않으므로 복원되지 않습니다 — 재개 후 `/<skill-name>`을 다시 실행하여 게이트를 다시 활성화하세요.
+- 재개는 오늘 새 도구 호출이 거부하는 Skill(비활성화됨, `disable-model-invocation`으로 모델에서 숨겨짐, 아직 활성화되지 않은 `paths:` Skill), 폴더가 더 이상 신뢰되지 않는 **프로젝트** Skill, 또는 기록된 본문이 `SKILL.md`의 본문과 일치하지 않는 경우(편집되었거나 모델을 위해 잘렸기 때문에)에는 다시 적용하지 않습니다. 이러한 경우 `hooks:` 또는 `allowedTools`를 선언하는 Skill은 이유를 말하는 디버그 로그 라인을 남깁니다. 재개는 또한 로그 라인 없이 `exec` 스크립트 내부에서 로드된 Skill과 더 이상 발견되지 않는 Skill(예: 제거되거나 이름이 변경된 Skill)도 건너뜁니다. 일치는 본문만 포함하므로 프론트매터만 편집하면 새로운 `allowedTools`와 `hooks:`로 다시 적용됩니다.
 - 등록은 멱등합니다: Skill을 다시 호출해도 중복 hook이 쌓이지 않습니다.
-- 도구 이벤트에 항상 명시적인 `matcher:`를 지정하세요. 생략되면 빈 패턴으로 저장되어 `^`로 컴파일되며 어떤 도구 이름과도 매칭되지 않습니다 — hook은 등록되지만 절대 실행되지 않으며 이를 알리는 메시지도 없습니다. 모든 도구를 의미한다면 `*`를 사용하세요.
+- command 또는 HTTP hook에 `once: true`를 추가하면 첫 성공 실행 후 제거됩니다. 실패, 타임아웃 또는 차단(코드 `2`로 종료 또는 차단 결정으로)된 실행은 hook을 그대로 두므로 다음 일치하는 이벤트에서 다시 실행됩니다. 제거 전에 발생한 이벤트(예: 병렬로 실행 중인 다른 도구 호출)는 여전히 실행될 수 있습니다. Skill의 다음 호출은 hook을 다시 등록하며, Skill을 다시 적용하는 재개도 마찬가지입니다. 설정 파일에서 `once`는 다른 의미를 가지며, 거기서는 HTTP hook만 이를 수용합니다([Hooks](./hooks.md) 참조).
+- Skill hook의 `matcher:`는 설정 hook과 동일한 규칙을 따릅니다([Hooks](./hooks.md) 참조). 생략되거나 빈 `matcher:`는 모든 도구와 매칭되며, matcher는 앵커되지 않으므로 `edit`는 `notebook_edit`도 매칭합니다.
 - `command:`는 플랫폼 셸을 통해 실행됩니다: macOS와 Linux에서는 `bash`, Windows에서는 Git Bash가 감지되면(`MSYSTEM`/`TERM`), 그렇지 않으면 `cmd.exe` 또는 PowerShell. 위 예시는 POSIX 셸입니다 — `cmd.exe`에서는 `$QWEN_SKILL_ROOT`가 확장되지 않고 `.sh` 스크립트가 실행 가능하지 않으므로 게이트가 개방적으로 실패합니다. hook은 `shell: bash`를 설정하여 bash를 강제할 수 있지만 `PATH`의 `bash`로 해석되므로, Git Bash 외부의 Windows에서는 실제로 사용 중인 셸에 맞게 게이트를 작성하세요.
 - hook을 비활성화하는 세션은 어느 것도 등록하지 않습니다 — `disableAllHooks`, 안전 모드, ACP 클라이언트의 `skipHooks`. 이러한 세션에서도 Skill의 본문과 `allowedTools`는 여전히 적용되지만 게이트는 적용되지 않으므로, hook 강제에 의존하는 규칙은 여기서 강제되지 않습니다. 베어 모드는 더 나아가서: 어떤 Skill도 발견되지 않으므로 본문도 `allowedTools`도 없습니다.
-- **프로젝트** Skill의 hook은 저장소에서 제공한 명령어를 실행하므로 신뢰되는 폴더에서만 등록되며, hook이 실행될 때마다 그리고 권한이 결정될 때마다 신뢰가 다시 읽힙니다. IDE 컴패니언이 연결되어 있으면 이 값은 실시간입니다: 신뢰를 취소하면 다음 도구 호출에서 이미 등록된 게이트가 침묵화되고 — Skill의 `allowedTools`도 중단됩니다 — 재시작 없이. IDE 연결이 없으면 CLI가 시작될 때 값이 고정되므로 CLI의 신뢰 대화상자를 통한 변경은 재시작 시 적용됩니다. 신뢰 부여는 소급 등록하지 않습니다: Skill을 다시 호출하세요.
+- **프로젝트** Skill의 hook과 `allowedTools`는 **명시적 폴더 신뢰**가 필요합니다: 사용자 설정에서 `security.folderTrust.enabled`를 활성화하고 디렉토리를 신뢰하거나, IDE를 통해 워크스페이스 신뢰를 부여하세요. 폴더 신뢰를 비활성화하면 YOLO 모드를 포함한 이러한 부작용이 허가되지 않습니다. Skill의 지시사항은 여전히 로드됩니다. 신뢰는 hook이 실행되거나 권한이 결정될 때마다 다시 읽힙니다: IDE 신뢰를 취소하면 등록된 프로젝트 hook과 부여가 중단됩니다. 폴더 신뢰가 비활성화된 상태에서 IDE 연결을 끊어도 중단됩니다. IDE 연결이 없으면 CLI 신뢰 대화상자를 통한 변경은 재시작 시 적용됩니다. 신뢰 부여는 소급 등록하지 않습니다: Skill을 다시 호출하세요.
 - `hooks:`는 프로젝트, 사용자 및 번들 Skill에서 읽힙니다. 확장이 제공하는 Skill은 지원하지 않습니다; 대신 확장 자체의 매니페스트 수준 hook을 사용하세요.
 - 전체 이벤트 목록, matcher 구문 및 출력 형식은 [Hooks](./hooks.md)를 참조하세요.
 
@@ -256,10 +262,26 @@ python scripts/helper.py input.txt
 
 Qwen Code는 다음에서 Skill을 발견합니다:
 
-- 개인 Skill: `~/.qwen/skills/`
-- 프로젝트 Skill: `.qwen/skills/`
+- 개인 Skill: `~/.qwen/skills/` 및 `~/.agents/skills/`
+- 프로젝트 Skill: `.qwen/skills/` 및 `.agents/skills/`
+- 커스텀 디렉토리: [`skills.directories`](../configuration/settings#skills)에 나열된 경로, 개인 Skill로 로드
 - 확장 Skill: 설치된 확장이 제공하는 Skill
 - 번들 Skill: Qwen Code에 포함된 Skill
+
+두 Skill이 이름을 공유하면, 먼저 발견된 것이 승리합니다: 프로젝트, 다음 개인(커스텀 디렉토리 포함), 다음 확장, 다음 번들.
+
+### 리스팅 계층과 컨텍스트 비용
+
+기본적으로(`skills.listing: 'full'`), 모델은 세션 시작 시 skill 이름과 설명을 봅니다. 컨텍스트 사용을 줄이려면 [`skills.listing`](../configuration/settings#skills)을 `'names'`로 설정하고 재시작하세요. 그러면 모델은 이름만 볼 수 있으며 Skill 도구의 `query` 매개변수(`select:<name>` 또는 키워드)를 통해 설명을 요청할 수 있습니다. 세션 중간에 활성화되거나 파일 접근으로 활성화된 Skill은 계층에 관계없이 항상 전체 설명을 알립니다.
+
+### 다른 도구와 Skill 공유
+
+다른 에이전트도 사용한다면, Skill을 `~/.qwen/skills/`에 복사하는 대신 단일 skills 폴더를 유지할 수 있습니다:
+
+- 다른 에이전트의 폴더를 `skills.directories`에 추가합니다. 예: `["~/.claude/skills"]`. 절대 경로 또는 `~`로 시작하는 경로를 사용하세요: 상대 경로는 프로젝트 루트가 아닌 작업 디렉토리를 기준으로 해석됩니다. 이 Skill은 개인 Skill로 로드되므로 `allowedTools`와 hook은 폴더 신뢰에 의해 제한되지 않습니다. 신뢰된 프로젝트의 설정이 디렉토리를 추가하는 경우에도 마찬가지입니다: 자신이 제어하는 폴더만 지정하세요.
+- 또는 `~/.agents/skills/` 또는 `.agents/skills/`에 공유 Skill을 보관하면 Qwen Code가 추가 구성 없이 읽습니다. 심볼릭 링크된 Skill 폴더는 따라가며, 대상은 디스크의 어디에나 있을 수 있습니다.
+
+Qwen Code는 `allowedTools` 프론트매터 필드를 읽습니다. 다른 에이전트를 위해 작성된 `allowed-tools` 필드는 무시됩니다.
 
 ### 확장 Skill
 
@@ -314,10 +336,10 @@ What Skills are available?
 
 ```bash
 # 개인 Skill 나열
-ls ~/.qwen/skills/
+ls ~/.qwen/skills/ ~/.agents/skills/
 
 # 프로젝트 Skill 나열 (프로젝트 디렉토리에 있는 경우)
-ls .qwen/skills/
+ls .qwen/skills/ .agents/skills/
 
 # 특정 Skill의 내용 보기
 cat ~/.qwen/skills/my-skill/SKILL.md
@@ -355,15 +377,19 @@ description: Extract text and tables from PDF files, fill forms, merge documents
 
 ### 파일 경로 확인
 
-- 개인 Skill: `~/.qwen/skills/<skill-name>/SKILL.md`
-- 프로젝트 Skill: `.qwen/skills/<skill-name>/SKILL.md`
+- 개인 Skill: `~/.qwen/skills/<skill-name>/SKILL.md` 또는 `~/.agents/skills/<skill-name>/SKILL.md`
+- 프로젝트 Skill: `.qwen/skills/<skill-name>/SKILL.md` 또는 `.agents/skills/<skill-name>/SKILL.md`
+- 커스텀 디렉토리: `skills.directories`의 각 항목에 대해 `<directory>/<skill-name>/SKILL.md`. 더 깊게 중첩된 Skill은 발견되지 않습니다.
 
 ```bash
 # 개인
-ls ~/.qwen/skills/my-skill/SKILL.md
+ls ~/.qwen/skills/my-skill/SKILL.md ~/.agents/skills/my-skill/SKILL.md
 
 # 프로젝트
-ls .qwen/skills/my-skill/SKILL.md
+ls .qwen/skills/my-skill/SKILL.md .agents/skills/my-skill/SKILL.md
+
+# skills.directories에 나열된 커스텀 디렉토리
+ls ~/shared-skills/my-skill/SKILL.md
 ```
 
 ### YAML 구문 확인

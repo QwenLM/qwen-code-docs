@@ -42,7 +42,17 @@ qwen
 /mcp
 ```
 
-3. 서버를 추가하기 전에 Qwen Code가 이미 실행 중이었다면, 같은 프로젝트에서 다시 시작하세요. 그런 다음 모델에게 해당 서버의 도구를 사용하도록 요청합니다.
+3. `/mcp`에서 서버가 연결된 것으로 표시되면, 모델에게 해당 도구를 사용하도록 요청합니다.
+   `settings.json`에서 서버를 로드하는 인터랙티브 세션은 재시작 없이 `mcpServers` 변경 사항을 반영합니다 (핫 리로드). 프로젝트의 `.mcp.json`을 편집한 경우, 변경 사항을 로드하려면 같은 프로젝트에서 Qwen Code를 재시작하세요.
+
+### 서버 승인 및 세션 제한
+
+- [신뢰할 수 없는 폴더](../configuration/trusted-folders.md)에서는 세션이 유저 스코프에서 구성된 서버를 포함하여 MCP 연결을 건너뜁니다.
+- 프로젝트의 `.mcp.json` 또는 `.qwen/settings.json`에 있는 서버가 인터랙티브 세션에서 승인을 기다리는 경우, 승인 프롬프트를 사용하여 연결하세요. 셸에서 승인하려면 해당 프로젝트에서 `qwen mcp approve <name>`을 실행하고 새 인터랙티브 세션을 시작하거나, `qwen mcp reject <name>`을 사용하여 거부하세요.
+- `--bare` 또는 `--safe-mode`에서 Qwen Code는 `settings.json`과 프로젝트의 `.mcp.json`에서 서버를 무시합니다. 시작 시 `--mcp-config`로 서버를 전달하세요.
+- [Linux 도구 실행 샌드박스](./sandbox.md#linux-tool-execution-sandbox)는 세션 구성에 MCP 서버가 포함되어 있으면 시작을 거부합니다. 이 샌드박스에서 시작하려면 세션에서 사용하는 설정 및 프로젝트 구성에서 서버 엔트리를 제거하고 `--mcp-config`를 생략하세요. 구성된 경우, `mcp.serverCommand`를 설정 해제하고 번들된 Mem0 서버를 등록하는 `memory.mem0`를 제거하세요.
+
+세션이 설정 기반 서버를 지원하고 적합한 서버가 설정 변경 후에도 `/mcp`에 표시되지 않으면, 같은 프로젝트에서 Qwen Code를 재시작하세요.
 
 ## 설정이 저장되는 위치 (스코프)
 
@@ -372,6 +382,8 @@ Qwen Code 내의 `/mcp` 대화상자를 사용하여 MCP 서버를 확인하고 
 
 두 목록 모두 글롭 패턴을 지원합니다: `*`는 임의의 문자 시퀀스와 매칭되고 `?`는 단일 문자와 매칭됩니다 (예: `"*puppeteer*"`는 이름에 `puppeteer`가 포함된 모든 서버와 매칭). 글롭 문자가 없는 엔트리는 정확히 매칭됩니다. 서버가 두 목록 모두와 매칭되면 `mcp.excluded`가 우선합니다.
 
+safe 및 bare 모드 외부에서, 빌트인 퍼티파티 `channel_loop` 런타임 서버는 `mcp.excluded` 글롭 와일드카드에서 면제됩니다. 이를 비활성화하려면 `mcp.excluded`에 정확한 `"channel_loop"` 엔트리를 추가하세요. Safe 및 bare 모드는 설정의 `mcp.excluded`를 건너뜁니다. 이러한 모드에서는 `--disable-mcp-server channel_loop`를 사용하세요. `mcp.allowed` 목록은 여전히 구성된 서버를 정상적으로 필터링합니다.
+
 예시:
 
 ```json
@@ -385,8 +397,8 @@ Qwen Code 내의 `/mcp` 대화상자를 사용하여 MCP 서버를 확인하고 
 
 ## 문제 해결
 
-- **`qwen mcp list`에서 서버가 "Disconnected"로 표시됨**: URL/명령어가 올바른지 확인하고 `timeout`을 늘리세요.
-- **Stdio 서버가 시작되지 않음**: 절대 경로로 `command`를 지정하고 `cwd`/`env`를 다시 확인하세요.
+- **`qwen mcp list`에서 서버가 "Disconnected"로 표시됨**: URL 또는 명령어를 확인하세요. 독립 프로브는 `timeout` 또는 `discoveryTimeoutMs`와 관계없이 고정 10초 연결 마감 시간을 가집니다. 서버가 시작하는 데 더 오래 걸리면 종속성을 미리 설치하거나 실행 중인 세션에서 `/mcp`로 상태를 확인하세요. 세션 검색도 타임아웃되면 [`discoveryTimeoutMs`](#서버별-discoverytimeoutms)를 늘리세요.
+- **Stdio 서버가 시작되지 않음**: 절대 `command` 경로를 사용하고 `cwd`/`env`를 다시 확인하세요.
 - **JSON의 환경 변수가 해석되지 않음**: Qwen Code가 실행되는 환경에 해당 변수가 존재하는지 확인하세요 (셸 vs GUI 앱 환경은 다를 수 있습니다).
 
 ## 레퍼런스
@@ -440,6 +452,34 @@ Qwen Code 내의 `/mcp` 대화상자를 사용하여 MCP 서버를 확인하고 
 | `excludeTools`         | 배열                        | 이 MCP 서버에서 제외할 도구 이름 목록. 여기에 나열된 도구는 서버에서 노출되더라도 모델이 사용할 수 없습니다.<br>참고: `excludeTools`는 `includeTools`보다 우선합니다. 도구가 두 목록 모두에 있으면 제외됩니다. |
 | `targetAudience`       | 문자열                       | 접근하려는 IAP 보호 애플리케이션에 허용 목록에 등록된 OAuth 클라이언트 ID. `authProviderType: 'service_account_impersonation'`과 함께 사용됩니다.                                                                                                         |
 | `targetServiceAccount` | 문자열                       | 가장할 Google Cloud 서비스 계정의 이메일 주소. `authProviderType: 'service_account_impersonation'`과 함께 사용됩니다.                                                                                                                              |
+
+#### MCP 앱 리소스 제한
+
+MCP 앱은 기본 1 MiB보다 큰 번들 HTML을 반환하거나 기본 10초보다 오래 걸려서 로드할 수 있습니다. `settings.json`에서 더 많은 여유가 필요한 서버만 구성하세요:
+
+```json
+{
+  "mcpServers": {
+    "amplitude": {
+      "httpUrl": "https://mcp.amplitude.com/mcp",
+      "appResourceMaxBytes": 4194304,
+      "appResourceTimeoutMs": 120000
+    }
+  }
+}
+```
+
+Amplitude는 여전히 OAuth 인증이 필요합니다. 이 설정은 추가 App bridge 기능을 활성화하거나 모든 App이 호환되는 것을 보장하지 않습니다.
+
+- `appResourceMaxBytes`: UTF-8 바이트 단위의 최대 디코딩된 HTML 크기. 기본값은 1,048,576 (1 MiB); 1–4,194,304 바이트 (4 MiB)로 제한됩니다.
+- `appResourceTimeoutMs`: 리소스 읽기 마감 시간으로, 명시적으로 설정하면 도구 실행과 독립적입니다; 100–120,000 ms로 제한됩니다. 재정의가 없으면 마감 시간은 일반 `timeout`과 10,000 ms 중 작은 값으로 유지됩니다.
+- 유한한 값은 반올림되어 제한됩니다. 비숫자 또는 비유한 값은 기본값으로 폴백됩니다. 취소는 구성된 모든 제한에서 여전히 유효합니다.
+
+제한 실패는 성공적인 도구 결과를 보존하고 해당 구성 키와 함께 경고를 표시합니다. 더 큰 HTML은 모델 컨텍스트 밖에 유지되지만, 보유된 트랜스크립트 및 리플레이 크기는 증가합니다. 크기 검사는 SDK가 응답을 읽은 **후**에 발생하므로 네트워크 전송이나 피크 메모리를 제한하지 않습니다. 이 두 제한 설정은 샌드박스나 CSP를 변경하지 않습니다.
+
+App HTML은 데몬 기반 WebShell 세션과 기록된 트랜스크립트의 리플레이에서만 마운트됩니다. 터미널 및 헤드리스 세션은 대신 폴백 텍스트를 렌더링하므로, 이 키들은 경고 텍스트, 가져오기 비용 및 지연 시간, 그리고 보유된 트랜스크립트 크기만 변경합니다.
+
+서버를 선언하는 동일한 소스에 이 키들을 설정하세요. 구성 소스는 필드를 병합하는 대신 우선순위에 따라 전체 서버 객체를 대체하므로, 다른 파일에 추가된 동일한 이름의 엔트리는 원래 서버의 제한을 조정하는 대신 원래 서버를 섀도잉합니다.
 
 <a id="qwen-mcp-cli"></a>
 

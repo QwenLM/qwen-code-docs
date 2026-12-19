@@ -113,6 +113,10 @@ qwen extensions install owner/sample-qoder-plugin
 
 当 Qoder 插件在其根目录包含 `system-prompt.md` 时，Qwen Code 会将其作为扩展上下文加载。如果插件还包含 `QWEN.md` 或声明了其他上下文文件，所有上下文文件都会被保留并去重。
 
+Qoder [command hooks](../features/hooks.md) 可以通过 `QODER_PLUGIN_ROOT` 定位捆绑的脚本。在插件清单中内联定义 hooks，将 `hooks` 指向一个相对 JSON 文件，或默认使用 `hooks/hooks.json`。在 Bash 中，使用引号包裹路径，如 `bash "${QODER_PLUGIN_ROOT}/hooks/check.sh"`。在 exec 形式中，在 `command` 或单个 `args` 中使用 `${QODER_PLUGIN_ROOT}`，无需添加 shell 引号。
+
+如果同一目录的根目录还包含受支持的 [Agent Plugins v1](./agent-plugins.md) 清单，直接安装将使用该格式并跳过插件 hooks。
+
 #### 从 Agent Plugins v1
 
 Qwen Code 原生加载可移植的 Agent Plugins v1 包，不会转换或重写 `plugin.json`、`mcp.json` 或 `SKILL.md` 文件：
@@ -123,7 +127,7 @@ qwen extensions link ./my-agent-plugin
 qwen extensions install owner/my-agent-plugin
 ```
 
-该可移植运行时支持 Agent Skills 以及 stdio 和 Streamable HTTP MCP 服务器。Commands、agents、hooks、client namespaces 和旧版 SSE MCP 不会被激活。完整的支持矩阵请参阅 [Agent Plugins v1](./agent-plugins.md)。
+该可移植运行时支持 Agent Skills 以及 stdio 和 Streamable HTTP MCP 服务器。针对 1.1.0 工作草案的包还可以提供根级别的 `hooks.json`。完整的支持矩阵请参阅 [Agent Plugins v1](./agent-plugins.md)。
 
 #### 从 npm 注册表
 
@@ -398,6 +402,8 @@ qwen extensions settings list <extension-name>
 ```
 
 扩展子代理会出现在子代理管理器对话框的“扩展代理”部分。
+
+与清单中的 `mcpServers` 一样，扩展子代理的 `mcpServers` 前置元数据中不支持 `trust`，在加载子代理时会被剥离。
 
 ### 自定义工作流
 

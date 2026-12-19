@@ -6,6 +6,8 @@
 - **Auto-memory** — Qwen이 사용자로부터 학습한 내용을 바탕으로 직접 작성하는 메모
 - **External memory (`context_search`)** — Qwen이 온디맨드로 호출하여 Mem0 또는 로컬 세션 인덱스를 검색하는 선택적 MCP 도구
 
+> **메모리는 권고적 컨텍스트이지 집행 게이트가 아닙니다.** `QWEN.md`와 auto-memory는 프롬프트 컨텍스트를 통해 모델을 안내하지만, 도구 호출을 차단하거나 가로채지 않습니다. 모델이 저장된 규칙을 무시하더라도, 작업은 여전히 일반 승인 흐름을 따릅니다. 결정적으로 유지되어야 하는 상시 제한사항(셸 명령어 차단이나 특정 도구 호출 전에 명시적 확인 요구 등)에 대해서는 [`permissions.deny` / `permissions.ask`](../configuration/settings.md#permissions)(또는 `/permissions`)를 사용하세요. [`PreToolUse` hook](./hooks.md)도 호출을 차단할 수 있지만, 권한 규칙보다 약합니다: 실패하거나 타임아웃된 hook은 [`"onFailure": "block"`](./hooks.md#block-the-action-when-a-hook-fails)을 설정하지 않는 한 호출을 통과시키며, 설정에서 비활성화되었거나 반복 실패 후 자동 음소거된 hook은 아예 실행되지 않습니다.
+
 ---
 
 ## QWEN.md: Qwen에게 주는 지시사항
@@ -118,8 +120,6 @@ Qwen이 모든 것을 저장하는 것은 아닙니다 — 다음번에 실제�
 관리되는 메모리 루트 바로 안의 최상위 `pinned/` 디렉토리만 보호됩니다; `memory/project/pinned/` 같은 중첩 디렉토리는 일반 쓰기 가능 메모리입니다. 자동 추출 및 Dream 워커는 예약된 디렉토리 이름을 대소문자 구분 없이 매칭합니다.
 
 자동 추출은 고정 레코드와 유효한 인덱스 항목을 변경하지 않도록 지시되며, Dream은 통합 중 `pinned/`를 건너뛰도록 지시됩니다. 자동 추출과 포크된 Dream 워커 모두 백그라운드 정리를 포함하여 `pinned/`로 해석되는 경로를 포함해 쓰기 및 편집 도구에 대한 고정 파일 경계를 적용합니다. 명령줄 삭제도 차단됩니다: 프로젝트 Dream 워커만 셸을 보유하며 정책이 읽기 전용이고, 자동 추출과 사용자 메모리 Dream 워커는 셸을 전혀 보유하지 않습니다. 사용자는 여전히 이 파일들을 직접 제어하며 명시적인 `/forget` 요청으로 제거할 수 있습니다.
-
-> **참고:** 표시되는 `/dream` 슬래시 명령어는 메인 에이전트에서 실행됩니다. 동일한 건너뛰기 지시를 받지만, 포크된 워커의 결정적 턴별 도구 게이트는 아직 받지 않습니다.
 
 ### 주기적 정리
 
@@ -247,6 +247,8 @@ Qwen이 자동으로 수집할 때까지 기다리지 않고 즉시 auto-memory�
 /remember the staging environment is at staging.example.com
 ```
 
+`/remember`로 저장된 항목은 권고적 컨텍스트이지 강제되는 규칙이 아닙니다. 도구 실행 전에 강제되어야 하는 제한사항에 대해서는 `/permissions`([`permissions.deny`](../configuration/settings.md#permissions))를 사용하세요; [`PreToolUse` hook](./hooks.md)도 차단하지만 실제로 실행 중일 때만 가능합니다 — 이 페이지 상단의 노트를 참조하세요.
+
 ### `/forget <text>`
 
 설명과 일치하는 auto-memory 항목을 제거합니다:
@@ -341,4 +343,4 @@ qwen mcp add deja-context deja mcp --context-search --timeout 8000 --include-too
 
 Auto-memory가 켜져 있지만 Qwen이 세션 간에 기억하지 못하는 것 같으면, `/dream`을 실행하여 정리 패스를 강제하세요. `/memory`에서 두 토글 모두 활성화되어 있는지도 확인하세요.
 
-Qwen이 항상 기억해야 할 내용은 QWEN.md에 추가하세요 — auto-memory는 최선 노력이며, QWEN.md는 보장됩니다.
+항상 컨텍스트에 로드되길 원하는 지침은 대신 QWEN.md에 추가하세요 — auto-memory 리콜은 최선 노력인 반면, QWEN.md는 항상 로드됩니다. 둘 다 강제되는 규칙이 아닌 권고적 컨텍스트로 남아있습니다; 모델이 지침을 무시하더라도 유지되어야 하는 제한사항에 대해서는 [권한](../configuration/settings.md#permissions)을 구성하세요 — [hook](./hooks.md)도 차단할 수 있지만 실제로 실행 중일 때만 가능합니다.

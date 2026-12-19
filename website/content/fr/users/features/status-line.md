@@ -37,9 +37,9 @@ Le moyen le plus simple de configurer une ligne d'état est la commande `/status
 /statusline
 ```
 
-Cela ouvre le configurateur du mode prédéfini. Utilisez les touches fléchées pour naviguer, la barre d'espace pour activer/désactiver les éléments, et Entrée pour confirmer. Votre sélection est automatiquement enregistrée dans les paramètres.
+Cela ouvre le configurateur du mode prédéfini au-dessus de la zone de saisie. Utilisez les touches fléchées pour naviguer et la barre d'espace pour activer/désactiver les éléments ou les couleurs du thème. Le pied de page réel se met à jour immédiatement, en utilisant la même largeur, le même retour à la ligne et la même limite de deux lignes que la ligne d'état enregistrée. La saisie reste visible mais inactive pendant la configuration. Entrée enregistre votre sélection ; Esc annule et restaure la ligne d'état enregistrée (si une recherche est active, le premier Esc l'efface).
 
-Lorsque moins de 16 rangées sont disponibles, la boîte de dialogue passe à une disposition compacte en liste seule, sans recherche ni aperçu.
+Lorsque moins de 16 rangées sont disponibles pour le sélecteur (12 rangées d'interface plus 4 rangées d'éléments), il passe à une disposition compacte en liste seule sans recherche. L'aperçu du pied de page réel reste visible.
 
 Vous pouvez également donner des instructions spécifiques à `/statusline` pour qu'elle génère une configuration en mode commande :
 
@@ -51,7 +51,7 @@ Vous pouvez également donner des instructions spécifiques à `/statusline` pou
 
 ## Mode prédéfini
 
-Le mode prédéfini fournit un ensemble d'éléments de données intégrés que vous pouvez sélectionner et combiner — pas de commandes shell, pas de `jq`, pas de script. Les éléments sont affichés sous la forme `item1 | item2 | item3` sur une seule ligne.
+Le mode prédéfini fournit un ensemble d'éléments de données intégrés que vous pouvez sélectionner et combiner — pas de commandes shell, pas de `jq`, pas de script. Les éléments sont affichés sous la forme `item1 · item2 · item3` sur une seule ligne.
 
 ### Configuration
 
@@ -78,8 +78,8 @@ Ajoutez un objet `statusLine` sous la clé `ui` dans `~/.qwen/settings.json` :
 | Champ                  | Type       | Obligatoire | Description                                                                                                |
 | ---------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------------------------- |
 | `type`                 | `"preset"` | Oui      | Doit être `"preset"`                                                                                       |
-| `items`                | string[]   | Oui      | Liste ordonnée des ID d'éléments prédéfinis à afficher (voir tableau ci-dessous). Les éléments sont joints avec `\|` comme séparateur. |
-| `useThemeColors`       | boolean    | Non      | Applique la couleur du `/theme` actif au texte de la ligne d'état. La valeur par défaut est `true`.        |
+| `items`                | string[]   | Oui      | Liste ordonnée des ID d'éléments prédéfinis à afficher (voir tableau ci-dessous). Les éléments sont joints avec `·` comme séparateur. |
+| `useThemeColors`       | boolean    | Non      | Utilise le `/theme` actif : success pour projet/Git, accent pour modèle/raisonnement, link pour contexte/tokens, et warning pour les métadonnées de session. Les séparateurs restent neutres. La valeur par défaut est `true`.        |
 | `hideContextIndicator` | boolean    | Non      | Masque l'indicateur d'utilisation du contexte intégré dans la section droite du pied de page. Lorsqu'il n'est pas défini, il est masqué automatiquement si `items` contient `context-used` ou `context-remaining`, afin que l'utilisation du contexte ne soit pas affichée deux fois. Définissez `false` pour toujours l'afficher. |
 
 ### Éléments prédéfinis disponibles
@@ -112,7 +112,7 @@ Les éléments marqués **Oui** dans la colonne Par défaut sont présélectionn
 Avec les éléments par défaut, la ligne d'état ressemble à ceci :
 
 ```
-qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3% used
+qwen-3-235b high · main · Context 65.7% left · /home/user/project · Context 34.3% used
 ```
 
 ### Personnalisation via la boîte de dialogue
@@ -134,15 +134,12 @@ L'exécution de `/statusline` ouvre une boîte de dialogue interactive à sélec
 │ [x] context-remaining       Pourcentage de contexte restant   │
 │ ...                                                           │
 │                                                               │
-│ Aperçu                                                        │
-│ qwen-3-235b high | main | Context 65.7% left                 │
-│                                                               │
 │ Utilisez haut/bas pour naviguer, espace pour sélectionner, entrée pour confirmer │
 └───────────────────────────────────────────────────────────────┘
 ```
 
 - Tapez pour filtrer les éléments par nom ou description
-- Un aperçu en direct se met à jour lorsque vous activez/désactivez les éléments
+- Le pied de page réel sous la saisie se met à jour lorsque vous activez/désactivez les éléments
 - Appuyez sur Entrée pour enregistrer la configuration
 
 ---
@@ -386,7 +383,7 @@ Référencez-le ensuite dans les paramètres :
 **Mode prédéfini uniquement :**
 
 - **Aucune dépendance externe** : Les éléments prédéfinis sont calculés en interne — pas de commandes shell, pas de `jq`, pas de délai d'expiration.
-- **Intégration du thème** : Lorsque `useThemeColors` est à `true` (par défaut), le texte de la ligne d'état utilise la couleur du `/theme` actif. Lorsque c'est `false`, le style estompé du pied de page est appliqué.
+- **Intégration du thème** : Lorsque `useThemeColors` est à `true` (par défaut), les éléments projet/Git utilisent la couleur success du thème actif, les éléments modèle/raisonnement sa couleur accent, les métriques de contexte/token sa couleur link, et les métadonnées de session sa couleur warning. Les séparateurs restent neutres. Lorsque c'est `false`, le style estompé du pied de page est appliqué sans ces couleurs sémantiques.
 - **Recherche de PR** : L'élément `pull-request-number` exécute `gh pr view` en arrière-plan (délai de 2 s). Il ne se déclenche que lorsque la branche change, pas à chaque mise à jour.
 
 ## Dépannage

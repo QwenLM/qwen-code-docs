@@ -37,7 +37,7 @@ Der einfachste Weg, eine Statuszeile zu konfigurieren, ist der Befehl `/statusli
 /statusline
 ```
 
-Dies öffnet den Preset-Modus-Konfigurator. Verwende die Pfeiltasten zur Navigation, die Leertaste zum Umschalten der Elemente und Enter zum Bestätigen. Deine Auswahl wird automatisch in den Einstellungen gespeichert.
+Dies öffnet den Preset-Modus-Konfigurator über dem Eingabebereich. Verwende die Pfeiltasten zur Navigation und die Leertaste zum Umschalten von Elementen oder Theme-Farben. Der echte Footer aktualisiert sich sofort, mit derselben Breite, demselben Umbruch und derselben Zwei-Zeilen-Begrenzung wie die gespeicherte Statuszeile. Die Eingabe bleibt während der Konfiguration sichtbar, aber inaktiv. Enter speichert deine Auswahl; Esc bricht ab und stellt die gespeicherte Statuszeile wieder her (wenn eine Suche aktiv ist, löscht das erste Esc sie).
 
 Du kannst `/statusline` auch spezifische Anweisungen geben, damit es eine Command-Modus-Konfiguration generiert:
 
@@ -49,7 +49,7 @@ Du kannst `/statusline` auch spezifische Anweisungen geben, damit es eine Comman
 
 ## Preset-Modus
 
-Der Preset-Modus bietet eine Reihe integrierter Datenelemente, die du auswählen und kombinieren kannst – keine Shell-Befehle, kein `jq`, kein Scripting. Elemente werden als `item1 | item2 | item3` in einer einzigen Zeile gerendert.
+Der Preset-Modus bietet eine Reihe integrierter Datenelemente, die du auswählen und kombinieren kannst – keine Shell-Befehle, kein `jq`, kein Scripting. Elemente werden als `item1 · item2 · item3` in einer einzigen Zeile gerendert.
 
 ### Konfiguration
 
@@ -73,11 +73,11 @@ Füge ein `statusLine`-Objekt unter dem `ui`-Schlüssel in `~/.qwen/settings.jso
 }
 ```
 
-| Field                  | Type       | Required | Description                                                                                                |
-| ---------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `type`                 | `"preset"` | Yes      | Muss `"preset"` sein                                                                                       |
-| `items`                | string[]   | Yes      | Geordnete Liste der anzuzeigenden Preset-Element-IDs (siehe Tabelle unten). Elemente werden mit `\|` als Trennzeichen verbunden. |
-| `useThemeColors`       | boolean    | No       | Wendet die Farbe des aktiven `/theme` auf den Text der Statuszeile an. Standardmäßig `true`.               |
+| Field                  | Type       | Required | Description                                                                                                                                                                                                                                  |
+| ---------------------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                 | `"preset"` | Yes      | Muss `"preset"` sein                                                                                                                                                                                                                           |
+| `items`                | string[]   | Yes      | Geordnete Liste der anzuzeigenden Preset-Element-IDs (siehe Tabelle unten). Elemente werden mit `·` als Trennzeichen verbunden.                                                                                                                                    |
+| `useThemeColors`       | boolean    | No       | Verwendet das aktive `/theme`: Erfolg für Projekt/Git, Akzent für Modell/Reasoning, Link für Kontext/Tokens und Warnung für Sitzungs-Metadaten. Trennzeichen bleiben neutral. Standardmäßig `true`.                                                        |
 | `hideContextIndicator` | boolean    | No       | Verbirgt den integrierten Kontextnutzungs-Indikator im rechten Bereich des Footers. Wenn nicht gesetzt, wird er automatisch verborgen, wenn `items` `context-used` oder `context-remaining` enthält, sodass die Kontextnutzung nicht doppelt angezeigt wird. Setze `false`, um ihn immer anzuzeigen. |
 
 ### Verfügbare Preset-Elemente
@@ -110,7 +110,7 @@ Mit **Default** markierte Elemente sind vorausgewählt, wenn du den `/statusline
 Mit den Standard-Elementen sieht die Statuszeile so aus:
 
 ```
-qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3% used
+qwen-3-235b high · main · Context 65.7% left · /home/user/project · Context 34.3% used
 ```
 
 ### Anpassung über den Dialog
@@ -132,15 +132,12 @@ Das Ausführen von `/statusline` öffnet einen interaktiven Multi-Select-Dialog:
 │ [x] context-remaining       Percentage of context remaining   │
 │ ...                                                           │
 │                                                               │
-│ Preview                                                       │
-│ qwen-3-235b high | main | Context 65.7% left                 │
-│                                                               │
 │ Use up/down to navigate, space to select, enter to confirm    │
 └───────────────────────────────────────────────────────────────┘
 ```
 
 - Tippe, um Elemente nach Name oder Beschreibung zu filtern
-- Eine Live-Vorschau aktualisiert sich, wenn du Elemente umschaltest
+- Der echte Footer unterhalb der Eingabe aktualisiert sich, wenn du Elemente umschaltest
 - Drücke Enter, um die Konfiguration zu speichern
 
 ---
@@ -384,7 +381,7 @@ Dann referenziere sie in den Einstellungen:
 **Nur Preset-Modus:**
 
 - **Keine externen Abhängigkeiten**: Preset-Elemente werden intern berechnet – keine Shell-Befehle, kein `jq`, keine Timeouts.
-- **Theme-Integration**: Wenn `useThemeColors` auf `true` (Standard) gesetzt ist, verwendet der Text der Statuszeile die Farbe des aktiven `/theme`. Wenn `false`, wird ein gedimmtes Footer-Styling angewendet.
+- **Theme-Integration**: Wenn `useThemeColors` auf `true` (Standard) gesetzt ist, verwenden Projekt/Git-Elemente die Erfolg-Farbe des aktiven Themes, Modell/Reasoning-Elemente die Akzent-Farbe, Kontext/Token-Metriken die Link-Farbe und Sitzungs-Metadaten die Warnung-Farbe. Trennzeichen bleiben neutral. Wenn `false`, wird ein gedimmtes Footer-Styling ohne diese semantischen Farben angewendet.
 - **PR-Lookup**: Das Element `pull-request-number` führt `gh pr view` im Hintergrund aus (2s Timeout). Es wird nur ausgelöst, wenn der Branch wechselt, nicht bei jedem Update.
 
 ## Fehlerbehebung

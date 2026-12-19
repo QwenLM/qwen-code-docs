@@ -1,10 +1,10 @@
 {
-  "commit": "12def2ed927fa9d9f7351253d1840d6a2b07e448",
-  "timestamp": "2026-12-17T09:08:11.056Z",
+  "commit": "665c1bee1baba710851bfd714e0cf51705f538cf",
+  "timestamp": "2026-12-18T02:22:24.766Z",
   "files": {
     "docs/developers/contributing.md": {
       "langs": {
-        "zh": "186460b90e802d5de03420a3469a697dc24019712f90479dd63cc7d3fd4fef2f",
+        "zh": "c6da493a1da8fc3a4aa5c641b9e1f9b9eef7ab1764f76bd9f00641b6fd9b432f",
         "de": "82892d21be558fef3cc82b009354c97d92247e0eb5e6a193128c218f497c0162",
         "fr": "82892d21be558fef3cc82b009354c97d92247e0eb5e6a193128c218f497c0162",
         "ja": "c6da493a1da8fc3a4aa5c641b9e1f9b9eef7ab1764f76bd9f00641b6fd9b432f",
@@ -225,7 +225,7 @@
     "docs/users/common-workflow.md": {
       "langs": {
         "zh": "fc2d87c723b1493c2663e918d96f565ed3fdb2b1ca94fd87203837c86e021f9e",
-        "de": "c259c4e5c88c3663745d4dbbe5d42d9b68fc8fa03e6b86817c7cd87b7f9d9ca9",
+        "de": "fc2d87c723b1493c2663e918d96f565ed3fdb2b1ca94fd87203837c86e021f9e",
         "fr": "fc2d87c723b1493c2663e918d96f565ed3fdb2b1ca94fd87203837c86e021f9e",
         "ja": "fc2d87c723b1493c2663e918d96f565ed3fdb2b1ca94fd87203837c86e021f9e",
         "ru": "fc2d87c723b1493c2663e918d96f565ed3fdb2b1ca94fd87203837c86e021f9e",
@@ -290,13 +290,13 @@
     },
     "docs/users/extension/introduction.md": {
       "langs": {
-        "zh": "e0ebd7762e245f3316c9d69edbad9d5913e004088c2fd50dca07a075c3cf5640",
+        "zh": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea",
         "de": "2960cb2b93f68a436500075f3093df0ed8e04ee8b2174b5099bf9655b81fdf1a",
-        "fr": "2960cb2b93f68a436500075f3093df0ed8e04ee8b2174b5099bf9655b81fdf1a",
-        "ja": "e0ebd7762e245f3316c9d69edbad9d5913e004088c2fd50dca07a075c3cf5640",
-        "ru": "2960cb2b93f68a436500075f3093df0ed8e04ee8b2174b5099bf9655b81fdf1a",
-        "pt-BR": "2960cb2b93f68a436500075f3093df0ed8e04ee8b2174b5099bf9655b81fdf1a",
-        "ko": "2960cb2b93f68a436500075f3093df0ed8e04ee8b2174b5099bf9655b81fdf1a"
+        "fr": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea",
+        "ja": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea",
+        "ru": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea",
+        "pt-BR": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea",
+        "ko": "5c69b361089413957c5f5b09039f7ebb9dbded72467b210799d2403352c3adea"
       }
     },
     "docs/users/features/arena.md": {
@@ -367,13 +367,13 @@
     },
     "docs/users/features/followup-suggestions.md": {
       "langs": {
-        "zh": "c83bb8abba9213c582e272dcfe01ad5e7055280ef099792ed081081074f4fc9e",
+        "zh": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
         "de": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
         "fr": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
         "ja": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
         "ru": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
         "pt-BR": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21",
-        "ko": "c83bb8abba9213c582e272dcfe01ad5e7055280ef099792ed081081074f4fc9e"
+        "ko": "20aad843b9099fcfd04bd5e23600f9422acbe0e197ed335bbf6cc40d229d5c21"
       }
     },
     "docs/users/features/language.md": {
@@ -412,12 +412,12 @@
     "docs/users/features/status-line.md": {
       "langs": {
         "zh": "df830c69452c77db6ed307c5d48259f755938da5a24f9ff9ad2b355b5d1e60ca",
-        "de": "045fe67a2b1b2cc8d34e441d9b9a6f6e95501633aa71e7144579743c35b5ebf2",
-        "fr": "df830c69452c77db6ed307c5d48259f755938da5a24f9ff9ad2b355b5d1e60ca",
+        "de": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44",
+        "fr": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44",
         "ja": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44",
-        "ru": "045fe67a2b1b2cc8d34e441d9b9a6f6e95501633aa71e7144579743c35b5ebf2",
-        "pt-BR": "045fe67a2b1b2cc8d34e441d9b9a6f6e95501633aa71e7144579743c35b5ebf2",
-        "ko": "df830c69452c77db6ed307c5d48259f755938da5a24f9ff9ad2b355b5d1e60ca"
+        "ru": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44",
+        "pt-BR": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44",
+        "ko": "8893afa3a0dfc6728a18730869082cf9d6f67d30f5fa69a567cfe01039fd2a44"
       }
     },
     "docs/users/features/structured-output.md": {
@@ -565,13 +565,13 @@
     },
     "docs/developers/daemon/00-index.md": {
       "langs": {
-        "zh": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "fr": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "ja": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "ru": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "pt-BR": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "de": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf",
-        "ko": "81b0d913d68faaaf1799b8ecb0760ae606a467dc89f0a584f04ed930eb4c7baf"
+        "zh": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "fr": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "ja": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "ru": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "pt-BR": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "de": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419",
+        "ko": "018cf2ab178dd64fee367e0da64bae20ddbe646e54892a8f9c2a2b97b39ca419"
       }
     },
     "docs/developers/daemon/01-architecture.md": {
@@ -591,7 +591,7 @@
         "fr": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4",
         "ja": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4",
         "ru": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4",
-        "pt-BR": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4",
+        "pt-BR": "90ef77d1e6ea1eaa97bdf06cfd7fb82d30aa6a7b9ab7b79fcd86bca2fc39b4ba",
         "de": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4",
         "ko": "4ca41ac9ca1e34311f6d6f3c909e0e8a222fa4e0f498d0054829f7b6d04eaff4"
       }
@@ -622,11 +622,11 @@
       "langs": {
         "zh": "893305e9a4f119f61bda0b4c4c9694320a368507b0b9775b6f4418e3b759f8c1",
         "fr": "9b1e7940100e18a0bf0e95c3ca878400bcdbb4c962ff15e738dbc0dbc5292b45",
-        "pt-BR": "9b1e7940100e18a0bf0e95c3ca878400bcdbb4c962ff15e738dbc0dbc5292b45",
+        "pt-BR": "893305e9a4f119f61bda0b4c4c9694320a368507b0b9775b6f4418e3b759f8c1",
         "ja": "893305e9a4f119f61bda0b4c4c9694320a368507b0b9775b6f4418e3b759f8c1",
         "ru": "9b1e7940100e18a0bf0e95c3ca878400bcdbb4c962ff15e738dbc0dbc5292b45",
         "de": "9b1e7940100e18a0bf0e95c3ca878400bcdbb4c962ff15e738dbc0dbc5292b45",
-        "ko": "9b1e7940100e18a0bf0e95c3ca878400bcdbb4c962ff15e738dbc0dbc5292b45"
+        "ko": "893305e9a4f119f61bda0b4c4c9694320a368507b0b9775b6f4418e3b759f8c1"
       }
     },
     "docs/developers/daemon/08-session-lifecycle.md": {
@@ -647,18 +647,18 @@
         "ja": "7af360ab233784da6380d4ca7a2c4987355be90291f440d8359b5c9bd479577b",
         "ru": "7af360ab233784da6380d4ca7a2c4987355be90291f440d8359b5c9bd479577b",
         "pt-BR": "7af360ab233784da6380d4ca7a2c4987355be90291f440d8359b5c9bd479577b",
-        "de": "2f2389b184a1c5ce5ec8f4f8c077605db98e27cdec51f312557482c928eb4cf7",
-        "ko": "19297597b656cfb8f6cf379c045a732c2d42e88b0d1c40a3f46924abdc9b5b54"
+        "de": "7af360ab233784da6380d4ca7a2c4987355be90291f440d8359b5c9bd479577b",
+        "ko": "7af360ab233784da6380d4ca7a2c4987355be90291f440d8359b5c9bd479577b"
       }
     },
     "docs/developers/daemon/12-auth-security.md": {
       "langs": {
-        "zh": "6a7f97e3516d98cbba9d98f80f3d753d64568f937f68b0a4baca1ba61d53082a",
+        "zh": "459695ad44b83ad646d584ad8346a963ff1034c2e9f3b66b3b5e6fa0a3eb80a0",
         "fr": "653b370f27cca5fd7385849454af0618fa5ba360e0a34a1de3ff0690750a55b0",
-        "ja": "159a9d1abd36b728ba5ab39b7739090ca62e68c0f41123b2b196330536b182dc",
+        "ja": "459695ad44b83ad646d584ad8346a963ff1034c2e9f3b66b3b5e6fa0a3eb80a0",
         "ru": "653b370f27cca5fd7385849454af0618fa5ba360e0a34a1de3ff0690750a55b0",
         "pt-BR": "653b370f27cca5fd7385849454af0618fa5ba360e0a34a1de3ff0690750a55b0",
-        "ko": "653b370f27cca5fd7385849454af0618fa5ba360e0a34a1de3ff0690750a55b0",
+        "ko": "459695ad44b83ad646d584ad8346a963ff1034c2e9f3b66b3b5e6fa0a3eb80a0",
         "de": "653b370f27cca5fd7385849454af0618fa5ba360e0a34a1de3ff0690750a55b0"
       }
     },
@@ -687,12 +687,12 @@
     "docs/developers/daemon/15-channel-adapters.md": {
       "langs": {
         "zh": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13",
-        "fr": "ae91d6aa475a6d8e7a76a2046c180cbb445059a5f9561406009a63e639850895",
+        "fr": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13",
         "ja": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13",
         "ru": "ae91d6aa475a6d8e7a76a2046c180cbb445059a5f9561406009a63e639850895",
-        "pt-BR": "ae91d6aa475a6d8e7a76a2046c180cbb445059a5f9561406009a63e639850895",
-        "de": "ae91d6aa475a6d8e7a76a2046c180cbb445059a5f9561406009a63e639850895",
-        "ko": "ae91d6aa475a6d8e7a76a2046c180cbb445059a5f9561406009a63e639850895"
+        "pt-BR": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13",
+        "de": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13",
+        "ko": "d5696fa006bd86fb3704a474d34662e294f9086ff5c3553a48dc2524c7f36c13"
       }
     },
     "docs/developers/daemon/16-vscode-ide-adapter.md": {
@@ -710,7 +710,7 @@
       "langs": {
         "zh": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
         "fr": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
-        "ja": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
+        "ja": "210a73c743df3ea0e84b973666b3eabfe8ebb15e90ff261e337a58baf7ce80d1",
         "ru": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
         "pt-BR": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
         "de": "bd322a3b407eaa5398ac7baee1313b0600858631ed0edd4ef5a41eb924a145da",
@@ -786,10 +786,10 @@
     "docs/developers/tools/web-search.md": {
       "langs": {
         "zh": "bf46a16296086d9a26ba067f31d444b4c68a76475954375d799c3239b08f89b0",
-        "fr": "73cc5e501e67bc6c037c1d7b4750a09ee33be26cfd42f303186bcb0490836a5a",
-        "ja": "7688e5360b544f399ec393611fb4bd75202e7de4953cb53c27f1587b9658e75e",
-        "ru": "73cc5e501e67bc6c037c1d7b4750a09ee33be26cfd42f303186bcb0490836a5a",
-        "pt-BR": "73cc5e501e67bc6c037c1d7b4750a09ee33be26cfd42f303186bcb0490836a5a",
+        "fr": "bf46a16296086d9a26ba067f31d444b4c68a76475954375d799c3239b08f89b0",
+        "ja": "bf46a16296086d9a26ba067f31d444b4c68a76475954375d799c3239b08f89b0",
+        "ru": "bf46a16296086d9a26ba067f31d444b4c68a76475954375d799c3239b08f89b0",
+        "pt-BR": "bf46a16296086d9a26ba067f31d444b4c68a76475954375d799c3239b08f89b0",
         "de": "73cc5e501e67bc6c037c1d7b4750a09ee33be26cfd42f303186bcb0490836a5a",
         "ko": "73cc5e501e67bc6c037c1d7b4750a09ee33be26cfd42f303186bcb0490836a5a"
       }
@@ -799,7 +799,7 @@
         "zh": "15a9ecb740139576eb9ac9def0ec6c4b098ba60bf847b3d34d466095c79e28f6",
         "de": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2",
         "fr": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2",
-        "ja": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2",
+        "ja": "34a0733d0827d1c12b0a26f87036d0012acc3c1f4bc0a424890894cde5891c59",
         "ru": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2",
         "pt-BR": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2",
         "ko": "1ccd2e31817a258e2c35ccffbcbf34186be947a2378de1520caf8c8122f8dbc2"
@@ -829,7 +829,7 @@
     },
     "docs/users/features/approval-mode.md": {
       "langs": {
-        "zh": "d08dba15606f59b30ba76e2c42de92a00761700a8fb2ada0f26c7a76ae0a4ff3",
+        "zh": "4b8d31d173f0b7b589266d7d40902b3a50397003b0e33f92c57a47ac39f483b2",
         "fr": "4b8d31d173f0b7b589266d7d40902b3a50397003b0e33f92c57a47ac39f483b2",
         "ja": "4b8d31d173f0b7b589266d7d40902b3a50397003b0e33f92c57a47ac39f483b2",
         "ru": "4b8d31d173f0b7b589266d7d40902b3a50397003b0e33f92c57a47ac39f483b2",
@@ -841,7 +841,7 @@
     "docs/users/features/auto-mode.md": {
       "langs": {
         "zh": "ad5b225f8df1e8d1fb368d8b54d2b9b5bc6f9b6aec21f762ced3e69f608606ce",
-        "fr": "ad5b225f8df1e8d1fb368d8b54d2b9b5bc6f9b6aec21f762ced3e69f608606ce",
+        "fr": "dc50dae73fb421bcb95cea0fe7857d63dc3e718fbb8646cd90169674d6476f5a",
         "ja": "dc50dae73fb421bcb95cea0fe7857d63dc3e718fbb8646cd90169674d6476f5a",
         "ru": "ad5b225f8df1e8d1fb368d8b54d2b9b5bc6f9b6aec21f762ced3e69f608606ce",
         "pt-BR": "dc50dae73fb421bcb95cea0fe7857d63dc3e718fbb8646cd90169674d6476f5a",
@@ -886,7 +886,7 @@
       "langs": {
         "zh": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
         "fr": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
-        "ja": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
+        "ja": "56ee61bdab30dc54811c4cf48c1a129da0d37141d37b569ffaace8c9d3e7bd0e",
         "ru": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
         "pt-BR": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
         "de": "f070e2aa92a28e67d52d4adc72eb393652f365e22212a7943480a6a0e4234c01",
@@ -896,12 +896,12 @@
     "docs/users/features/memory.md": {
       "langs": {
         "zh": "f9beffe725eb7405887a60b898c8561d59d71166d004a46c4f3921f2db63145b",
-        "fr": "f9beffe725eb7405887a60b898c8561d59d71166d004a46c4f3921f2db63145b",
-        "ja": "88b24f0647837a159e9c4bc08966032a1b58e6635888a71f4135e514cdbf3083",
-        "ru": "f9beffe725eb7405887a60b898c8561d59d71166d004a46c4f3921f2db63145b",
-        "pt-BR": "f9beffe725eb7405887a60b898c8561d59d71166d004a46c4f3921f2db63145b",
-        "de": "88b24f0647837a159e9c4bc08966032a1b58e6635888a71f4135e514cdbf3083",
-        "ko": "88b24f0647837a159e9c4bc08966032a1b58e6635888a71f4135e514cdbf3083"
+        "fr": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858",
+        "ja": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858",
+        "ru": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858",
+        "pt-BR": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858",
+        "de": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858",
+        "ko": "b06c6e4093a70a445e20c51043cf251b9cea4760344eb93a4faac80b2007e858"
       }
     },
     "docs/users/features/scheduled-tasks.md": {
@@ -917,13 +917,13 @@
     },
     "docs/users/features/skills.md": {
       "langs": {
-        "zh": "f12537a2655aff735f0011d43d08f7e7d1d288725e0cecfd62a7265dd1e9df1a",
-        "fr": "069225dd26e8d2515037dcf582afde2af6b52daf4876c8e20f1c6c01d3376249",
+        "zh": "60e2058c50e2f7ed5840f25afd406b3ecde2928b7085a180d3f8cc28a4a0c414",
+        "fr": "60e2058c50e2f7ed5840f25afd406b3ecde2928b7085a180d3f8cc28a4a0c414",
         "ja": "069225dd26e8d2515037dcf582afde2af6b52daf4876c8e20f1c6c01d3376249",
         "ru": "069225dd26e8d2515037dcf582afde2af6b52daf4876c8e20f1c6c01d3376249",
         "pt-BR": "069225dd26e8d2515037dcf582afde2af6b52daf4876c8e20f1c6c01d3376249",
         "de": "7fdf55c28f8ca050ca9804e1d0c3d40d9416b272334a63dc77e454418a221cde",
-        "ko": "069225dd26e8d2515037dcf582afde2af6b52daf4876c8e20f1c6c01d3376249"
+        "ko": "60e2058c50e2f7ed5840f25afd406b3ecde2928b7085a180d3f8cc28a4a0c414"
       }
     },
     "docs/users/integration-github-action.md": {
@@ -963,10 +963,10 @@
       "langs": {
         "fr": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
         "ja": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
-        "ru": "796ef9de5903197d6d09523bebb18543c6199074365c4ba920fc391966acec4b",
+        "ru": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
         "pt-BR": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
         "zh": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
-        "de": "796ef9de5903197d6d09523bebb18543c6199074365c4ba920fc391966acec4b",
+        "de": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159",
         "ko": "39825a98b9b66da0bbd1621bcd36e7be6398258209ed94449ada8553fab86159"
       }
     },
@@ -995,7 +995,7 @@
     "docs/developers/daemon-ui/sidebar-customization.md": {
       "langs": {
         "fr": "10490fb7eacdf7eb56d36ae16d07b1e17731bede2e016bc7cdb32d08940b04d5",
-        "de": "41ca20ee23920bf4a0d979dc2e933afe8cadf2f25e8c64eee6859c44b7e4ee13",
+        "de": "df8b03700d9632b29f3cc614ce7397fb6b778acc6519bd0b9b8053dd02007af1",
         "ja": "df8b03700d9632b29f3cc614ce7397fb6b778acc6519bd0b9b8053dd02007af1",
         "zh": "df8b03700d9632b29f3cc614ce7397fb6b778acc6519bd0b9b8053dd02007af1",
         "ru": "df8b03700d9632b29f3cc614ce7397fb6b778acc6519bd0b9b8053dd02007af1",
@@ -1016,12 +1016,12 @@
     },
     "docs/developers/sdk-java.md": {
       "langs": {
-        "fr": "5d2923a5c4b69f445d395d0e5d69c6f7bded546de686ffa9a8fa0269fd877e08",
+        "fr": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
         "ja": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
-        "ru": "5d2923a5c4b69f445d395d0e5d69c6f7bded546de686ffa9a8fa0269fd877e08",
+        "ru": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
         "pt-BR": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
         "zh": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
-        "de": "5d2923a5c4b69f445d395d0e5d69c6f7bded546de686ffa9a8fa0269fd877e08",
+        "de": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f",
         "ko": "9f9dda3ac6617bdc4fa11b6c3307409481b0703094b76bcd9b51c75083f6c87f"
       }
     },
@@ -1083,23 +1083,23 @@
     "docs/users/features/mcp.md": {
       "langs": {
         "fr": "06621485340c1b755e6c99c8406961b987fe3a0186de7b34a7f9f3ae52d1e5cc",
-        "ja": "e30d299970d9ac5cc659c6a44c92a53a89713b950b9e8568dfd57fe061cd79b4",
-        "zh": "e30d299970d9ac5cc659c6a44c92a53a89713b950b9e8568dfd57fe061cd79b4",
+        "ja": "e2cc9e79c59e179388b5f7949a07556f9080e448c6d67e41237f13a965fe9104",
+        "zh": "e2cc9e79c59e179388b5f7949a07556f9080e448c6d67e41237f13a965fe9104",
         "ru": "06621485340c1b755e6c99c8406961b987fe3a0186de7b34a7f9f3ae52d1e5cc",
-        "pt-BR": "06621485340c1b755e6c99c8406961b987fe3a0186de7b34a7f9f3ae52d1e5cc",
+        "pt-BR": "e2cc9e79c59e179388b5f7949a07556f9080e448c6d67e41237f13a965fe9104",
         "de": "06621485340c1b755e6c99c8406961b987fe3a0186de7b34a7f9f3ae52d1e5cc",
-        "ko": "06621485340c1b755e6c99c8406961b987fe3a0186de7b34a7f9f3ae52d1e5cc"
+        "ko": "e2cc9e79c59e179388b5f7949a07556f9080e448c6d67e41237f13a965fe9104"
       }
     },
     "docs/users/features/sandbox.md": {
       "langs": {
-        "fr": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
-        "ja": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
-        "zh": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
+        "fr": "f6e4f8b695f98e6d381f3366ba0d65d66cf692d33bf5ba97588ca5ac284d943f",
+        "ja": "f6e4f8b695f98e6d381f3366ba0d65d66cf692d33bf5ba97588ca5ac284d943f",
+        "zh": "f6e4f8b695f98e6d381f3366ba0d65d66cf692d33bf5ba97588ca5ac284d943f",
         "ru": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
-        "pt-BR": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
+        "pt-BR": "f6e4f8b695f98e6d381f3366ba0d65d66cf692d33bf5ba97588ca5ac284d943f",
         "ko": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f",
-        "de": "57362261766c8f7ddf545342c32e0d9c07ea27449b8b5ad9b92b7911ed43fc8f"
+        "de": "f6e4f8b695f98e6d381f3366ba0d65d66cf692d33bf5ba97588ca5ac284d943f"
       }
     },
     "docs/users/features/sub-agents.md": {
@@ -1127,12 +1127,12 @@
     "docs/users/features/worktree.md": {
       "langs": {
         "fr": "cefbd6db63e57394d8ec076262ecb678376f6ea74a16647f18d521b010b21471",
-        "ru": "cefbd6db63e57394d8ec076262ecb678376f6ea74a16647f18d521b010b21471",
-        "pt-BR": "cefbd6db63e57394d8ec076262ecb678376f6ea74a16647f18d521b010b21471",
+        "ru": "3996e738901f34e5bff8d5c9cb143c6d0e258e9485e1554114bb8b7fa32e29dd",
+        "pt-BR": "3996e738901f34e5bff8d5c9cb143c6d0e258e9485e1554114bb8b7fa32e29dd",
         "zh": "3996e738901f34e5bff8d5c9cb143c6d0e258e9485e1554114bb8b7fa32e29dd",
         "de": "cefbd6db63e57394d8ec076262ecb678376f6ea74a16647f18d521b010b21471",
         "ja": "3996e738901f34e5bff8d5c9cb143c6d0e258e9485e1554114bb8b7fa32e29dd",
-        "ko": "cefbd6db63e57394d8ec076262ecb678376f6ea74a16647f18d521b010b21471"
+        "ko": "3996e738901f34e5bff8d5c9cb143c6d0e258e9485e1554114bb8b7fa32e29dd"
       }
     },
     "docs/users/qwen-serve-deploy-local.md": {
@@ -1141,8 +1141,8 @@
         "ja": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a",
         "ru": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a",
         "pt-BR": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a",
-        "zh": "0bdcc6993893292342796bdaf3abbac679270f34f765c9d56bda8cbffc37043b",
-        "de": "0bdcc6993893292342796bdaf3abbac679270f34f765c9d56bda8cbffc37043b",
+        "zh": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a",
+        "de": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a",
         "ko": "4d37dff58f6dfacb5384f67e7aa7f73275e333a809d09b28bdbdf90e1c3f982a"
       }
     },
@@ -1159,12 +1159,12 @@
     },
     "docs/users/reference/keyboard-shortcuts.md": {
       "langs": {
-        "fr": "f56ed72c71ceb306ed583edb33b484865f64d4e536fcfb3250678b8e6f3798c9",
+        "fr": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
         "ja": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
-        "ru": "f56ed72c71ceb306ed583edb33b484865f64d4e536fcfb3250678b8e6f3798c9",
+        "ru": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
         "pt-BR": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
         "zh": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
-        "de": "f56ed72c71ceb306ed583edb33b484865f64d4e536fcfb3250678b8e6f3798c9",
+        "de": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0",
         "ko": "363ddc68d75c26c5908e06d3b68f8a1c1e00de71415bd51afdab9c01ae49d2f0"
       }
     },
@@ -1237,12 +1237,12 @@
     "docs/developers/daemon/19-observability.md": {
       "langs": {
         "pt-BR": "06e3241732016bdba80ba70bd1b6f14bc6ff92e6027421665247f90a3bd9525e",
-        "zh": "7e86c69cf654bb1ab2b4f58b6a63a22384595f3d605d078f744aa3950fb726f6",
+        "zh": "06e3241732016bdba80ba70bd1b6f14bc6ff92e6027421665247f90a3bd9525e",
         "de": "1e2b946f2107a61b8ffd412c7892731eec10d2816bf6f259d0e60832a2e05310",
         "fr": "1e2b946f2107a61b8ffd412c7892731eec10d2816bf6f259d0e60832a2e05310",
-        "ja": "c5bc56380039781be8341805613f6f9c9b4ffadfbeb9c9b2861816aed0bce6fc",
-        "ru": "c5bc56380039781be8341805613f6f9c9b4ffadfbeb9c9b2861816aed0bce6fc",
-        "ko": "c5bc56380039781be8341805613f6f9c9b4ffadfbeb9c9b2861816aed0bce6fc"
+        "ja": "06e3241732016bdba80ba70bd1b6f14bc6ff92e6027421665247f90a3bd9525e",
+        "ru": "06e3241732016bdba80ba70bd1b6f14bc6ff92e6027421665247f90a3bd9525e",
+        "ko": "06e3241732016bdba80ba70bd1b6f14bc6ff92e6027421665247f90a3bd9525e"
       }
     },
     "docs/users/features/computer-use.md": {
@@ -1349,10 +1349,10 @@
         "zh": "60da911a23aa449e9cb8ba12e2bfc64f5747539ce3f4c6798584d3ee0a035dd3",
         "de": "9a67011e22695afc8fca189ce9216740c8971f20ae783047cd18c5b64e4dc77a",
         "fr": "9a67011e22695afc8fca189ce9216740c8971f20ae783047cd18c5b64e4dc77a",
-        "ru": "9a67011e22695afc8fca189ce9216740c8971f20ae783047cd18c5b64e4dc77a",
+        "ru": "60da911a23aa449e9cb8ba12e2bfc64f5747539ce3f4c6798584d3ee0a035dd3",
         "ja": "60da911a23aa449e9cb8ba12e2bfc64f5747539ce3f4c6798584d3ee0a035dd3",
-        "pt-BR": "9a67011e22695afc8fca189ce9216740c8971f20ae783047cd18c5b64e4dc77a",
-        "ko": "9a67011e22695afc8fca189ce9216740c8971f20ae783047cd18c5b64e4dc77a"
+        "pt-BR": "60da911a23aa449e9cb8ba12e2bfc64f5747539ce3f4c6798584d3ee0a035dd3",
+        "ko": "60da911a23aa449e9cb8ba12e2bfc64f5747539ce3f4c6798584d3ee0a035dd3"
       }
     },
     "docs/developers/rest-api-integration.md": {
@@ -1434,13 +1434,13 @@
     },
     "docs/developers/development/ci-variables.md": {
       "langs": {
-        "zh": "6912ec906939fa44ab15ad7daf2307ac6b60e0881ee2ae55f5a83d7e4c35e6d3",
-        "de": "6912ec906939fa44ab15ad7daf2307ac6b60e0881ee2ae55f5a83d7e4c35e6d3",
+        "zh": "42f53eb242c3d04c614f2921ec3719a0a2967d264159367f297141014e51fb5c",
+        "de": "42f53eb242c3d04c614f2921ec3719a0a2967d264159367f297141014e51fb5c",
         "fr": "d598fca7b3de50ac36053e55eaeaafcafd379a6e5fd463f1c72eef5a72e0416c",
         "ru": "d598fca7b3de50ac36053e55eaeaafcafd379a6e5fd463f1c72eef5a72e0416c",
-        "ja": "d598fca7b3de50ac36053e55eaeaafcafd379a6e5fd463f1c72eef5a72e0416c",
-        "pt-BR": "d598fca7b3de50ac36053e55eaeaafcafd379a6e5fd463f1c72eef5a72e0416c",
-        "ko": "d598fca7b3de50ac36053e55eaeaafcafd379a6e5fd463f1c72eef5a72e0416c"
+        "ja": "42f53eb242c3d04c614f2921ec3719a0a2967d264159367f297141014e51fb5c",
+        "pt-BR": "42f53eb242c3d04c614f2921ec3719a0a2967d264159367f297141014e51fb5c",
+        "ko": "42f53eb242c3d04c614f2921ec3719a0a2967d264159367f297141014e51fb5c"
       }
     },
     "docs/users/features/mem0.md": {
@@ -1516,7 +1516,7 @@
         "fr": "295649941c85e98fdbe9abe84d3109fe7415ab7a7d752e3f7eade0cadbfeb625",
         "ru": "a6cf426046a099dfc4c84d06852f1b0fa3bcb25f125dabb7a11d0251448aa94a",
         "ja": "5610cb658d2ea0773c680320548ed8c427cd3f4ab60f79d04a52b85393f261a1",
-        "pt-BR": "295649941c85e98fdbe9abe84d3109fe7415ab7a7d752e3f7eade0cadbfeb625",
+        "pt-BR": "43b33702b24b98700b29a74a0dbffaae47a250d50e58576fe6e346bc08083e21",
         "ko": "295649941c85e98fdbe9abe84d3109fe7415ab7a7d752e3f7eade0cadbfeb625"
       }
     },
@@ -1546,7 +1546,7 @@
       "langs": {
         "zh": "bfdaeb7f8d188ce7964438251247088c453bef4312b75db28aad72b6fb2421af",
         "de": "bfdaeb7f8d188ce7964438251247088c453bef4312b75db28aad72b6fb2421af",
-        "fr": "1f8063db693968086211df1d8a4a8c58e4e04451a8ff2926c64f02f40dc6de74",
+        "fr": "bfdaeb7f8d188ce7964438251247088c453bef4312b75db28aad72b6fb2421af",
         "ru": "7d508d929b5e6a16cf234d38dbad413edf643f32a57432b5a7f90da71fa0b015",
         "ja": "bfdaeb7f8d188ce7964438251247088c453bef4312b75db28aad72b6fb2421af",
         "pt-BR": "bfdaeb7f8d188ce7964438251247088c453bef4312b75db28aad72b6fb2421af",
@@ -1555,13 +1555,13 @@
     },
     "docs/users/features/autofix-pr.md": {
       "langs": {
-        "zh": "6ac0ab2f5e77c5735b20b5189903c8306d42870d8816199f7434071c599c99aa",
+        "zh": "9a99c4a91fd819f4ede0f66efb97b46847199d26c88a4b44a04cb3900664c31f",
         "de": "6ac0ab2f5e77c5735b20b5189903c8306d42870d8816199f7434071c599c99aa",
         "fr": "6ac0ab2f5e77c5735b20b5189903c8306d42870d8816199f7434071c599c99aa",
         "ru": "ef92beb1d65ea7e0866cd4df0c0b1d4400b4dcbeb61cb8661318aceedfb077bb",
-        "ja": "3a0dec4b3a6c043fcb59a92f127c9013b180a61e1e1bf70c10b34cf1546b4316",
-        "pt-BR": "6ac0ab2f5e77c5735b20b5189903c8306d42870d8816199f7434071c599c99aa",
-        "ko": "3a0dec4b3a6c043fcb59a92f127c9013b180a61e1e1bf70c10b34cf1546b4316"
+        "ja": "9a99c4a91fd819f4ede0f66efb97b46847199d26c88a4b44a04cb3900664c31f",
+        "pt-BR": "9a99c4a91fd819f4ede0f66efb97b46847199d26c88a4b44a04cb3900664c31f",
+        "ko": "9a99c4a91fd819f4ede0f66efb97b46847199d26c88a4b44a04cb3900664c31f"
       }
     },
     "docs/users/workflow-mode.md": {
@@ -1669,8 +1669,8 @@
         "de": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84",
         "fr": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84",
         "ru": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84",
-        "ja": "914cef4c075a507c3feba25feb312d7fc2bfd7c4d29bcd66978428751aa1812e",
-        "pt-BR": "914cef4c075a507c3feba25feb312d7fc2bfd7c4d29bcd66978428751aa1812e",
+        "ja": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84",
+        "pt-BR": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84",
         "ko": "af2ec5b72f30233f282fdd4e7627267764408ceaeb53a81514f98b65450e3e84"
       }
     },
@@ -1736,7 +1736,8 @@
         "fr": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8",
         "ja": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8",
         "pt-BR": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8",
-        "ko": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8"
+        "ko": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8",
+        "ru": "f56a3e9f5a0111eee137b9d1773858ce99b14b367c64b569e768d9ead5512fa8"
       }
     },
     "docs/users/qwen-serve-sessions.md": {
@@ -1745,7 +1746,8 @@
         "de": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20",
         "fr": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20",
         "pt-BR": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20",
-        "ko": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20"
+        "ko": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20",
+        "ja": "1432fbdae269b90d3276877e6a8143e2379147ede5a7c4c109f2d3a8e27d6a20"
       }
     },
     "docs/users/qwen-serve-security.md": {
@@ -1753,7 +1755,8 @@
         "zh": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713",
         "fr": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713",
         "pt-BR": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713",
-        "ko": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713"
+        "ko": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713",
+        "de": "709df04f1816cd2cca442471423246b6b9f2c362a0c8d9fe51d8599aa4b61713"
       }
     }
   }

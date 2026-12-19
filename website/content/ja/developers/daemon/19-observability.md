@@ -18,8 +18,8 @@
 | `/workspace/preflight`                      | ルート -> `DaemonStatusProvider`                | 構造化された準備状態セル: Node バージョン、CLI エントリ、ripgrep、git、npm。子プロセスが起動すると ACP レベルのセルも追加されます。                                                                                                                                                                       |
 | `/workspace/env`                            | ルート -> `DaemonStatusProvider`                | デーモンプロセスの環境変数スナップショット。シークレット環境変数は存在のみを報告し、プロキシ URL の認証情報は削除されます。                                                                                                                                                                                    |
 | `/workspace/mcp`                            | ルート -> bridge extMethod                      | プール、予算、拒否のスナップショット。                                                                                                                                                                                                                                                       |
-| `/workspace/skills`                 | Route -> retained daemon observation                       | ウォームリードは、保持されたデーモンローカルのカタログを `snapshot.ageMs` とともに即座に返します。バックグラウンドの再検証がそれを更新します。コールドリードは ACP を待機し、次にデーモンローカルの列挙を行います。利用できないソースは `errors` 付きの `initialized: false` を報告します。                                                                                                      |
-| `/workspace/providers`              | Route -> daemon-local provider (bridge extMethod fallback) | ワークスペースの設定/環境からのカタログとデフォルトモデルのスナップショット。子プロセスの生存状態に依存せず、`acpChannelLive` がそれを報告します。`initialized` は成功時に `true` となり、設定やモデル設定を解決できない場合は `errors` エントリ付きで `false` となります。                                                                                            |
+| `/workspace/skills`                 | ルート -> 保持されたデーモン観測                       | ウォームリードは、保持されたデーモンローカルのカタログを `snapshot.ageMs` とともに即座に返します。バックグラウンドの再検証がそれを更新します。コールドリードは ACP を待機し、次にデーモンローカルの列挙を行います。利用できないソースは `errors` 付きの `initialized: false` を報告します。                                                                                                      |
+| `/workspace/providers`              | ルート -> デーモンローカルのプロバイダー（bridge extMethod フォールバック） | ワークスペースの設定/環境からのカタログとデフォルトモデルのスナップショット。子プロセスの生存状態に依存せず、`acpChannelLive` がそれを報告します。`initialized` は成功時に `true` となり、設定やモデル設定を解決できない場合は `errors` エントリ付きで `false` となります。                                                                                            |
 | セッションごとの SSE                             | `GET /session/:id/events`                      | リアルタイムイベントストリーム。                                                                                                                                                                                                                                                                   |
 | Web Shell UI                                | `GET /` (`packages/cli/src/serve/web-shell-static.ts`) | バンドルされた Web Shell アセットから提供されるブラウザ UI: チャット、セッションリスト、ワークスペースインスペクター、権限 UX。ループバックでは、`http://127.0.0.1:4170/` が SDK コードを書かずにエンドツーエンドの検証を最も迅速に行うパスです。登録ルールは [`02-serve-runtime.md`](./02-serve-runtime.md) にあります。 |
 | `PermissionAuditRing`                       | `permission-audit.ts`                          | 512 件の権限決定を保持するインメモリ FIFO。                                                                                                                                                                                                                                               |
@@ -139,13 +139,6 @@ curl -s 'http://127.0.0.1:4170/daemon/status?detail=full' | \
 
 `stable` が通常のオーナーです。`fallback` は別のデーモンが stable ファミリを所有していることを意味し、`stderr-only` はファイルログが無効または利用できないことを意味します。意図的な同時実行下では `fallback/ok` が想定されます。`daemon_log_degraded` 警告はパスを含みません。実際のパスとロガーの問題コードについてはフル詳細をリクエストしてください。`runId` を使用して、stable ファイル内の再起動を分離します。
 
-新しい OTel メトリクス名:
-
-- `qwen-code.daemon.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
-- `qwen-code.acp.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
-- `qwen-code.daemon.prompt.queue_wait`、ミリ秒単位のヒストグラム。
-- `qwen-code.daemon.pipe.message_bytes`、`direction=inbound|outbound` を持つバイト単位のヒストグラム。
-
 ### 11. デーモンはメモリプレッシャー下にあるか？
 
 ```bash
@@ -155,9 +148,11 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 
 `level` は `normal` / `soft` / `hard` / `critical` のいずれかであり、`ratio` から分類されます。`ratio` は `rssRatio`（検出された cgroup/ホストメモリに対する RSS。OOM キラーが監視する値）と `heapRatio`（このプロセスの `heap_size_limit` に対する V8 ヒープ使用量。`--max-old-space-size` が指す古いスペースだけでなくヒープ全体）の悪い方の値です。`source` はどちらの値から生成されたかを示します。アクションを起こす前に `source` を確認してください。`unknown` はデーモンが両方を測定できなかったことを意味するため、`normal` は読み取り値の欠如であり、ヘルスの証拠ではありません。各サイドは、分子と分母の両方が使用可能だった場合にのみ報告されるため、`source` はゼロの `rssBytes` / `heapUsedBytes` を実際の値と区別する情報でもあります。
 
+`hard` または `critical` のプレッシャー時、既存のメトリクスサンプラーは、条件付きクローズガードを通じて、対象となる detached-retention エントリを古い順に解放します。アタッチされたセッションと報告されたバックグラウンドワークは保護されたままです。`--memory-pressure-mode off` は、プレッシャーの問題とこの回収を無効にしますが、読み取りは引き続き利用可能です。detached-retention マークのないプロンプト確定後のリテンションは変更されません。
+
 **`rssRatio` は分母の精度に依存し、`limits.memory.availableMemorySource` がそれを判定します。** cgroup 下（`constrained`）では、OOM キラーが強制する制限と正確に一致するため、ratio はそのままの意味を持ちます。ベアメタル（`host`）ではマシン全体のサイズですが、デーモンが実際に終了するのは_マシン_のメモリが枯渇したときであり、それはボックス上の他のすべてのプロセスに依存します。64 GB ホストの 20% を使用しているデーモンの隣に 55 GB の neighbour があっても、`level: normal, source: rss` のまま終了するまで報告されます。`source: 'host'` の下では、`rssRatio` を実際のプレッシャーの**下限**として読んでください。これはしきい値が未調整であることとは別の問題です。どのしきい値を選んでも、間違ったものを測定している分母は修正できません。
 
-さらに、これがカバーしない 2 つの点があります。まず、デーモンの**ルート**プロセスのみを対象とするため、`qwen --acp` 子プロセスが増大している場合、デーモン全体が `normal` を報告し続けることがあります。隣で `runtime.memory.children` を確認してください。これはライブな子プロセスの RSS を合計し、`sampled` で実際に報告した数を示します。次に、自動修復はありません。`normal` のままでも `daemon_memory_pressure` 警告が発生するだけで、動作は変わりません。
+さらに、これがカバーしない 2 つの点があります。まず、デーモンの**ルート**プロセスのみを対象とするため、`qwen --acp` 子プロセスが増大している場合、デーモン全体が `normal` を報告し続けることがあります。隣で `runtime.memory.children` を確認してください。これはライブな子プロセスの RSS を合計し、`sampled` で実際に報告した数を示します。次に、上昇するプレッシャーは、上記の制限された detached-retention 回収とは別に `daemon_memory_pressure` 警告を発生させます。一般的なヒープ削減メカニズムはありません。
 
 `--memory-pressure-mode off` の場合でも、上記のすべての数値は引き続き報告され、issue は発生しないため、トップレベルの `status` はそのまま維持されます。実際のワークロードに対してしきい値を調整している間、または `status` にアラートを設定していて未調整のシグナルでそれを動かしたくない場合は、`off` を使用してください。
 
@@ -208,6 +203,9 @@ flowchart TD
 - **受け入れられたプロンプト、コンティニュエーション、およびキャンセルのミュテーションにはライフサイクルログがあります。** `prompt enqueued`、`continuation enqueued`、および `cancel sent` には、該当する場合は `sessionId`、`promptId` が含まれ、提供された場合は `clientId` が含まれます。プロンプトコンテンツはログに記録されません。各独立したコントローラーには、個別の安定したクライアント ID を使用してください。意図的に ID を共有するコントローラーは、これらのレコードで区別できません。
 - **DaemonLogger のリテンションは年齢ベースではなくサイズベースです。** アクティブファイルと4つのアーカイブがファミリごとに制限されます。ライブなフォールバックオーナーは削除されません。
 - **アクセスサマリは意図的な損失アカウンティングです。** WARN の `access logs suppressed` は、stderr とファイルの両方から省略された個別のアクセスレコードを表します。ドロップされた HTTP リクエストを示すものではありません。
+- **定常状態の `304` ポーリングは集約され、損失しません。** `304` レスポンスはリクエストごとに記録されるのではなく、ルートごとにカウントされます。60 秒のウィンドウは最初のカウントされた `304` で開始され、それが経過すると次の `304` はルートごとに 1 つの INFO `access polls aggregated` を出力し、`polls`、`status=304`、およびウィンドウの最初のカウントされた `304` からの経過時間を `windowMs` として含み、その後新しいウィンドウに属します。最大 32 のルートキーが追跡されます。飽和時の新しいキーは、最もポーリング頻度の低いキーを単一の `(other routes)` オーバーフローに削除しますが、すでに追跡されているキーはインクリメントを続けます。切り詰められたキーは `routeOriginalBytes` を運びます。`304` はレート制限トークンを消費せず、抑制としてカウントされないため、このサマリはボリューム削減であり、上記の損失アカウンティングではありません。ただし、いずれかのバジェットからすでに保留中の `access logs suppressed` サマリを解放し、それぞれが独自のトークンを消費し、拒否サマリの解放はオペレータートークンを消費しません。他の 3xx を含む他のすべてのステータスは、リクエストごとのレコードを保持します。ウィンドウは次の `304` またはグレースフルシャットダウンシールによってフラッシュされ、タイマーによってフラッシュされることはありません。[Access-Log 304 Poll Aggregation](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-access-log-304-aggregation.md) を参照してください。
+- **ルーチンのアクセスレコードは、健全な stable シンクではファイルのみです。** アクセスログは呼び出しごとに `{ accessLog: true }` でオプトインするため、同じ `request completed` テキストをログに記録する無関係な呼び出し元仍然としてミラーリングされます。ポリシーはそのフラグを読み取り、メッセージではありません。オプトインされた INFO レコードは、ロガーが `stable` でない場合、任何问题（ヘルス `degraded`）を報告する場合、または `close()` 後にファイルレコードの受け入れを停止した場合に stderr に到達します。WARN/ERROR アクセスレコード（ステータス >= 400）および他のすべての `info` / `warn` / `error` レコードは、すべてのモードで stderr コピーを保持するため、外部スーパーバイザーのキャプチャはライフサイクルと障害に引き続き有用ですが、定常状態のポーリングはもはやそれを増加させません。`raw`、ブート、およびファイルドロップサマリのレコードは以前と同様にファイルのみです。ファイルレコードはトレースフィールドを含めて変更されません。[Daemon Access-Log stderr Mirror Policy](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-09-daemon-access-log-stderr-mirror.md) を参照してください。
+- **アクセスレコードの損失ウィンドウは制限されますが、排除されません。** 抑制されたアクセスレコードのみがドロップポイントフォールバックを持ちます。実行中のデーモンがファイルコピーを拒否または失った場合（キューオーバーフロー、ポイズンドシンク、追記またはローテーションの失敗）、そのレコードは stderr に再出力され、回復されたコピーはその背後にキューイングされたレコードの後に到着することがあります。`raw()` はフォールバックを渡さないため、ドロップされた ACP 子プロセスの stderr 行またはファイルドロップサマリは `droppedRecords` でカウントされ失われます。ブリッジの stderr フォワーダーは、`raw()` に渡す前に各子行を `process.stderr` 自体に書き込むため、子 stderr はこのポリシーに関係なく外部キャプチャに到達します。問題は実行全体で累積されるため、1 つの障害でそのデーモンの残りの期間のミラーリングが復元されます。プロセス終了時にまだキューイングされているレコード（SIGKILL、または制限されたシャットダウン drain の満了後の `process.exit()`）は、同期 stderr コピーを保持していたレコードとは異なり、両方のシンクから失われます。stderr 自体も失敗する可能性があります（EPIPE、閉じられたディスクリプタ、フルキャプチャボリューム）。抑制されたレコードは、出力時の stderr 書き込みの失敗によりファイルコピーを失うことはなくなりましたが、ファイルコピーが失われ、フォールバックの stderr 書き込みも失敗したレコードは両方から失われます。
 - **外部 logrotate はアクティブファミリを変更してはいけません。** 読み取り/コピーしてから安定したパス名を置換後に再オープンするシッパーを使用してください。
 - **OpenTelemetry のスパンにはリクエストごとの相関情報が含まれます。** ベアラ認証、レート制限、およびボディパースを通過した分類されたデーモン API リクエストは、正規化されたルート、sessionId、clientId、および（一意に解決された場合）`qwen-code.workspace.hash` 属性を運びます。より早いミドルウェアゲートで拒否されたリクエストにはこれらのリクエストスパンがありません。
 - **HTTP メトリクスはデーモングローバルです。** OpenTelemetry HTTP リクエストメトリクスと Web Shell ステータスメトリクスリングにはワークスペース次元が含まれません。成功したセッション SSE 接続はリクエストスパンを持ちますが、その生存期間はリクエストレイテンシではないため、通常のリクエストカウント/所要時間メトリクスから除外されます。失敗した SSE ハンドシェイクは通常通りカウントされます。
@@ -226,4 +224,4 @@ flowchart TD
 - `packages/cli/src/serve/server.ts` (`daemonTelemetryMiddleware`, access-log ミドルウェア)
 - 設定: [`17-configuration.md`](./17-configuration.md)
 - エラー分類: [`18-error-taxonomy.md`](./18-error-taxonomy.md)
-- ユーザー操作ガイド: [`../../users/qwen-serve.md`](../../users/qwen-serve.md)
+- ユーザー操作ガイド: [`../../users/qwen-serve-manage.md`](../../users/qwen-serve-manage.md)

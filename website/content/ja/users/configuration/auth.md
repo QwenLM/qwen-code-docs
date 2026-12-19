@@ -6,7 +6,19 @@ Qwen Code の初回実行時の `/auth` メニューには、5 つのトップ�
 - **QwenCloud**: 公式推奨セットアップ。**Token Plan** (専用エンドポイントでの月額クレジットクォータ付きサブスクリプション · Personal および Team エディション) または **Standard API Key** (従量課金) のサブメニューを開きます。その後、プラットフォームを明示的に選択します — **中国 — 千问AI平台** または **国際 — QwenCloud** — これにより、UI 言語がエンドポイントを決定することはありません。両方のアクセス方法では、追加のセットアップなしで組み込みの [`web_search` ツール](https://qwenlm.github.io/qwen-code-docs/en/developers/tools/web-search/) も有効になります。
 - **Alibaba ModelStudio**: **Coding Plan** (個人開発者向け · 週次クォータ含む)、**Token Plan** (チームおよび企業向け · 専用エンドポイントでの使用量ベース課金)、または **Standard API Key** (既存の ModelStudio API キーで接続) のサブメニューを開きます。Token Plan と Standard API Key では、追加のセットアップなしで組み込みの [`web_search` ツール](https://qwenlm.github.io/qwen-code-docs/en/developers/tools/web-search/) も有効になります。保存された ModelStudio の認証情報、エンドポイント、モデルは変更なく動作し続けます。
 - **Third-party Providers**: 組み込みプロバイダーを選択し、API キーで接続します（DeepSeek、Grok、MiniMax、Z.AI、Kimi、Idealab、ModelScope、OpenRouter、Requesty）。
-- **Custom Provider**: ローカルサーバー、プロキシ、またはサポートされていないプロバイダーに手動で接続します。OpenAI、Anthropic、Gemini、およびその他の互換エンドポイントをサポートします。
+- **Custom Provider**: ローカルサーバー、プロキシ、またはサポートされていないプロバイダーに接続します — OpenAI、Anthropic、Gemini、およびその他の互換エンドポイントをサポートします。
+
+カスタムの OpenAI 互換（Chat Completions または Responses）または Anthropic 接続の場合、CLI はベース URL と API キーを入力した後に利用可能なモデル ID を取得します。この認証済みリクエストは保存前に行われ、5 秒のタイムアウトがあります。モデルステップでは検索がサポートされており、Space で候補を切り替え、Tab または矢印キーで手動入力、検索、リスト間を移動できます。Enter で選択が確定し、設定は最終レビュー後にのみ保存されます。Esc で読み込みをキャンセルするか、前に戻ります。ステップを再入力すると、新しいリストが取得されます。
+
+エンドポイントがモデルをリストできない場合は、以前と同様に ID を手動で入力してください。Gemini は手動入力のままです。検出機能はバックグラウンドポーリングを追加せず、モデルの機能を推論しません。明示的な制限やモダリティには Advanced Config を使用してください。カスタム検出は API キーを使用してリダイレクトを追従しません。
+
+このワークフローは Ink と OpenTUI の両方で利用可能です。ローカルの OpenTUI ビルドを試すには、Bun でバンドルを実行し、レンダラーを明示的に選択します。
+
+```bash
+QWEN_TUI_RENDERER=opentui QWEN_TUI_RENDERER_STRICT=1 bun dist/cli.js
+```
+
+その後、`/auth` → **Custom Provider** を使用します。厳密なレンダラー選択は、Ink にサイレントにフォールバックする代わりに、起動失敗を報告します。
 
 ## **オプション 1: Qwen OAuth —** [**サブスクリプション付き Qwen アカウント**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli)
 
@@ -105,7 +117,7 @@ export OPENAI_MODEL="qwen3.8-max"
 
 > [!note]
 >
-> `capabilities`はモデル名から推論されない唯一のプロバイダースタンプであるため、手動で記述したエントリは推論宣言なしで解決され、`/effort`はQwenCloudのカレーテッドな`low` / `medium` / `xhigh`ではなく汎用ティアリストを提供します。カレーテッドセットを使用する場合は、`/auth`を使用してプロバイダーをインストールしてください。
+> `capabilities` はモデル名から推論されない唯一のプロバイダースタンプであるため、手動で記述したエントリは推論宣言なしで解決されます。`/effort` はその後、組み込みのモデル別テーブルにフォールバックします。対象のモデル（`qwen3.8-max` など）はキュレーションされた `low` / `medium` / `xhigh` ラダーを受け取り、対象外のモデルは汎用のティアリストを受け取ります。宣言された capabilities を適用したい場合は、`/auth` を使用してプロバイダーをインストールしてください。
 
 他のプロバイダー固有のキーと同様に、`QWENCLOUD_API_KEY`と`QWENCLOUD_TOKEN_PLAN_API_KEY`は`settings.json`プロバイダーエントリがそれらを`envKey`として宣言した場合にのみ有効になります。環境変数のみでOpenAI互換認証を選択する場合は、代わりに`OPENAI_API_KEY`をエクスポートしてください。
 
@@ -313,7 +325,7 @@ API キー認証を開始する最も簡単な方法は、すべてを単一の 
 
 | プロトコル          | `modelProviders` キー | 環境変数                                                                                                                        | プロバイダー                                                                                             |
 | ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| OpenAI 互換 | `openai`             | `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`（エイリアス: `QWEN_MODEL`）                                                    | OpenAI、Azure OpenAI、OpenRouter、Requesty、ModelScope、Alibaba Cloud、その他の OpenAI 互換エンドポイント |
+| OpenAI 互換 | `openai`             | `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`（エイリアス: `QWEN_MODEL`）。OpenAI Responses API を使用するには `OPENAI_WIRE_API=responses` を設定（`api.openai.com` の場合は `OPENAI_BASE_URL` は省略可） | OpenAI、Azure OpenAI、OpenRouter、Requesty、ModelScope、Alibaba Cloud、その他の OpenAI 互換エンドポイント |
 | Anthropic         | `anthropic`          | `ANTHROPIC_API_KEY`、`ANTHROPIC_BASE_URL`、`ANTHROPIC_MODEL`                                                                 | Anthropic Claude                                                                                      |
 | Google GenAI      | `gemini`             | `GEMINI_API_KEY`、`GEMINI_MODEL`                                                                                             | Google Gemini                                                                                         |
 | Vertex AI         | `vertex-ai`          | `GOOGLE_API_KEY` + `GOOGLE_MODEL`（`GOOGLE_GENAI_USE_VERTEXAI=true` を設定）または `GOOGLE_CLOUD_PROJECT` + `GOOGLE_MODEL`（キーレス ADC）。`gemini` プロトコルを使用 | Google Vertex AI                                                                                      |

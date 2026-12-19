@@ -6,7 +6,7 @@
 
 | 既存ドキュメント                                                                         | 対象読者              | 一次情報源                                      |
 | ------------------------------------------------------------------------------------ | --------------------- | -------------------------------------------------------- |
-| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | オペレーター             | ユーザー向けクイックスタート、フラグ、脅威モデル                     |
+| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                             | オペレーター             | ユーザー向けクイックスタートと他の daemon ユーザーページへのリンク   |
 | [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                             | プロトコル実装者 | HTTP ルートカタログ、リクエスト/レスポンスの形状、エラーコード |
 | [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md) | SDK ユーザー             | エンドツーエンドの TypeScript 解説                        |
 | [`../daemon-client-adapters/`](../daemon-client-adapters/)                           | アダプター作成者       | レガシークライアントアダプターの設計ドキュメント                        |

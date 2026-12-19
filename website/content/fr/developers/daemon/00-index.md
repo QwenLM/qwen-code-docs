@@ -6,7 +6,7 @@ Elle complète, sans les remplacer, les documentations existantes suivantes :
 
 | Documentation existante                                                                  | Public cible            | Source de référence pour                                   |
 | ---------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                                 | Opérateurs              | Démarrage rapide utilisateur, flags, modèle de menace      |
+| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                                 | Opérateurs              | Démarrage rapide utilisateur et liens vers les autres pages utilisateur du daemon |
 | [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                                 | Implémenteurs du protocole | Catalogue des routes HTTP, formats des requêtes/réponses, codes d'erreur |
 | [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md)     | Utilisateurs du SDK     | Guide complet de bout en bout en TypeScript                |
 | [`../daemon-client-adapters/`](../daemon-client-adapters/)                               | Auteurs d'adaptateurs   | Documents de conception des adaptateurs clients hérités    |

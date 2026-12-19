@@ -37,7 +37,9 @@ A maneira mais fácil de configurar uma linha de status é o comando `/statuslin
 /statusline
 ```
 
-Isso abre o configurador do modo predefinido. Use as setas para navegar, espaço para alternar itens e enter para confirmar. Sua seleção é salva nas configurações automaticamente.
+Isso abre o configurador do modo predefinido acima da área de entrada. Use as setas para navegar e espaço para alternar itens ou cores do tema. O rodapé real é atualizado imediatamente, usando a mesma largura, quebra de linha e limite de duas linhas da linha de status salva. A entrada permanece visível, mas inativa durante a configuração. Enter salva sua seleção; Esc cancela e restaura a linha de status salva (se uma busca estiver ativa, o primeiro Esc a limpa).
+
+Quando menos de 16 linhas estão disponíveis para o seletor (12 linhas de interface mais 4 linhas de itens), ele muda para um layout compacto somente lista sem busca. A pré-visualização do rodapé real permanece visível.
 
 Você também pode dar instruções específicas para o `/statusline` para que ele gere uma configuração do modo comando:
 
@@ -49,7 +51,7 @@ Você também pode dar instruções específicas para o `/statusline` para que e
 
 ## Modo predefinido
 
-O modo predefinido fornece um conjunto de itens de dados integrados que você pode escolher e combinar — sem comandos shell, sem `jq`, sem scripting. Os itens são renderizados como `item1 | item2 | item3` em uma única linha.
+O modo predefinido fornece um conjunto de itens de dados integrados que você pode escolher e combinar — sem comandos shell, sem `jq`, sem scripting. Os itens são renderizados como `item1 · item2 · item3` em uma única linha.
 
 ### Configuração
 
@@ -76,8 +78,8 @@ Adicione um objeto `statusLine` sob a chave `ui` em `~/.qwen/settings.json`:
 | Campo                  | Tipo       | Obrigatório | Descrição                                                                                                |
 | ---------------------- | ---------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
 | `type`                 | `"preset"` | Sim         | Deve ser `"preset"`                                                                                        |
-| `items`                | string[]   | Sim         | Lista ordenada de IDs de itens predefinidos para exibir (veja a tabela abaixo). Os itens são unidos com `\|` como separador. |
-| `useThemeColors`       | boolean    | Não         | Aplica a cor do `/theme` ativo ao texto da linha de status. O padrão é `true`.                             |
+| `items`                | string[]   | Sim         | Lista ordenada de IDs de itens predefinidos para exibir (veja a tabela abaixo). Os itens são unidos com `·` como separador.                                                                                                                                    |
+| `useThemeColors`       | boolean    | Não         | Usa o `/theme` ativo: success para projeto/Git, accent para modelo/raciocínio, link para contexto/tokens e warning para metadados da sessão. Os separadores permanecem neutros. O padrão é `true`.                                                        |
 | `hideContextIndicator` | boolean    | Não         | Oculta o indicador de uso de contexto integrado na seção direita do rodapé. Quando não definido, é ocultado automaticamente se `items` contiver `context-used` ou `context-remaining`, para que o uso de contexto não seja exibido duas vezes. Defina como `false` para sempre exibi-lo. |
 
 ### Itens predefinidos disponíveis
@@ -110,7 +112,7 @@ Itens marcados como **Padrão** são pré-selecionados quando você abre o diál
 Com os itens padrão, a linha de status se parece com:
 
 ```
-qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3% used
+qwen-3-235b high · main · Context 65.7% left · /home/user/project · Context 34.3% used
 ```
 
 ### Personalizando pelo diálogo
@@ -118,29 +120,26 @@ qwen-3-235b high | main | Context 65.7% left | /home/user/project | Context 34.3
 Executar `/statusline` abre um diálogo interativo de seleção múltipla:
 
 ```
-┌ Configurar Linha de Status ─────────────────────────────────────┐
-│ Selecione quais itens exibir na linha de status.                │
-│                                                                 │
-│ Digite para pesquisar                                           │
-│ >                                                               │
-│                                                                 │
-│ [x] Usar cores do tema        Aplicar cores do /theme ativo     │
-│ ───────────────────────                                         │
-│ [x] model-with-reasoning    Nome do modelo atual com raciocínio │
-│ [ ] model-only              Nome do modelo atual sem raciocínio │
-│ [x] git-branch              Branch atual do Git quando disponível│
-│ [x] context-remaining       Porcentagem de contexto restante    │
-│ ...                                                             │
-│                                                                 │
-│ Pré-visualização                                                │
-│ qwen-3-235b high | main | Context 65.7% left                   │
-│                                                                 │
-│ Use cima/baixo para navegar, espaço para selecionar, enter para confirmar│
-└─────────────────────────────────────────────────────────────────┘
+┌ Configure Status Line ────────────────────────────────────────┐
+│ Select which items to display in the status line.             │
+│                                                               │
+│ Type to search                                                │
+│ >                                                             │
+│                                                               │
+│ [x] Use theme colors        Apply colors from the active /theme│
+│ ───────────────────────                                       │
+│ [x] model-with-reasoning    Current model name with reasoning │
+│ [ ] model-only              Current model name without reason │
+│ [x] git-branch              Current Git branch when available │
+│ [x] context-remaining       Percentage of context remaining   │
+│ ...                                                           │
+│                                                               │
+│ Use up/down to navigate, space to select, enter to confirm    │
+└───────────────────────────────────────────────────────────────┘
 ```
 
 - Digite para filtrar itens por nome ou descrição
-- Uma pré-visualização ao vivo é atualizada conforme você alterna os itens
+- O rodapé real abaixo da entrada é atualizado conforme você alterna os itens
 - Pressione enter para salvar a configuração
 
 ---
@@ -384,7 +383,7 @@ Em seguida, referencie-o nas configurações:
 **Apenas modo predefinido:**
 
 - **Sem dependências externas**: Os itens predefinidos são computados internamente — sem comandos shell, sem `jq`, sem timeouts.
-- **Integração com tema**: Quando `useThemeColors` é `true` (padrão), o texto da linha de status usa a cor do `/theme` ativo. Quando `false`, o estilo de rodapé esmaecido é aplicado.
+- **Integração com tema**: Quando `useThemeColors` é `true` (padrão), itens de projeto/Git usam a cor success do tema ativo, itens de modelo/raciocínio usam a cor accent, métricas de contexto/tokens usam a cor link e metadados da sessão usam a cor warning. Os separadores permanecem neutros. Quando `false`, o estilo de rodapé esmaecido é aplicado sem essas cores semânticas.
 - **Busca de PR**: O item `pull-request-number` executa `gh pr view` em segundo plano (timeout de 2s). Ele só é acionado quando a branch muda, não em cada atualização.
 
 ## Solução de problemas

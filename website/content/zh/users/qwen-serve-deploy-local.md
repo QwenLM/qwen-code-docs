@@ -1,8 +1,10 @@
 # `qwen serve` 的本地启动模板
 
-用于在开发者工作站上将 `qwen serve` 作为长期后台进程运行的参考模板。对于普通的本地后台使用，请从[主指南](./qwen-serve.md#inspect-and-control-a-local-daemon)中内置的 `qwen daemon start` 生命周期命令开始。当你需要服务管理器监督、重启后自动启动或自定义日志设置时，使用这些模板。在将监听器暴露到回环地址之外之前，请查阅[部署和安全说明](./qwen-serve.md#deployment-and-security-notes)。
+用于在开发者工作站上将 `qwen serve` 作为长期后台进程运行的参考模板。对于普通的本地后台使用，请从[守护进程管理指南](./qwen-serve-manage.md#inspect-and-control-a-local-daemon)中内置的 `qwen daemon start` 生命周期命令开始。当你需要服务管理器监督、重启后自动启动或自定义日志设置时，使用这些模板。在将监听器暴露到回环地址之外之前，请查阅[部署和安全说明](./qwen-serve.md#before-you-expose-it)。
 
 > **目标读者**：希望守护进程在重启后仍能运行、日志持久保存、并且有清晰的“失败自动重启”机制的开发者。如果你只需要守护进程存在于单个 shell 会话期间，直接用 `qwen serve`（前台运行，Ctrl-C 停止）即可；如果你只需要一个分离的本地进程，`qwen daemon start` 更简单。
+
+手机访问，请先在前台测试[本地控制和 HTTPS](./qwen-serve-mobile.md)。下面的模板未启用本地控制。
 
 ## 生成 bearer token（一次性操作）
 
@@ -12,7 +14,7 @@ chmod 600 ~/.qwen-serve-token
 export QWEN_SERVER_TOKEN="$(cat ~/.qwen-serve-token)"
 ```
 
-上述路径和文件名是这些服务管理器模板的示例，并非 Qwen Code 自动发现的内置位置。通过 `qwen daemon start` 启动的守护进程可以选择使用内置的 `--save-token` sidecar 和 `qwen daemon token` 命令；参见 [Inspect and control a local daemon](./qwen-serve.md#inspect-and-control-a-local-daemon)。下面的 systemd 和 launchd 模板仍然显式传递 token，因为它们直接调用 `qwen serve`。token 选择规则参见[身份验证](./qwen-serve.md#authentication)。
+上述路径和文件名是这些服务管理器模板的示例，并非 Qwen Code 自动发现的内置位置。通过 `qwen daemon start` 启动的守护进程可以选择使用内置的 `--save-token` sidecar 和 `qwen daemon token` 命令；参见 [Inspect and control a local daemon](./qwen-serve-manage.md#inspect-and-control-a-local-daemon)。下面的 systemd 和 launchd 模板仍然显式传递 token，因为它们直接调用 `qwen serve`。token 选择规则参见[身份验证](./qwen-serve-security.md#authentication)。
 
 > **将 `export` 限制在当前 shell 会话内。** 不要将其添加到 `~/.bashrc` / `~/.zshrc` —— 在 profile 级别导出会将 bearer token 暴露给从该 shell 启动的每个进程（IDE 子进程、浏览器调试器、来自不相关项目的 `npm` 脚本）。对于长期运行的环境，请使用下面的 systemd `EnvironmentFile=` / launchd `EnvironmentVariables` 机制 —— 两者都将 token 范围限定在守护进程本身。
 
@@ -229,14 +231,14 @@ curl -H "Authorization: Bearer $QWEN_SERVER_TOKEN" \
 - **launchd 的 `KeepAlive` 配合 `SuccessfulExit=false`**（上面的模板）—— 与 systemd 行为一致。裸的 `<true/>` 会在干净退出后也重新启动。`ThrottleInterval=10` 限制了持续失败时的重启风暴速率，与 systemd 的 `RestartSec=5` 对应。
 - **tmux / nohup** —— 无自动重启。守护进程崩溃后 PID 变为无效，直到你重新运行。
 
-在**单个守护进程生命周期内**，客户端断开连接可以通过 SSE `Last-Event-ID` 恢复，具体见用户指南中的[持久性模型](./qwen-serve.md#durability-model)章节 —— 重放环位于内存中。
+在**单个守护进程生命周期内**，客户端断开连接可以通过 SSE `Last-Event-ID` 恢复，具体见用户指南中的[持久性模型](./qwen-serve-sessions.md#durability-model)章节 —— 重放环位于内存中。
 
-守护进程**重启**会中断所有正在进行的实时会话并清除内存中的重放环。持久化的会话内容仍保留在磁盘上，可以针对新的守护进程进程加载，遵循相同的工作区绑定规则。可用的恢复路径参见[加载和恢复持久化会话](./qwen-serve.md#loading-and-resuming-a-persisted-session)。
+守护进程**重启**会中断所有正在进行的实时会话并清除内存中的重放环。持久化的会话内容仍保留在磁盘上，可以针对新的守护进程进程加载，遵循相同的工作区绑定规则。可用的恢复路径参见[加载和恢复持久化会话](./qwen-serve-sessions.md#loading-and-resuming-a-persisted-session)。
 
 ## 范围及相关部署指南
 
-- **容器和反向代理** —— 本页仅提供本地服务管理器模板。有关监听器、浏览器来源和证书要求，参见 [Remote Web Shell and phone access](./qwen-serve.md#remote-web-shell-and-phone-access) 和 [HTTPS / TLS](./qwen-serve.md#https--tls-for-mobile--cross-device-access)。多租户部署需要外部编排器，为独立的安全主体运行单独的守护进程。
+- **容器和反向代理** —— 本页仅提供本地服务管理器模板。有关监听器、浏览器来源和证书要求，参见[绑定到网络接口](./qwen-serve-security.md#bind-to-a-network-interface)和 [HTTPS / TLS](./qwen-serve-security.md#https--tls)。多租户部署需要外部编排器，为独立的安全主体运行单独的守护进程。
 - **跨主机联邦 / 多守护进程协调** —— 一个守护进程可以托管多个已注册的工作区运行时，但守护进程之间不会协调会话状态。
 - **Windows 原生服务**（`nssm`、服务控制管理器包装器）—— 目前请使用 [WSL2](https://learn.microsoft.com/en-us/windows/wsl/) 并参考上面的 systemd 章节。
 
-参见主用户指南中的[部署和安全说明](./qwen-serve.md#deployment-and-security-notes)以及[身份验证](./qwen-serve.md#authentication)，了解当前的安全模型和 token 选项。
+参见[部署和安全说明](./qwen-serve.md#before-you-expose-it)和[身份验证](./qwen-serve-security.md#authentication)，了解当前的安全模型和 token 选项。

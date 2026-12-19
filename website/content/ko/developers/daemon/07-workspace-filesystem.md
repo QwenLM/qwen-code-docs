@@ -5,13 +5,13 @@
 데몬 HTTP 파일 라우트와 위임된 ACP `readTextFile` / `writeTextFile` 호출은 `WorkspaceFileSystem` 경계(`packages/cli/src/serve/fs/`)를 통과하며, 이 경계가 제공하는 기능은 다음과 같습니다:
 
 - **경로 해석** — 경로를 정규화하고 심볼릭 링크를 포함한 워크스페이스 이탈을 거부합니다.
-- **신뢰 게이트** — 워크스페이스가 신뢰되지 않을 때(`untrusted_workspace`) 쓰기를 거부합니다.
+- **신뢰 게이트** — 워크스페이스가 신뢰되지 않을 때(`untrusted_workspace`) 쓰기, 편집, 삭제를 거부합니다.
 - **크기 및 콘텐츠 정책** — 전체 스냅샷/출력 상한(`MAX_READ_BYTES = 256 KiB`), 큰 텍스트 창의 출력 및 스캔 비용 상한(`MAX_TEXT_SCAN_BYTES = 8 MiB`), 쓰기 상한(`MAX_WRITE_BYTES = 5 MiB`), 이진 파일 감지.
 - **원자성** — 대상 모드 보존과 함께 write-then-rename; 새 파일은 기본 `0o600`을 사용하거나, 팩토리의 `system` 새 파일 모드 정책(`QWEN_SERVE_NEW_FILE_MODE`)에서 프로세스 umask를 따릅니다.
 - **감사** — 모든 접근/거부가 `PermissionAuditRing`/모니터링용 구조화 이벤트를 발생시킵니다.
 - **타입화된 에러** — HTTP 상태로 매핑되는 닫힌 `FsErrorKind` 유니언.
 
-HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`)는 이 경계를 사용하며 동일 호스트 예외를 받지 않습니다. 프로덕션 데몬에서 위임된 상태로 남는 ACP 호출은 주입된 브리지 어댑터를 통해 WFS에 도달합니다. 일반 브리지 호출자는 이러한 어댑터를 주입할 때만 WFS를 사용합니다. 프로덕션 동일 호스트 `qwen serve` 런타임은 `readTextFile: false`를 광고하므로, 모든 자식 `FileSystemService.readTextFile` 소비자는 일반 CLI 파일시스템 서비스를 사용합니다. 최종 ACP `writeTextFile` 콘텐츠 쓰기는 위임된 상태로 유지됩니다. 워크스페이스 대상은 WFS를 사용하며, 엄격한 내장 도구 마커는 데몬이 생성한 동일 호스트 어댑터에서만 외부 경로에 대해 동등한 호스트 라이터를 선택할 수 있습니다. [외부 쓰기 설계](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md)를 참조하세요.
+HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`)와 로컬 디렉토리 라우트(`POST /workspaces/:workspace/directory/create`, `POST /workspaces/:workspace/directory/delete`)는 이 경계를 사용하며 동일 호스트 예외를 받지 않습니다. 프로덕션 데몬에서 위임된 상태로 남는 ACP 호출은 주입된 브리지 어댑터에 도달합니다. 일반 브리지 호출자는 이러한 어댑터를 주입할 때만 WFS를 사용합니다. 프로덕션 동일 호스트 `qwen serve` 런타임은 `readTextFile: false`를 광고하므로, 모든 자식 `FileSystemService.readTextFile` 소비자는 일반 CLI 파일시스템 서비스를 사용합니다. 최종 ACP `writeTextFile` 콘텐츠 쓰기는 위임된 상태로 유지됩니다. 워크스페이스 대상은 WFS를 사용하며, 엄격한 내장 도구 마커는 데몬이 생성한 동일 호스트 어댑터에서만 외부 경로에 대해 동등한 호스트 라이터를 선택할 수 있습니다. [외부 쓰기 설계](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md)를 참조하세요.
 
 이 텍스트 읽기 기능 슬라이스는 직접 `read_file`과 write, edit, notebook, sed, artifact 작업에서 사용되는 공유 사전 읽기를 포함합니다:
 
@@ -19,7 +19,7 @@ HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST 
 - 같은 문서가 유지된 어댑터 읽기 경로가 "안전하게 실패하는" 제한된 의미를 기록합니다. 별도의 외부 쓰기 설계에서는 승인된 최종 쓰기 실패가 어떻게 닫히는지를 기록합니다.
 - 직접 외부 `read_file`은 일반 CLI 권한 규칙과 핵심 파일 작업 텔레메트리를 유지합니다.
 - HTTP 파일시스템 라우트는 워크스페이스 범위로 유지되며, 에이전트 발견 도구 동작은 이 기능에 의해 변경되지 않습니다.
-- 상위 디렉토리 생성 및 셸 명령과 같은 보조 작업은 별도의 기존 경로이며 이 경계에서 다루지 않습니다.
+- 상위 디렉토리 생성 및 임의의 셸 명령과 같은 보조 작업은 별도의 기존 경로이며 이 경계에서 다루지 않습니다.
 - `qwen serve`은 동일 머신, 동일 UID 보안 주체를 가정하며 OS 샌드박스가 아닙니다.
 
 ## 책임
@@ -27,7 +27,7 @@ HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST 
 - 사용자가 제공한 경로를 경계의 나머지 부분에서 안전하게 사용할 수 있는 브랜드화된 `ResolvedPath` 값으로 해석합니다.
 - 바인딩된 워크스페이스 외부 경로(`path_outside_workspace`)와 대상이 심볼릭 링크인 경로(`symlink_escape`)를 거부합니다.
 - `MAX_READ_BYTES`를 초과하는 전체 스냅샷 읽기를 거부하되, 출력이 `MAX_READ_BYTES`로 제한되고 스캔 비용이 `MAX_TEXT_SCAN_BYTES`로 제한되는 명시적 창은 허용합니다. `MAX_WRITE_BYTES`를 초과하는 쓰기 및 이진 파일(`binary_file`)을 거부합니다.
-- 워크스페이스가 신뢰되지 않을 때 쓰기/편집을 거부합니다(`untrusted_workspace`) — `assertTrustedForIntent(trusted, intent)`로 게이트됩니다.
+- 워크스페이스가 신뢰되지 않을 때 쓰기/편집/삭제를 거부합니다(`untrusted_workspace`) — `assertTrustedForIntent(trusted, intent)`로 게이트됩니다.
 - `shouldIgnore`를 통해 `.gitignore` / `.qwenignore` 패턴을 준수합니다.
 - 대상 모드 보존과 함께 원자적 write-then-rename을 수행합니다; 새 파일 기본 모드는 `0o600`입니다(`system` 새 파일 모드 정책에서는 umask에서 파생된 `0o666 & ~umask`).
 - 모든 작업에서 `fs.access` / `fs.denied` 감사 이벤트를 발생시킵니다.
@@ -39,7 +39,7 @@ HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST 
 
 | 파일                       | 목적                                                                                                                                                                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `paths.ts`                 | `canonicalizeWorkspace`, `resolveWithinWorkspace`, `hasSuspiciousPathPattern`, 브랜드화된 `ResolvedPath`, `Intent` 유니언 (`read \| write \| list \| stat \| glob`).                                                                                |
+| `paths.ts`                 | `canonicalizeWorkspace`, `resolveWithinWorkspace`, `hasSuspiciousPathPattern`, 브랜드화된 `ResolvedPath`, `Intent` 유니언 (`read \| write \| edit \| delete \| list \| glob \| stat`).                                                                                |
 | `policy.ts`                | `MAX_READ_BYTES`, `MAX_TEXT_SCAN_BYTES`, `MAX_WRITE_BYTES`, `MAX_UPLOAD_BYTES`, `BINARY_PROBE_BYTES`, `assertTrustedForIntent`, `detectBinary`, `enforceReadBytesSize`, `enforceReadSize`, `enforceWriteSize`, `shouldIgnore`.                            |
 | `audit.ts`                 | `FS_ACCESS_EVENT_TYPE`, `FS_DENIED_EVENT_TYPE`, `createAuditPublisher`, 감사 페이로드 타입.                                                                                                                                                        |
 | `errors.ts`                | `FsError` 클래스, `isFsError`, `FsErrorKind` 유니언 (14종), `FsErrorStatus` 유니언 (`400 / 403 / 404 / 409 / 413 / 422 / 500 / 503`).                                                                                                              |
@@ -60,7 +60,7 @@ HTTP 파일 라우트(`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST 
 | `ambiguous_text_match`   | 422       | 정확히 하나여야 하는 매치에서 여러 개가 발견되었습니다.                                                                                                                                     |
 | `untrusted_workspace`    | 403       | 신뢰되지 않는 워크스페이스에서 쓰기가 시도되었습니다.                                                                                                                                       |
 | `permission_denied`      | 403       | OS 수준의 `EACCES` / `EPERM`.                                                                                                                                                               |
-| `io_error`               | 503       | `ENOSPC` / `EIO` / `EBUSY` / `ETXTBSY` / `ENAMETOOLONG` / `EMFILE` / `ENFILE`. **`permission_denied`와 구별됩니다.** 모니터링 파이프라인이 "디스크 가득" 문제를 보안 담당자에게 페이지하지 않도록 합니다. |
+| `io_error`               | 503       | `ENOSPC` / `EIO` / `EBUSY` / `ETXTBSY` / `ENAMETOOLONG` / `EMFILE` / `ENFILE`. 재귀 디렉토리 삭제 중 `ENOTEMPTY` 포함. **`permission_denied`와 구별됩니다.** 모니터링 파이프라인이 "디스크 가득" 문제로 보안 담당자를 페이지하지 않도록 합니다. |
 | `internal_error`         | 500       | 경계에 도달한 비-errno 에러(`TypeError`, 프로그래머 버그).                                                                                                                                   |
 | `parse_error`            | 400 / 422 | 요청 바디 파싱 에러(400) 또는 서비스 수준 불변식 위반(422).                                                                                                                                 |
 
@@ -207,11 +207,38 @@ flowchart LR
 
 `FS_ACCESS_EVENT_TYPE` / `FS_DENIED_EVENT_TYPE`는 컨텍스트(`ctx`), 경로, 인텐트, 결과, errorKind?, bytesRead/written, sha256?를 전달합니다.
 
+### 디렉토리 변경
+
+`createDirectory(input)`과 `deleteDirectory(input)`은 선택적 로컬 팩토리
+작업이며 `POST /workspaces/:workspace/directory/create`와
+`POST /workspaces/:workspace/directory/delete`를 통해서만 노출됩니다. 프리플라이트에서
+`workspace_qualified_rest_core`와 각각 `workspace_directory_create` 또는
+`workspace_directory_delete` 기능을 확인합니다. 두 라우트 모두 엄격한 변경
+권한과 신뢰되는 활성 선택 런타임이 필요하며, 둘 다 기본값으로 폴백하거나
+레거시 기본 라우트를 노출하지 않습니다. SSH 워크스페이스는 지원되지 않으며,
+해당 작업이 없는 커스텀 팩토리는 `422`를 반환합니다.
+
+생성에는 기존 부모가 필요하며, 점유된 이름에 대해서는 재사용하거나 덮어쓰지 않고
+실패합니다. 삭제는 빈 디렉토리와 비어 있지 않은 디렉토리를 재귀적으로 제거하며,
+워크스페이스 루트, 일반 파일, 최종 심볼릭 링크를 거부합니다.
+중첩된 심볼릭 링크 항목은 대상을 따라가지 않고 제거됩니다. 두 작업 모두
+어휘적 최종 이름을 보존하면서 부모를 해석하고, 경로 잠금 아래에서
+신뢰/런타임 세대를 확인하며, 매칭 시 무시 분류를 발생시킵니다. 디렉토리 생성은
+`sizeBytes: 0`도 기록합니다.
+
+삭제는 영구적이며 실패 시 부분 제거만 남을 수 있습니다. 동시 자식 쓰기는
+`ENOTEMPTY`를 발생시킬 수 있으며, 로컬에서 `503 io_error`로 분류되어 호출자가
+재시도할 수 있습니다. 포트 가능한 경로 기반 체크는 외부 디렉토리 교체를 원자적으로
+만들 수 없습니다. TypeScript SDK 메서드는
+`WorkspaceDaemonClient.createWorkspaceDirectory(path, clientId?)`와
+`WorkspaceDaemonClient.deleteWorkspaceDirectory(path, clientId?)`이며, 둘 다
+워크스페이스 한정 REST를 사용합니다.
+
 ## 상태 및 수명주기
 
 - 팩토리는 데몬 부팅 시 한 번 빌드됩니다(`runQwenServe` → `resolveBridgeFsFactory` → 어댑터).
 - 각 요청은 `RequestContext`를 생성하고 해당 호출에 대해서만 팩토리의 오케스트레이터를 호출합니다 — 파일별 장기 상태는 없습니다.
-- 경로별 잠금은 쓰기 작업 동안에만 존재합니다(크로스 콜 잠금 없음. 동일 경로에 대한 동시 쓰기는 잠금에서 경합하여 직렬화됩니다).
+- 경로별 잠금은 각 변경 작업 동안 존재하며 동일 정규 경로에 대한 작업을 직렬화합니다. 조상 및 후손 경로를 함께 잠그지는 않습니다.
 - 감사 링은 `runQwenServe`이 소유하며 권한 감사 퍼블리셔와 공유됩니다.
 
 ## 의존성
@@ -231,7 +258,7 @@ flowchart LR
 | 상수                                              | `MAX_WRITE_BYTES = 5 MiB`                                             | 쓰기 상한. `express.json({ limit: '10mb' })`보다 작게 설정됨.                                                       |
 | 상수                                              | `MAX_UPLOAD_BYTES = 50 MiB`                                           | `POST /file/upload`의 이진 업로드 상한. 업로드는 절대 덮어쓰지 않으며 사용 중인 이름을 자동 넘버링합니다.          |
 | 상수                                              | `BINARY_PROBE_BYTES = 4096`                                           | 콘텐츠 기반 이진 감지를 위한 샘플 크기.                                                                             |
-| 기능 태그                                         | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_write`, `workspace_file_upload` | [`11-capabilities-versioning.md`](./11-capabilities-versioning.md) 참조.                                            |
+| 기능 태그                                         | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_read_cursor`, `workspace_file_write`, `workspace_file_upload`, `workspace_file_delete`, `workspace_directory_create`, `workspace_directory_delete` | [`11-capabilities-versioning.md`](./11-capabilities-versioning.md) 참조.                                            |
 | 워크스페이스 파일                                 | `.gitignore`, `.qwenignore`                                           | 무시된 경로는 `shouldIgnore`에서 `ignored: true`로 나타납니다.                                                     |
 
 ## 주의 사항 및 알려진 제한

@@ -601,3 +601,26 @@ Siehe [Where to create QWEN.md](./features/memory.md#where-to-create-qwenmd), we
 > - Halten Sie die Regeln spezifisch und umsetzbar: „jede Behauptung mit einem Query-Ergebnis untermauern" funktioniert besser als „vorsichtig sein".
 > - Halten Sie die Richtlinie kurz – QWEN.md wird zuverlässiger befolgt, wenn sie kompakt ist (siehe [Memory](./features/memory.md)).
 > - Passen Sie die Regeln an Ihren Stack an: nennen Sie die tatsächlichen Query-Tools, Dashboards oder Log-Befehle, die Ihr Team als autoritative Quellen behandelt.
+
+## Gespeicherte Workflows in einem Monorepo wiederverwenden
+
+Wenn [`tools.workflowsEnabled`](./configuration/settings.md) aktiviert ist, kann eine lokale Terminal-, Headless- oder direkte ACP-Session gespeicherte Workflows aus vertrauenswürdigen übergeordneten Verzeichnissen im selben Git-Repository verwenden. Wenn Sie Qwen Code beispielsweise in `repo/packages/app` starten, wird ein Workflow namens `review` in dieser Reihenfolge ausgewählt:
+
+```text
+repo/packages/app/.qwen/workflows/review.js
+repo/packages/.qwen/workflows/review.js
+repo/.qwen/workflows/review.js
+~/.qwen/workflows/review.js
+```
+
+Die nächstgelegene Definition gewinnt. Die Eltern-Erkennung stoppt am nächsten Git-Root, einschließlich eines Worktree- oder Submodul-Roots. Ein Verzeichnis außerhalb eines Git-Repositorys behält seine eigenen Projekt- und Benutzer-Workflows. Extension-Workflows behalten ihre qualifizierten Namen, wie z. B. `gcp:review`.
+
+Die Ordnervertrauenswürdigkeit folgt den Einstellungen des Operators; Workspace-Einstellungen können diese Vorfahrenprüfung nicht aktivieren oder deaktivieren. Wenn die Ordnervertrauenswürdigkeit aktiviert ist, müssen das aktuelle Ziel und jedes übergeordnete Verzeichnis durch die gespeicherten Ordnervertrauenswürdigkeitsregeln vertrauenswürdig sein. Nur das aktuelle Verzeichnis als vertrauenswürdig zu markieren gewährt keinen Zugriff auf seine übergeordneten Verzeichnisse; ein unbekanntes oder abgelehntes übergeordnetes Verzeichnis stoppt die Suche zum Root hin. IDE-Vertrauenswürdigkeit allein gewährt keinen Zugriff auf übergeordnete Verzeichnisse. Änderungen an der Ordnervertrauenswürdigkeitsdatei werden bei der nächsten Erkennung oder Script-Suche wirksam, sodass ein zuvor aufgeführter Befehl seinen zwischengespeicherten Pfad nicht verwenden kann, um ein übergeordnetes Verzeichnis zu lesen, dessen Vertrauenswürdigkeit widerrufen wurde. Aktualisieren Sie die Befehlsliste oder starten Sie eine neue Session, um hinzugefügte oder entfernte Befehle zu sehen. Wenn die Ordnervertrauenswürdigkeit deaktiviert ist, erlauben lokale Sessions die Eltern-Erkennung innerhalb der Git-Grenze. Auf POSIX-Systemen schließt dieser deaktivierte Modus weiterhin übergeordnete Verzeichnisse aus, deren Verzeichnis, `.qwen` oder Workflow-Verzeichnis für alle beschreibbar ist. Windows-Berechtigungsbits beschreiben keine ACLs, daher gilt diese POSIX-Berechtigungsprüfung dort nicht.
+
+Übergeordnete Workflows erfordern weiterhin die übliche Workflow-Genehmigung, die das ausgewählte Script identifiziert. Inhaltsänderungen machen an den Digest des Scripts gebundene Genehmigungen ungültig. Das Ausführen eines übergeordneten Workflows behält das Arbeitsverzeichnis der Session bei, und das Speichern im Projektbereich schreibt in das `.qwen/workflows/`-Verzeichnis der aktuellen Session.
+
+Vom Daemon verwaltete ACP-Children, Web Shell, gehostete Sessions und eingeschränkte Sessions nehmen nicht an der Eltern-Erkennung teil. Übergeordnete Verzeichnisse und ihre Workflow-Dateien müssen gewöhnliche Verzeichnisse und Dateien sein; symbolische Links können keinen Zugriff auf einen übergeordneten Workflow gewähren.
+
+## Einen Workflow für einen menschlichen Turn vorschlagen
+
+Verwenden Sie `ultracode` oder das vorhandene `workflow`-Keyword in einer unterstützten menschlichen Eingabe, um das Workflow-Tool für diesen Turn vorzuschlagen. Siehe [workflow intent](./workflow-intent.md) ([Vereinfachtes Chinesisch](https://github.com/QwenLM/qwen-code/blob/main/docs/users/workflow-intent.zh-CN.md)) für Einstiegspunkte, SDK-Opt-in und Einstellungen.
