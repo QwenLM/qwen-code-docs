@@ -6,6 +6,8 @@
 - [GitHub Releases](#releasing-through-github-releases)
 - [npm Registry](#releasing-through-npm-registry)
 
+Qwen Code リポジトリに提出することなく、これらのソースのいずれかを通じて拡張機能を公開できます。選択したソースのインストールコマンドをユーザーと共有してください。マーケットプレイスを公開する場合、ユーザーは[それをソースとして追加](./introduction.md#managing-marketplace-sources)して、**Discover** タブでそのプラグインを参照できます。
+
 Git リポジトリによるリリースは最もシンプルで柔軟な方法である傾向があります。一方、GitHub Releases は、各ファイルを個別にダウンロードする git clone を必要とせず、単一のアーカイブとして配信されるため、初回インストール時の効率が良くなります。GitHub Releases には、プラットフォーム固有のバイナリファイルを同梱する必要がある場合に、プラットフォーム固有のアーカイブを含めることもできます。npm Registry によるリリースは、特にプライベートレジストリを使用している場合、既に npm をパッケージ配信に使用しているチームに最適です。
 
 ## Git リポジトリによるリリース

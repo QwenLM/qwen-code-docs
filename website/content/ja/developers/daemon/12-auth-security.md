@@ -122,7 +122,7 @@ flowchart LR
 許可リストは `MutableOriginAllowlist` であり、`--allow-origin <pattern>` のエントリ（ない場合もあります）からシードされ、Local Control が有効な間に実行時に拡張されます（LAN オリジンがリスナーとともに追加/削除されます）。
 
 - 一致する `Origin` 値には、`Access-Control-Allow-Origin`、`Access-Control-Allow-Headers`、`Access-Control-Allow-Methods` が付与されます。`OPTIONS` プリフライトは `204` を返します。
-- 一致しない `Origin` 値には、拒否モードと同じ決定論的な `403 { error: 'Request denied by CORS policy' }` が返されます。
+- 一致しない `Origin` 値には `403 { error: 'Request denied by CORS policy', code: 'cors_origin_denied' }` が返されます。ランタイムウォールは、この一定の pre-auth ボディに `Access-Control-Allow-Origin: <rejected origin>`（`Vary: Origin` 付き）をエコーするため、シンプルなクロスオリジンリクエストは拒否を読み取れます。`Origin: null` とブートストラップの `denyBrowserOriginCors` ウォールは `Access-Control-*` ヘッダーなしのプレーンなボディを保持し、プリフライトの拒否は CORS 仕様によりスクリプトから不透明です。
 - `--allow-origin '*'` にはベアラートークンが必要です。ループバックバインドではトークンが設定されていない場合に起動を拒否し、ループバック以外では生成された一時的トークンがガードを満たします（拒否はループバックのみ）。
 - トークンなしでは、HTTP(S) の `--allow-origin` 値はループバックバインド上のループバックホストに限定されます。ループバック以外では生成されたトークンが同じガードを満たします。ループバック以外のブラウザオリジンは、すべての API ルートでベアラー認証されます。そうでなければ、デーモンユーザーとしてのコード実行を含む、オペレーター API 全体を実行できてしまうからです。pre-auth の例外は、Web Shell のドキュメント/アセットルートと MCP App サンドボックス（`/`、`/assets*`、`/manifest.webmanifest`、`/sw.js`、`/mcp-app-sandbox`、正確な `/session/:id` ナビゲーション）、およびチャネル Webhook の入力です。チャネル Webhook の入力は `bearerAuth` の前に分岐し、ベアラーの代わりに独自の `x-qwen-webhook-secret` で認証します。また、ループバックバインドの場合のみ `/health` も例外です（それ以外ではベアラーゲートされます）。
 - 明示的なブラウザ拡張オリジンは、トークンなしのローカル自動化パスを保持します。起動ログは、トークンなしの許可されたブラウザオリジンがフルオペレーター権限を受け取ることを記録します。
@@ -195,7 +195,7 @@ SSE イベント `auth_device_flow_{started, throttled, authorized, failed, canc
 
 **ログインジェクション / Trojan Source 対策**: `sanitizeForStderr(value)`（`device-flow.ts`）は、ASCII 制御文字と Unicode 制御文字を `?` に置き換えます。悪意のある IdP は、そうしないとログ行を偽造したりペイロードを隠したりする可能性があります。
 
-| Range                            | 削除理由                                                                                                                                                                                                                                                              |
+| 範囲                              | 削除理由                                                                                                                                                                                                                                                              |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `\x00–\x1f`、`\x7f`、`\x80–\x9f` | ASCII C0 / DEL / C1 制御文字、ターミナルエスケープ、ログ行偽造。                                                                                                                                                                                                      |
 | U+200B-U+200F                    | ゼロ幅文字 + LRM / RLM。不可視ですが、ターミナルの表示を変更できます。                                                                                                                                                                                                |

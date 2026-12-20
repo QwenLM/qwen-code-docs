@@ -6,6 +6,8 @@ Es gibt drei primäre Methoden, um Erweiterungen für Benutzer zu veröffentlich
 - [GitHub Releases](#releasing-through-github-releases)
 - [npm-Registry](#releasing-through-npm-registry)
 
+Sie können eine Erweiterung über jede dieser Quellen veröffentlichen, ohne sie an das Qwen Code-Repository einzureichen. Teilen Sie den Installationsbefehl für Ihre gewählte Quelle mit den Benutzern. Wenn Sie eine Marketplace veröffentlichen, können Benutzer sie [als Quelle hinzufügen](./introduction.md#managing-marketplace-sources), um deren Plugins im **Discover**-Tab zu durchsuchen.
+
 Veröffentlichungen über ein Git-Repository sind in der Regel der einfachste und flexibelste Ansatz, während GitHub-Releases bei der Erstinstallation effizienter sein können, da sie als einzelne Archive ausgeliefert werden, anstatt einen Git-Clone zu erfordern, der jede Datei einzeln herunterlädt. GitHub-Releases können auch plattformspezifische Archive enthalten, falls Sie plattformspezifische Binärdateien ausliefern müssen. Veröffentlichungen über die npm-Registry sind ideal für Teams, die bereits npm zur Paketverteilung nutzen, insbesondere mit privaten Registries.
 
 ## Veröffentlichung über ein Git-Repository

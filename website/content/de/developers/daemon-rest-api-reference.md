@@ -8,7 +8,7 @@ detaillierte Lebenszyklus-Semantik.
 
 ## OpenAPI
 
-Der kuratierte 26-Operation-Vertrag ist als
+Der kuratierte 27-Operation-Vertrag ist als
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json) verfügbar.
 Importieren Sie diese URL in einen OpenAPI-kompatiblen Renderer, Client-Generator oder
 Validierungstool. Das eingecheckte JSON ist der portable Schnittstellenvertrag für die
@@ -69,6 +69,7 @@ dieses Vertrags, nicht deprecated.
 | [`GET /session/:id/status`](./qwen-serve-protocol.md#get-sessionidstatus)                   | `session_status`     | `live-session-owner`  | `DaemonClient.sessionStatus`            |
 | [`POST /session/:id/prompt`](./qwen-serve-protocol.md#post-sessionidprompt)                 | `session_prompt`     | `live-session-owner`  | `DaemonClient.promptNonBlocking`        |
 | [`POST /session/:id/cancel`](./qwen-serve-protocol.md#post-sessionidcancel)                 | `session_cancel`     | `live-session-owner`  | `DaemonClient.cancel`                   |
+| [`POST /session/:id/retry-now`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#post-sessionidretry-now) | — | `live-session-owner` | `DaemonClient.retryNow` |
 | [`GET /session/:id/events`](./qwen-serve-protocol.md#get-sessionidevents-sse)               | `session_events`     | `live-session-owner`  | `DaemonClient.subscribeEvents`          |
 | [`GET /session/:id/transcript`](./qwen-serve-protocol.md#get-sessionidtranscript)           | `session_transcript` | `persisted-workspace` | `DaemonClient.getSessionTranscriptPage` |
 | [`GET /session/:id/context`](./qwen-serve-protocol.md#get-sessionidcontext)                 | `session_context`    | `live-session-owner`  | `DaemonClient.sessionContext`           |
@@ -107,7 +108,7 @@ verwenden, die im vollständigen Protokoll dokumentiert sind, und `workspace_qua
 
 ## Zusätzlich dokumentierte APIs
 
-Die 26 Operationen oben sind der stabile OpenAPI-Integrationsvertrag. Die
+Die 27 Operationen oben sind der stabile OpenAPI-Integrationsvertrag. Die
 folgenden Operationen vervollständigen den Index der HTTP-Routen mit eigenen Protokoll-
 Abschnitten. Es sind dokumentierte v1-Oberflächen, aber sie liegen außerhalb dieses kompakten
 OpenAPI-Vertrags, weil sie konditional, administrativ oder primär zur Unterstützung

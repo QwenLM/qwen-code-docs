@@ -8,7 +8,7 @@
 
 ## OpenAPI
 
-Курируемый контракт из 26 операций доступен в формате
+Курируемый контракт из 27 операций доступен в формате
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json).
 Импортируйте этот URL в OpenAPI-совместимый рендерер, генератор клиентов или
 инструмент валидации. Зафиксированный JSON является переносимым контрактом
@@ -72,6 +72,7 @@ MCP-серверами, провайдеры аутентификации и в�
 | [`GET /session/:id/status`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#get-sessionidstatus)                   | `session_status`     | `live-session-owner`  | `DaemonClient.sessionStatus`            |
 | [`POST /session/:id/prompt`](./qwen-serve-protocol.md#post-sessionidprompt)                 | `session_prompt`     | `live-session-owner`  | `DaemonClient.promptNonBlocking`        |
 | [`POST /session/:id/cancel`](./qwen-serve-protocol.md#post-sessionidcancel)                 | `session_cancel`     | `live-session-owner`  | `DaemonClient.cancel`                   |
+| [`POST /session/:id/retry-now`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#post-sessionidretry-now) | — | `live-session-owner` | `DaemonClient.retryNow` |
 | [`GET /session/:id/events`](./qwen-serve-protocol.md#get-sessionidevents-sse)               | `session_events`     | `live-session-owner`  | `DaemonClient.subscribeEvents`          |
 | [`GET /session/:id/transcript`](./qwen-serve-protocol.md#get-sessionidtranscript)           | `session_transcript` | `persisted-workspace` | `DaemonClient.getSessionTranscriptPage` |
 | [`GET /session/:id/context`](./qwen-serve-protocol.md#get-sessionidcontext)                 | `session_context`    | `live-session-owner`  | `DaemonClient.sessionContext`           |
@@ -112,7 +113,7 @@ MCP-серверами, провайдеры аутентификации и в�
 
 ## Дополнительные документированные API
 
-26 операций выше составляют стабильный контракт интеграции OpenAPI.
+27 операций выше составляют стабильный контракт интеграции OpenAPI.
 Следующие операции завершают индекс HTTP-маршрутов с выделенными разделами
 протокола. Это документированные поверхности v1, но они находятся за рамками
 компактного контракта OpenAPI, поскольку являются условными,

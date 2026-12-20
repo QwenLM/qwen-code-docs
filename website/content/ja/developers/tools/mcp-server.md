@@ -61,7 +61,7 @@ Qwen Code は `settings.json` ファイルの `mcpServers` 設定を使用して
 
 - **`mcp.serverCommand`** (文字列): MCP サーバーを起動するためのグローバルコマンド。
 - **`mcp.allowed`** (文字列の配列): 許可する MCP サーバー名のリスト。これが設定されている場合、このリストのサーバー（`mcpServers` オブジェクトのキーと一致するもの）のみが接続されます。
-- **`mcp.excluded`** (文字列の配列): 除外する MCP サーバー名のリスト。このリストにあるサーバーは接続されません。
+- **`mcp.excluded`** (文字列の配列): MCP サーバー名と glob パターンの拒否リスト。`*` は任意の文字列にマッチし、`?` は 1 文字にマッチします。セーフモードとベアモード以外では、組み込みのファーストパーティ `channel_loop` ランタイムサーバーは `mcp.excluded` の glob ワイルドカードから免除されます。これを無効にするには、`mcp.excluded` に正確な `"channel_loop"` エントリを追加します。セーフモードとベアモードは settings の `mcp.excluded` をスキップします。それらのモードでは `--disable-mcp-server channel_loop` を使用します。
 
 **例:**
 
@@ -545,6 +545,8 @@ MCP ツールは、一度検出されると、組み込みツールと同様に 
 
 ## ステータス監視とトラブルシューティング
 
+HTTP MCP トランスポートは、認証情報を別のエンドポイントに転送しないように、異なるオリジン（スキーム、ホスト、またはポート）へのリダイレクトを拒否します。接続がリダイレクトに従えなかったと報告した場合は、最終的な MCP エンドポイントを直接設定し、認証情報を提供する前にそれが信頼できることを確認してください。通常の MCP 接続は同じオリジンのリダイレクトに従うことができます。認証情報を使用する Agent Plugin 接続は、同じオリジン内でもリダイレクトを拒否します。
+
 ### 接続状態
 
 MCP 統合はいくつかの状態を追跡します：
@@ -708,10 +710,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const server = new McpServer({
-  name: 'prompt-server',
-  version: '1.0.0',
-});
+const server = new McpServer(
+  {
+    name: 'prompt-server',
+    version: '1.0.0',
+  },
+  { maxToolInputElements: 100_000 },
+);
 
 server.registerPrompt(
   'poem-writer',

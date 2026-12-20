@@ -46,7 +46,7 @@ GitHub OAuth 앱을 콜백 `https://qwen.example.com/auth/oauth/callback/github`
 }
 ```
 
-비밀 관리자를 통해 `QWEN_GITHUB_CLIENT_SECRET`과 별도의 무작위 `QWEN_SERVER_TOKEN`을 제공하세요. 루프백 시작 검사는 `allowBearer: false`가 기본 리스너에서 bearer 로그인을 비활성화하더라도 비루프백 `--allow-origin`에 토큰을 요구합니다. 이것을 시작하기 전에 직접 데몬을 중지하세요:
+비밀 관리자를 통해 `QWEN_GITHUB_CLIENT_SECRET`을 제공하세요. `QWEN_SERVER_TOKEN`은 bearer 로그인이 활성화된 상태(`allowBearer: true`)일 때만 필요합니다. `allowBearer: false`이면 브라우저는 OAuth를 통해서만 로그인합니다. `--allow-origin`에 이를 반복하지 않더라도, 데몬은 OAuth HTTP 요청과 WebSocket 업그레이드의 브라우저 origin으로 `publicOrigin`을 신뢰합니다. `--allow-origin`에 정확한 브라우저 origin을 명시하면 구성된 브라우저 접근 범위가 명확해집니다. 호스트가 HTTP 프록시를 통해 GitHub이나 OIDC 제공자에 연결하는 경우, 데몬 환경에 `HTTPS_PROXY` 또는 `HTTP_PROXY`(제외 사항은 `NO_PROXY`)를 설정하세요. OAuth 검색, 토큰, JWKS, userinfo 요청이 이를 따릅니다. 이 데몬을 시작하기 전에 직접 데몬을 중지하세요:
 
 ```sh
 qwen serve --hostname 127.0.0.1 --port 4170 --require-auth --allow-origin https://qwen.example.com --oauth-config "$HOME/qwen-oauth.json"

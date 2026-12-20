@@ -130,6 +130,10 @@ sequenceDiagram
 
 ### 終了
 
+ワークスペースの drain または置換中、セッションオーナーのルーティングは、古いランタイムのシャットダウンが完了するまで `503 workspace_runtime_unavailable` を返します。早期のブリッジ削除イベントやベストエフォートのキルシグナルでは、そのオーナーシップはクリアされません。すでにランタイムを解決済みのクローズリクエストも、ブリッジのシャットダウンが開始されている場合は、ブリッジがセッションマップをクリアした後でも `503 workspace_draining` を返します。シャットダウンの失敗はオーナーを unavailable のままにします。コミット前の drain をキャンセルすると通常のルーティングが復元されます。
+
+`DELETE /session/:id` はクローズが成功すると `204` を返します。`404 session_not_found` は現在のデーモンに存在しないことのみを示し、以前のデーモンプロセスの子プロセスが終了したことの証明にはなりません。`404 session_closing` は別のクローズがまだ進行中であることを意味します。
+
 | ターミナルフレーム   | トリガー                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `session_closed` | `DELETE /session/:id`（client_close）、プログラムによるクローズ、または確認済みワークスペースランタイムの停止（`cause: workspace_runtime_stop`）。停止関連の致命的な終了は `persistenceUnconfirmed: true` も保持します。                                                                       |
@@ -173,9 +177,9 @@ sequenceDiagram
 
 `POST /session/:id/prompt` は、プロンプトが完了するまでブロックするのではなく、`{ promptId, lastEventId }` を含むHTTP **202** を返すようになりました。実際の結果はSSE上で `turn_complete` / `turn_error` として到着し、`promptId` フィールドがそれらのイベントと202レスポンスを関連付けます。`DaemonSessionClient.prompt()` は、アクティブなイベントサブスクリプションを持っている場合に自動的にノンブロッキングパスを使用し、SSEストリームからの結果を透過的にマッチングします。
 
-### セッションリキャップ（`session_recap` 機能タグ）
+### セッションリキャップ（`session_recap`、`session_recap_cached` 機能タグ）
 
-`POST /session/:id/recap` は、高速モデルに対して「どこまでやったか」を要約した1行のサマリーを要求します。これは `{ sessionId, recap: string | null }` を返します。`null` は履歴が短すぎるか、モデルが一時的に失敗したことを意味します。このエンドポイントはベストエフォート型です。
+`POST /session/:id/recap` は、高速モデルに対して「どこまでやったか」を要約した1行のサマリーを要求します。これは `{ sessionId, recap: string | null, outcome?, contentVersion? }` を返します。`null` は可視履歴が短すぎるか、モデルが利用できなかったか、モデルが一時的に失敗したか、リクエストがキャンセルされたことを意味します。このエンドポイントはベストエフォート型です。`session_recap_cached` をアドバタイズするデーモンでは、`{ "trigger": "automatic" }` を送信すると、変更されていない可視ダイアログに対して前回の成功結果を再利用し、並行する生成を統合します。手動でリフレッシュする場合は `trigger` を省略します。ジェネレーターは、指示を含む8192 UTF-8バイトの入力テキストWithinで、最新の可視メッセージ最大30件を保持します。
 
 ### セッション BTW / 追加質問 (`session_btw` capability tag)
 
@@ -199,7 +203,7 @@ sequenceDiagram
 
 ### セッションのデタッチ
 
-`POST /session/:id/detach` は、`attachCount` をデクリメントすることで、クライアントをセッションから明示的にデタッチします。これ単体ではセッションを閉じません。他のアタッチやサブスクライバーが残っていない場合、セッションは回収（reap）されます。エンドポイントは 204 を返します。
+`POST /session/:id/detach` は、`attachCount` をデクリメントすることで、クライアントをセッションから明示的にデタッチします。これ単体ではセッションを閉じません。デタッチ中の `X-Qwen-Client-Id` の残りのアタッチ参照カウントがゼロに達すると、デーモンは同じ `X-Qwen-Client-Id` でサブスクライブされた SSE イベントストリームもクローズします（匿名のサブスクライバー、残りのエコーされたアタッチ、および個別の兄弟クライアントは影響を受けません）。登録されたクライアント、ライブ SSE サブスクライバー、またはアクティブ/バックグラウンドの作業が残らなくなると（デタッチ直後または trailing サブスクライバーが切断された直後のいずれか）、アイドルセッションは自動クローズの対象となり、ワークスペース ACP 子プロセスは設定された `channelIdleTimeoutMs` ポリシーの下でアイドル回収の対象となります。`qwen serve` では、それ以外のアイドル状態のデタッチ済みセッション（trailing サブスクライバーが切断して登録済みクライアントが残っていない場合を含む）は、代わりに最大 `sessionPromptSettledCloseGraceMs`（デフォルト 300 秒 / 5 分）まで保持され、`maxDetachedRetainedSessions`（`qwen serve` では `clamp(Math.floor(maxSessions / 4), 4, 16)` から適応的に導出され、デフォルトの `maxSessions: 128` または `--max-sessions 64` で 16 を返す）によってキャップされます。再アタッチするとデタッチ保持マークがクリアされるため、次回のデタッチは新しいウィンドウから開始されます。デタッチ保持セットが満杯の場合、所有チャネルが破棄予定の場合、または `maxSessions` カウントが容量に達している場合は、即時クローズが維持されます。`maxSessions` での新しいスポーン、ロード、またはブランチは、`session_limit_exceeded` を返す前に、最も古いデタッチ保持対象のエントリをエビクトする場合があります。アクティブな作業または子プロセスから報告されたバックグラウンド作業は保持をブロックします。`observe` モードでのハード/クリティカルなメモリプレッシャーは、条件付きクローズガードを介してデタッチ保持エントリのみを解放します。明示的なクローズ/削除/アーカイブ、リセット、キル、およびランタイムシャットダウンは、即時のティアダウンセマンティクスを保持します。エンドポイントは 204 を返します。
 
 ### セッションの一括削除
 
@@ -213,7 +217,7 @@ sequenceDiagram
 
 空、破損、および孤立した通常のトランスクリプトファイルは、会話としてロードできない場合でも、これらのライフサイクル操作の対象となります。所有権の安全性チェックは意図的に fail closed となり、オペレーターの介入を要求することがあります。ライターが認定ハンドオフ証明をシールした後に変更されたファイルは、オペレーターがシールされたロックと変更されたバイトを解決するまで `SessionTranscriptChangedError` で失敗します。バウンドされた所有権読み取りウィンドウを超える JSON 形式の最初の物理レコードは、レコードが修復または削減されるまで `SessionTranscriptIdentityUnavailableError` で失敗します。非オブジェクト接頭辞を持つサイズ超過の破損レコードは対象のままです。解析可能な回復レコードには文字列の `sessionId` と `cwd` 所有権フィールドを含める必要があり、ローカル/外部のアーカイブ状態が混在する場合も fail closed となります。`session_storage_conflict_repair` がアドバタイズされている場合、アーカイブとアンアーカイブは `resolveConflicts: true` を受け付けます。アーカイブはアーカイブされたコピーを保持し、アンアーカイブはアクティブなコピーを保持します。このオプションがない場合、アクティブ/アーカイブの競合はどちらの永続化されたコピーも移動、削除、上書きせず、バッチの `errors` 配列で返されます。アーカイブは引き続き、競合を分類する前にライブセッションを厳格にクローズし、キューに入れられたレコードをアクティブなトランスクリプトにフラッシュする可能性があります。ワークスペース限定のライフサイクルルートは、以前の HTTP `409 session_conflict` レスポンスの代わりに、HTTP `200` バッチエンベロープを使用するようになりました。
 
-`session_archive_idle_guard` がアドバタイズされている場合、アーカイブは `requireIdle: true` も受け付けます。所有ランタイムは、クローズ遷移に入る直前にセッションがアイドルであることを確認します。アクティブ、不明、またはサポートされていない作業はアクティブのまま残り、バッチの `errors` 配列で返されます。ライブ子プロセスがすでに回収されている永続化セッションは引き続きアーカイブできます。
+`session_archive_idle_guard` がアドバタイズされている場合、アーカイブは `requireIdle: true` も受け付けます。所有ランタイムは、クローズ遷移に入る直前にセッションがアイドルであることを確認します。アクティブ、不明、またはサポートされていない作業はアクティブのまま残り、バッチの `errors` 配列で返されます。ライブ子プロセスがすでに回収されている永続化セッションは引き続きアーカイブできます。`session_delete_idle_guard` がアドバタイズされている場合、delete も同じ `requireIdle: true` ガードを受け付け、アクティブ、不明、またはサポートされていないセッションを `errors` 内でそのまま残します。バッチ全体の2つのリクエスト拒否が、セッションごとの削除開始前にバッチを失敗させることがあります。アクティブな Live Voice セッションは、3つのルートすべてで `409 live_session_active` で失敗します（バッチング前に除外）。受け入れ時に ID がすでにアーカイブ遷移中であるバッチは、どのセッションも削除せずに失敗します。`POST /sessions/delete` と `POST /workspaces/:workspace/sessions/delete` では `409 session_archiving` と `Retry-After: 5` を返し、`_qwen/sessions/delete` では `data.errorKind: "session_archiving"` を持つ JSON-RPC エラー（`httpStatus` や `Retry-After` なし）を返します。その受け入れ前チェック後にアーカイブ遷移が開始された場合、その ID は `200` レスポンスの `errors` 配列で報告されますが、バッチ内のそれ以前の ID はすでに削除されている可能性があるため、呼び出し元は `errors` 内の失敗した ID のみをリトライする必要があります。
 
 ### コンテキスト使用量 (`session_context_usage` capability tag)
 
@@ -235,7 +239,7 @@ sequenceDiagram
 
 ### コンパクトリプレイ
 
-`POST /session/:id/load` は、`compactedReplay?: BridgeEvent[]`、`liveJournal?: BridgeEvent[]`、および `lastEventId?: number` を含むことができる `BridgeRestoredSession` を返すようになりました。これらのフィールドは、ライブセッションのためのデーモンのバウンドされたインメモリリプレイウィンドウであり、完全なトランスクリプト API ではありません。デフォルトのウィンドウキャップはライブセッションあたり 4 MiB（`--compacted-replay-max-bytes`）で、起動は無効なキャップを拒否します。ハード上限は 256 MiB です。`compactedReplay` は `TurnBoundaryCompactionEngine` によって生成されます。ターンの境界で、連続するテキスト/思考ブロックを折りたたみ、ツール呼び出しシーケンスを最終状態に圧縮し、一時的なシグナルを破棄して、O(tokens) ログではなく O(turns) リプレイログを生成します（通常 25〜30 倍の削減）。古いリプレイエントリがそのバイトウィンドウから削除された場合、`compactedReplay[0]` は合成の ID なし `history_truncated` マーカーであり、`{reason: 'replay_window_exceeded', truncatedEvents, retainedEvents, maxBytes, truncatedTurns?, fullTranscriptAvailable: boolean}` を持ちます。`fullTranscriptAvailable` はケーパビリティフラグです。`true` はクライアントが `GET /session/:id/transcript` で完全な永続化トランスクリプトをページングできることを意味し、`false` はバウンドされたリプレイのみが利用可能であることを意味します。クライアントはそれをステータスとしてレンダリングし、保持されたリプレイを通常通り適用する必要があります。再同期ループをトリガーしてはなりません。
+`POST /session/:id/load` は、`compactedReplay?: BridgeEvent[]`、`liveJournal?: BridgeEvent[]`、`lifecycleReplay?: BridgeEvent[]`、`lifecycleReplayIncomplete?: boolean`、および `lastEventId?: number` を含むことができる `BridgeRestoredSession` を返すようになりました。オプションのライフサイクル補足は、永続化されたページをリフレッシュする際にインメモリリプレイウィンドウから最大1024のメタデータのみのフレームを含み、そのページと重複する場合があります。不完全フラグは、利用不可、degradation、または切り詰められたライフサイクルカバレッジを報告します。クライアントはリプレイされたライフサイクルレコードを冪等に適用しなければならず、開始を現在実行中の作業の証明とみなしてはなりません。誤ったフラグは完全な履歴を確立するものではありません。これらのフィールドは、ライブセッションのためのデーモンのバウンドされたインメモリリプレイウィンドウであり、完全なトランスクリプト API ではありません。デフォルトのウィンドウキャップはライブセッションあたり 4 MiB（`--compacted-replay-max-bytes`）で、起動は無効なキャップを拒否します。ハード上限は 256 MiB です。`compactedReplay` は `TurnBoundaryCompactionEngine` によって生成されます。ターンの境界で、連続するテキスト/思考ブロックを折りたたみ、ツール呼び出しシーケンスを最終状態に圧縮し、一時的なシグナルを破棄して、O(tokens) ログではなく O(turns) リプレイログを生成します（通常 25〜30 倍の削減）。古いリプレイエントリがそのバイトウィンドウから削除された場合、`compactedReplay[0]` は合成の ID なし `history_truncated` マーカーであり、`{reason: 'replay_window_exceeded', truncatedEvents, retainedEvents, maxBytes, truncatedTurns?, fullTranscriptAvailable: boolean}` を持ちます。`fullTranscriptAvailable` はケーパビリティフラグです。`true` はクライアントが `GET /session/:id/transcript` で完全な永続化トランスクリプトをページングできることを意味し、`false` はバウンドされたリプレイのみが利用可能であることを意味します。クライアントはそれをステータスとしてレンダリングし、保持されたリプレイを通常通り適用する必要があります。再同期ループをトリガーしてはなりません。
 
 ### ACP 子プロセスのプレヒート
 
@@ -243,12 +247,12 @@ sequenceDiagram
 
 ## 設定
 
-- `BridgeOptions.maxSessions`（デフォルト 32）— 上限。
+- `BridgeOptions.maxSessions`（デフォルト 128）— 上限。
 - `BridgeOptions.sessionScope`（デフォルト `'single'`、オプションで `'thread'`）。
 - `BridgeOptions.initializeTimeoutMs`（デフォルト 10s）— ACP 子プロセスの起動デッドライン（Channel ファクトリ + `initialize` ハンドシェイク）およびデフォルトのリクエストタイムアウト。
 - `BridgeOptions.sessionRestoreTimeoutMs`（デフォルト 60s）— ACP `loadSession` / `unstable_resumeSession` のデッドライン。デフォルトは 60 秒で、明示的に設定された initialize タイムアウトはこれを上げることができますが、下げることはできません。
 - `BridgeOptions.channelIdleTimeoutMs`（未設定または `0` はランタイムワークの drain 後に回収。ただしプレーンなプリヒートは初回使用のために保持される。正の値またはアクティブなキープアライブは回収を遅延させ、より長い遅延が優先される）。
-- 機能タグ: `session_create`、`session_startup_config`、`session_id_override`、`session_scope_override`、`session_load`、`session_resume`、`unstable_session_resume`（非推奨のエイリアス）、`session_list`、`session_info`、`session_close`、`session_metadata`、`session_set_model`、`client_identity`、`client_heartbeat`、`session_recap`、`session_generation`、`session_btw`、`session_btw_stream`、`session_context_usage`、`session_tasks`、`session_monitor_tool_correlation`、`session_stats`、`session_lsp`、`session_resources`、`session_status`、`non_blocking_prompt`。
+- 機能タグ: `session_create`、`session_startup_config`、`session_id_override`、`session_scope_override`、`session_load`、`session_resume`、`unstable_session_resume`（非推奨のエイリアス）、`session_list`、`session_info`、`session_close`、`session_metadata`、`session_set_model`、`client_identity`、`client_heartbeat`、`session_recap`、`session_recap_cached`、`session_mod_rows`、`session_generation`、`session_btw`、`session_btw_stream`、`session_context_usage`、`session_tasks`、`session_monitor_tool_correlation`、`session_stats`、`session_lsp`、`session_resources`、`session_status`、`non_blocking_prompt`。
 
 ### ステートレス生成（`session_generation` 機能タグ）
 

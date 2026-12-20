@@ -81,7 +81,7 @@ Use o mesmo padrão `qwen --continue -p "<control>"` para as outras operações:
 
 Segmentos de continuação de Goal agendados em runtime não contam contra `--max-session-turns`, mas prompts reais do usuário ainda contam. Orçamentos explícitos de `--max-wall-time` e `--max-tool-calls` continuam a se aplicar; exceder qualquer um deles pausa o trabalho ativo do Goal antes da execução sair com o erro específico do orçamento.
 
-Com `--output-format stream-json`, cada mudança de estado do Goal emite um `stream_event` cujo `event.type` é `goal_state`. Este evento de estado canônico é emitido mesmo sem `--include-partial-messages`. Quando as mensagens parciais estão habilitadas, o evento mais antigo `active_goal` segue como uma projeção de compatibilidade; a automação deve tratar `goal_state` como autoritativo.
+Com `--output-format stream-json`, cada mudança de estado do Goal emite um `stream_event` cujo `event.type` é `goal_state`. Este evento de estado é emitido mesmo sem `--include-partial-messages`. O evento `active_goal` que costumava segui-lo como uma projeção de compatibilidade não é mais emitido; a automação lê `goal_state`.
 
 > [!note]
 >
@@ -153,6 +153,8 @@ Formato da resposta:
 The capital of France is Paris.
 ```
 
+Após imprimir a resposta, a CLI ainda pode aguardar o trabalho de memória gerenciada antes de sair. Consulte [Conclusão de Memória Gerenciada](#managed-memory-completion).
+
 ### Saída JSON
 
 Retorna dados estruturados como um array JSON. Todas as mensagens são armazenadas em buffer e geradas juntas quando a sessão é concluída. Este formato é ideal para processamento programático e scripts de automação.
@@ -165,7 +167,7 @@ A saída JSON é um array de objetos de mensagem. A saída inclui vários tipos 
 qwen -p "What is the capital of France?" --output-format json
 ```
 
-Saída (no final da execução):
+Saída (com o resultado terminal):
 
 ```json
 [
@@ -202,6 +204,7 @@ Saída (no final da execução):
     "uuid": "...",
     "session_id": "...",
     "is_error": false,
+    "terminal_reason": "completed",
     "duration_ms": 1234,
     "result": "The capital of France is Paris.",
     "usage": {...}
@@ -222,8 +225,17 @@ Saída (streaming à medida que os eventos ocorrem):
 ```json
 {"type":"system","subtype":"session_start","uuid":"...","session_id":"..."}
 {"type":"assistant","uuid":"...","session_id":"...","message":{...}}
-{"type":"result","subtype":"success","uuid":"...","session_id":"..."}
+{"type":"result","subtype":"success","uuid":"...","session_id":"...","is_error":false,"terminal_reason":"completed"}
 ```
+
+#### Motivos Terminais (`terminal_reason`)
+
+As mensagens `result` dos formatos JSON e stream-JSON incluem uma string opcional `terminal_reason` que identifica por que o turno terminou. Ela está ausente em resultados de CLIs mais antigas e em caminhos de saída que não emitem uma mensagem `result`; os consumidores devem tolerar valores ausentes ou desconhecidos.
+
+- **Conclusões sem erro (`is_error: false`):** `completed`, `max_tokens`, `model_refusal`, `hook_stopped`, `tool_ended_turn`, `session_token_limit`, `user_prompt_blocked`
+- **Términos por erro (`is_error: true`):** `loop_detected`, `prompt_too_long`, `api_error`, `budget_exceeded`, `cancelled`, `structured_output_missing`, `execution_error`
+
+Note que `max_tokens` e `model_refusal` não definem `is_error: true` — inspecione `terminal_reason` para distinguir uma resposta truncada ou filtrada por conteúdo de um turno `completed` normal.
 
 Quando combinado com `--include-partial-messages`, eventos de stream adicionais são emitidos em tempo real (message_start, content_block_delta, etc.) para atualizações de UI em tempo real.
 
@@ -232,6 +244,16 @@ Para saída JSON e stream-JSON, valores textuais de `tool_result.content` são l
 ```bash
 qwen -p "Write a Python script" --output-format stream-json --include-partial-messages
 ```
+
+### Conclusão de Memória Gerenciada
+
+O trabalho pendente de memória gerenciada não atrasa a mensagem `result` terminal na saída JSON ou stream-JSON. Após escrever sua saída terminal (uma mensagem result em formatos JSON, ou a resposta final ou erro na saída de texto), a CLI normalmente aguarda as tarefas de extração rastreadas, dreaming e revisões de skill agendadas antes de encerrar a invocação. Um processo de uso único pode, portanto, permanecer em execução após sua saída ser escrita. Em uma sessão stream-JSON reutilizável, o próximo turno serializado também pode aguardar essas tarefas enquanto o stdin permanece aberto.
+
+O EOF normal em `--input-format stream-json` libera o sinal de graça de espera de memória da sessão: uma espera já em andamento no turno atual para de aguardar (sua tarefa permanece rastreada), e os turnos restantes são concluídos sem um limite de memória. Quando esse trabalho é liquidado, a drenagem final de memória retida recebe um novo período de graça de 5000 ms; ao expirar, a CLI para de aguardar a memória sem cancelar o trabalho em primeiro plano ou alterar um resultado já emitido. O período de graça não é medido a partir do EOF e não é consumido pelo trabalho em primeiro plano — um turno em primeiro plano ainda é concluído mesmo que ultrapasse qualquer intervalo fixo. Este não é um limite de 5 segundos para todo o desligamento: trabalho em primeiro plano, descarga de saída, gravação e outra limpeza podem levar mais tempo. Invocações de uso único não têm momento de EOF de sessão. Seus terminais de falha e cancelamento recebem uma janela de 5000 ms; um uso único bem-sucedido, em vez disso, aguarda as escritas de memória que seu turno iniciou e é limitado apenas pelo próprio abort da execução, correspondendo ao comportamento base. Sessões cujo stdin permanece aberto aguardam dentro de seus turnos sob o sinal de graça da sessão.
+
+Cancelamentos e aborts por orçamento de execução interrompem essa espera, inclusive quando chegam após a saída terminal ter sido escrita; saídas por limite de turno de sessão também não aguardam. Interromper a espera não cancela as tarefas de memória subjacentes. Em uma sessão reutilizável, tarefas inacabadas permanecem rastreadas para uma espera posterior enquanto o processo estiver vivo. Esta é uma conclusão de melhor esforço: a saída do processo pode abandonar atualizações de memória inacabadas, e elas não são retomadas automaticamente em um processo posterior. Nem o recebimento de um resultado nem o alcance do prazo de EOF garante que todas as escritas de memória foram concluídas. Nenhum resultado substituto é emitido se um já foi escrito, então os consumidores também devem verificar o resultado da invocação ou o status de saída do processo. A migração de metadados de memória agendada independentemente está fora desta lista de tarefas rastreadas e é cancelada quando o `Config` da invocação é encerrado.
+
+O `usage` do resultado em ambos os formatos JSON, e `stats` na saída JSON bem-sucedida, capturam telemetria enquanto o resultado é preparado e emitido. Eles podem incluir o uso de memória gerenciada já registrado, mas omitem o uso registrado posteriormente. Concluir o trabalho pendente de memória não atualiza o resultado emitido. Esses totais, portanto, não garantem contagem completa de tokens ou API para a invocação; um resultado anterior não reduz o uso ou custo real do modelo.
 
 ### Formato de Entrada
 
@@ -278,7 +300,7 @@ Principais opções de linha de comando para uso headless:
 | `--append-system-prompt`     | Adicionar instruções extras ao prompt do sistema da sessão principal para esta execução                                                                                                                                                                                                                                                                                                                                        | `qwen -p "query" --append-system-prompt "Focus on concrete findings."`   |
 | `--output-style`             | Estilo de saída para esta execução (`Concise`, `Proactive`, `Explanatory`, `Learning`, o nome de um estilo personalizado ou `default` para nenhum); sobrescreve `general.outputStyle`                                                                                                                                                                                                                                                                                 | `qwen -p "query" --output-style Concise`                                 |
 | `--debug`, `-d`              | Habilitar o modo de depuração                                                                                                                                                                                                                                                                                                                                                                                                  | `qwen -p "query" --debug`                                                |
-| `--safe-mode`                | Desativar todas as personalizações — arquivos de contexto, hooks, extensões, skills, servidores MCP, subagentes personalizados (apenas subagentes integrados são carregados), regras de permissão, substituições de modo de aprovação originadas de configurações, recursos de memória e configurações de sandbox — para isolar problemas; as flags da CLI `--yolo` e `--approval-mode` ainda têm efeito. Consulte [Troubleshooting](../support/troubleshooting). Também pode ser definido via `QWEN_CODE_SAFE_MODE=true`. | `qwen -p "query" --safe-mode`                                            |
+| `--safe-mode`                | Desativar todas as personalizações — arquivos de contexto, hooks, extensões, skills, servidores MCP, subagentes personalizados (apenas subagentes integrados são carregados), regras de permissão, substituições de modo de aprovação originadas de configurações, recursos de memória, mensagens entre sessões, LSP e configurações de sandbox — para isolar problemas; as flags da CLI `--yolo` e `--approval-mode` ainda têm efeito. Consulte [Troubleshooting](../support/troubleshooting). Também pode ser definido via `QWEN_CODE_SAFE_MODE=true`. | `qwen -p "query" --safe-mode`                                            |
 | `--model`, `-m`              | Modelo a ser usado para esta execução                                                                                                                                                                                                                                                                                                                                                                                          | `qwen -p "query" --model qwen3-coder-plus`                               |
 | `--include-directories`      | Incluir diretórios adicionais                                                                                                                                                                                                                                                                                                                                                                                                  | `qwen -p "query" --include-directories src,docs`                         |
 | `--yolo`, `-y`               | Aprovar automaticamente todas as ações                                                                                                                                                                                                                                                                                                                                                                                         | `qwen -p "query" --yolo`                                                 |
@@ -289,6 +311,14 @@ Principais opções de linha de comando para uso headless:
 | `--max-wall-time`            | Orçamento de tempo de execução (wall-clock); aceita `90` (s), `30s`, `5m`, `1h`, `1.5h`                                                                                                                                                                                                                                                                                                                                        | `qwen -p "..." --max-wall-time 10m`                                      |
 | `--max-tool-calls`           | Orçamento cumulativo de chamadas de ferramentas para a execução                                                                                                                                                                                                                                                                                                                                                                | `qwen -p "..." --max-tool-calls 50`                                      |
 Para detalhes completos sobre todas as opções de configuração, arquivos de configurações e variáveis de ambiente disponíveis, consulte o [Guia de Configuração](../configuration/settings).
+
+### Schemas de ferramentas em janelas de contexto pequenas
+
+`--max-tool-calls 0` limita a execução de ferramentas; não remove os schemas de ferramentas da requisição ao modelo. `--safe-mode` também mantém as ferramentas integradas e ignora a allowlist `tools.eager` originada de configurações, então não é um modo somente texto.
+
+Fora do modo seguro ou bare, use [`tools.eager`](../configuration/settings#tools) para adiar schemas de ferramentas não listadas e não isentas. Uma lista vazia adia todas as ferramentas eager não isentas, mas ferramentas isentas e outros caminhos de revelação de schema ainda podem contribuir para a requisição. Com o modo seguro habilitado, use `--exclude-tools <nome,...>` para remover ferramentas integradas desnecessárias. As exclusões desativam essas ferramentas, em vez de mantê-las disponíveis através de descoberta diferida. Reconfira os nomes das ferramentas e a requisição resultante após a atualização; o conjunto integrado pode mudar entre versões.
+
+Calcule o orçamento da entrada serializada completa, incluindo instruções do sistema, histórico e schemas de ferramentas, junto com a saída solicitada. O adiamento e os limites de saída não garantem que a entrada caiba: uma requisição inicial muito grande ainda pode ser rejeitada antes da geração. Não confie em um aviso de pré-verificação de tamanho de schema para estabelecer compatibilidade com o limite de contexto de um provedor.
 
 ## Segurança em execuções não supervisionadas
 

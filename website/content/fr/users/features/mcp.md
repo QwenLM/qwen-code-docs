@@ -43,8 +43,33 @@ Entrez ensuite :
 /mcp
 ```
 
-3. Si Qwen Code était déjà en cours d'exécution avant l'ajout du serveur, redémarrez-le dans
-   le même projet. Demandez ensuite au modèle d'utiliser les outils de ce serveur.
+3. Une fois que `/mcp` affiche que le serveur est connecté, demandez au modèle d'utiliser ses
+   outils. Les sessions interactives qui chargent les serveurs depuis `settings.json` prennent en
+   compte les modifications de `mcpServers` sans redémarrage (rechargement à chaud). Si vous modifiez
+   le `.mcp.json` du projet, redémarrez Qwen Code dans le même projet pour charger les
+   modifications.
+
+### Approbation des serveurs et restrictions de session
+
+- Dans un [dossier non fiable](../configuration/trusted-folders.md), la session
+  ignore les connexions MCP, y compris les serveurs configurés au scope utilisateur.
+- Si un serveur du `.mcp.json` du projet ou de `.qwen/settings.json` est
+  en attente d'approbation dans la session interactive, utilisez l'invite d'approbation pour
+  le connecter. Pour l'approuver depuis un shell, exécutez
+  `qwen mcp approve <name>` dans ce projet et démarrez une nouvelle session interactive,
+  ou utilisez `qwen mcp reject <name>` pour le refuser.
+- Avec `--bare` ou `--safe-mode`, Qwen Code ignore les serveurs de `settings.json`
+  et du `.mcp.json` du projet. Passez les serveurs au démarrage avec `--mcp-config`.
+- La [sandbox d'exécution d'outils Linux](./sandbox.md#linux-tool-execution-sandbox)
+  rejette le démarrage si la configuration de la session inclut un serveur MCP. Pour démarrer
+  dans cette sandbox, retirez les entrées de serveur des paramètres et de la configuration
+  de projet utilisés par la session et omettez `--mcp-config`. Si configuré,
+  désactivez également `mcp.serverCommand` et supprimez `memory.mem0`, qui enregistre
+  le serveur Mem0 intégré.
+
+Si la session prend en charge les serveurs basés sur les paramètres et qu'un serveur éligible n'apparaît toujours
+pas dans `/mcp` après une modification des paramètres, redémarrez Qwen Code dans le
+même projet.
 
 ## Emplacement de stockage de la configuration (scopes)
 
@@ -283,6 +308,22 @@ de découverte. Conservez la politique héritée par défaut pour les serveurs d
 effets de bord non idempotents, des verrous à propriétaire unique ou des fichiers PID, ou des
 handshakes d'initialisation lents.
 
+### Quand un serveur modifie ses outils
+
+Un serveur peut ajouter ou supprimer des outils pendant son exécution, par exemple après que vous vous êtes connecté
+via l'un de ses outils. Lorsqu'il envoie `notifications/tools/list_changed`,
+Qwen Code liste à nouveau ses outils et les met à jour sans se reconnecter ; la
+`trust` du serveur et les filtres d'outils s'appliquent comme au démarrage. Le modèle peut
+trouver un nouvel outil avec la recherche d'outils dans le même tour, et dans l'interface interactive
+le prompt suivant indique également au modèle quels outils MCP ont été ajoutés ou supprimés. Si
+le listage des outils échoue, les outils précédents restent en place.
+
+### Revenir au MCP progressif
+
+Si vous avez besoin de l'ancien comportement synchrone (le CLI attend chaque serveur MCP
+avant d'afficher l'interface utilisateur), définissez `QWEN_CODE_LEGACY_MCP_BLOCKING=1` dans votre
+environnement. Cela est conservé comme solution de secours pour au moins une version.
+
 ### Désactiver le MCP progressif
 
 Si vous avez besoin de l'ancien comportement synchrone (le CLI attend chaque serveur MCP
@@ -293,9 +334,9 @@ environnement. Cela est conservé comme solution de secours pour au moins une ve
 
 ### Confiance (ignorer les confirmations)
 
-- **Confiance serveur** (`trust: true`) : ignore les invites de confirmation pour ce serveur uniquement dans un workspace fiable (à utiliser avec parcimonie).
+- **Confiance serveur** (`trust: true`) : ignore les invites de confirmation pour ce serveur uniquement dans un workspace fiable (à utiliser avec parcimonie). En [mode Auto](./auto-mode.md), ses appels passent toujours par le classificateur, car la confiance couvre également les outils que le serveur ajoute ultérieurement.
 
-### Reconnexion et replay en cas de perte de connexion
+### Relecture en cas de perte de connexion
 
 Qwen Code ne se reconnecte et ne rejoue l'appel d'outil MCP en cours que lorsque le serveur a `trust: true`, que le workspace est fiable, et que l'outil déclare explicitement soit `idempotentHint: true` soit une annotation read-only cohérente. Les annotations read-only sont en conflit avec `destructiveHint: true` ou `idempotentHint: false` et ne sont pas rejouées.
 
@@ -421,6 +462,8 @@ L'objet `mcp` dans votre `settings.json` définit les règles globales pour tous
 
 Les deux listes prennent en charge les motifs glob : `*` correspond à n'importe quelle séquence de caractères et `?` correspond à un seul caractère (par exemple, `"*puppeteer*"` correspond à chaque serveur dont le nom contient `puppeteer`). Les entrées sans caractères glob sont mises en correspondance exacte. Lorsqu'un serveur correspond aux deux listes, `mcp.excluded` est prioritaire.
 
+En dehors des modes safe et bare, le serveur runtime intégré première partie `channel_loop` est exempté des wildcards glob de `mcp.excluded`. Ajoutez l'entrée exacte `"channel_loop"` à `mcp.excluded` pour le désactiver. Les modes safe et bare ignorent `mcp.excluded` des paramètres. Utilisez `--disable-mcp-server channel_loop` dans ces modes. La liste `mcp.allowed` filtre toujours les serveurs configurés normalement.
+
 Exemple :
 
 ```json
@@ -434,7 +477,7 @@ Exemple :
 
 ## Dépannage
 
-- **Le serveur affiche "Disconnected" dans `qwen mcp list`** : vérifiez que l'URL/commande est correcte, puis augmentez le `timeout`.
+- **Le serveur affiche "Disconnected" dans `qwen mcp list`** : vérifiez l'URL ou la commande. La sonde autonome a un délai de connexion fixe de 10 secondes, indépendamment de `timeout` ou `discoveryTimeoutMs`. Si le serveur prend plus de temps à démarrer, préinstallez ses dépendances ou vérifiez son statut avec `/mcp` dans une session en cours. Si la découverte de la session expire également, augmentez [`discoveryTimeoutMs`](#per-server-discoverytimeoutms).
 - **Le serveur Stdio ne démarre pas** : utilisez un chemin absolu pour `command`, et vérifiez `cwd`/`env`.
 - **Les variables d'environnement dans le JSON ne se résolvent pas** : assurez-vous qu'elles existent dans l'environnement où Qwen Code s'exécute (les environnements shell et application GUI peuvent différer).
 
@@ -489,6 +532,53 @@ Optionnel :
 | `excludeTools`         | array                        | Liste des noms d'outils à exclure de ce serveur MCP. Les outils listés ici ne seront pas disponibles pour le modèle, même s'ils sont exposés par le serveur.<br>Remarque : `excludeTools` est prioritaire sur `includeTools` - si un outil est dans les deux listes, il sera exclu. |
 | `targetAudience`       | string                       | L'ID client OAuth autorisé sur l'application protégée par IAP à laquelle vous essayez d'accéder. Utilisé avec `authProviderType: 'service_account_impersonation'`.                                                                                                         |
 | `targetServiceAccount` | string                       | L'adresse e-mail du compte de service Google Cloud à usurper. Utilisé avec `authProviderType: 'service_account_impersonation'`.                                                                                                                              |
+
+<a id="qwen-mcp-cli"></a>
+
+### Limites de ressources des applications MCP
+
+Les applications MCP peuvent retourner du HTML intégré dépassant la taille par défaut de 1 Mio ou prendre plus
+de 10 secondes par défaut à charger. Configurez uniquement le serveur qui nécessite plus
+de marge dans `settings.json` :
+
+```json
+{
+  "mcpServers": {
+    "amplitude": {
+      "httpUrl": "https://mcp.amplitude.com/mcp",
+      "appResourceMaxBytes": 4194304,
+      "appResourceTimeoutMs": 120000
+    }
+  }
+}
+```
+
+Amplitude nécessite toujours une authentification OAuth. Ces paramètres n'activent pas
+de capacités supplémentaires du bridge d'application ni ne garantissent que chaque application est compatible.
+
+- `appResourceMaxBytes` : taille maximale du HTML décodé en octets UTF-8. Par défaut
+  1 048 576 (1 Mio) ; limité à 1–4 194 304 octets (4 Mio).
+- `appResourceTimeoutMs` : délai de lecture de ressource, indépendant de l'exécution d'outil
+  lorsqu'il est défini explicitement ; limité à 100–120 000 ms. Sans override, le
+  délai reste le plus petit entre le `timeout` général et 10 000 ms.
+- Les valeurs finies sont arrondies vers le bas et limitées. Les valeurs non numériques ou non finies
+  reviennent aux valeurs par défaut. L'annulation reste effective à toute limite configurée.
+
+Un échec de limite préserve le résultat d'outil réussi et affiche un avertissement
+avec la clé de configuration applicable. Le HTML plus volumineux reste hors du contexte du modèle,
+mais augmente la taille de la transcription conservée et de la relecture. La vérification de taille a lieu
+**après** que le SDK a lu la réponse ; elle ne limite pas le transfert réseau ni la mémoire
+pic. Ces deux paramètres de limite ne modifient pas la sandbox ni la CSP.
+
+Le HTML de l'application est monté uniquement dans une session WebShell soutenue par un démon et dans la relecture
+d'une transcription enregistrée. Les sessions terminal et headless affichent le texte de fallback
+à la place, donc ces clés ne modifient que le texte d'avertissement, le coût de récupération et
+la latence, et la taille de la transcription conservée.
+
+Définissez ces clés dans la même source qui déclare le serveur. Les sources de
+configuration remplacent les objets serveur entiers par priorité plutôt que de fusionner les champs,
+donc une entrée du même nom ajoutée dans un autre fichier masque le serveur original
+au lieu d'ajuster ses limites.
 
 <a id="qwen-mcp-cli"></a>
 

@@ -5,13 +5,13 @@
 Daemon-HTTP-Dateirouten und delegierte ACP-`readTextFile`-/`writeTextFile`-Aufrufe durchlaufen die `WorkspaceFileSystem`-Grenze (`packages/cli/src/serve/fs/`), die Folgendes bereitstellt:
 
 - **Pfadauflösung** – Pfade kanonisieren und alles ablehnen, was den gebundenen Arbeitsbereich verlässt, auch über Symlinks.
-- **Vertrauensprüfung** – Schreibvorgänge verweigern, wenn der Arbeitsbereich nicht vertrauenswürdig ist (`untrusted_workspace`).
+- **Vertrauensprüfung** – Schreib-, Bearbeitungs- und Löschvorgänge verweigern, wenn der Arbeitsbereich nicht vertrauenswürdig ist (`untrusted_workspace`).
 - **Größen- & Inhaltsrichtlinie** – Full-Snapshot-/Output-Cap (`MAX_READ_BYTES = 256 KiB`), Large-Text-Fenster begrenzt sowohl in Output als auch Scan-Kosten (`MAX_TEXT_SCAN_BYTES = 8 MiB`), Schreib-Limit (`MAX_WRITE_BYTES = 5 MiB`), Binärerkennung.
-- **Atomizität** – Schreiben-dann-Umbenennen mit Ziel-Modus-Erhaltung und Standard `0o600` für neue Dateien.
+- **Atomizität** – Schreiben-dann-Umbenennen mit Ziel-Modus-Erhaltung; neue Dateien standardmäßig `0o600`, oder folgen der Prozess-umask unter der `system`-New-File-Mode-Policy der Factory (`QWEN_SERVE_NEW_FILE_MODE`).
 - **Prüfung** – Jeder Zugriff / jede Ablehnung erzeugt ein strukturiertes Ereignis für `PermissionAuditRing` / Monitoring.
 - **Typisierte Fehler** – Geschlossene `FsErrorKind`-Union, die auf HTTP-Status abgebildet wird.
 
-Die HTTP-Dateirouten (`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`) verwenden diese Grenze und erhalten niemals die Same-Host-Ausnahme. Im Produktions-Daemon erreichen ACP-Aufrufe, die delegiert bleiben, den injizierten Bridge-Adapter; generische Bridge-Aufrufer verwenden WFS nur, wenn sie einen solchen Adapter injizieren. Produktions-Same-Host-`qwen serve`-Runtimes bewerben `readTextFile: false`, sodass alle kindlichen `FileSystemService.readTextFile`-Consumer den regulären CLI-Dateisystemdienst verwenden. Finale ACP-`writeTextFile`-Inhaltsschreibvorgänge bleiben delegiert: Workspace-Ziele verwenden WFS, während ein strikter Built-in-Tool-Marker einen äquivalenten Host-Writer für einen externen Pfad nur bei Daemon-erzeugten Same-Host-Adaptern auswählen darf. Siehe [das External-Write-Design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md).
+Die HTTP-Dateirouten (`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`) und die lokalen Verzeichnisrouten (`POST /workspaces/:workspace/directory/create`, `POST /workspaces/:workspace/directory/delete`) verwenden diese Grenze und erhalten niemals die Same-Host-Ausnahme. Im Produktions-Daemon erreichen ACP-Aufrufe, die delegiert bleiben, den injizierten Bridge-Adapter; generische Bridge-Aufrufer verwenden WFS nur, wenn sie einen solchen Adapter injizieren. Produktions-Same-Host-`qwen serve`-Runtimes bewerben `readTextFile: false`, sodass alle kindlichen `FileSystemService.readTextFile`-Consumer den regulären CLI-Dateisystemdienst verwenden. Finale ACP-`writeTextFile`-Inhaltsschreibvorgänge bleiben delegiert: Workspace-Ziele verwenden WFS, während ein strikter Built-in-Tool-Marker einen äquivalenten Host-Writer für einen externen Pfad nur bei Daemon-erzeugten Same-Host-Adaptern auswählen darf. Siehe [das External-Write-Design](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md).
 
 Dieser Text-Read-Capability-Slice deckt direkte `read_file`-Aufrufe ab sowie die gemeinsamen Pre-Reads, die von Write-, Edit-, Notebook-, Sed- und Artifact-Operationen verwendet werden:
 
@@ -26,10 +26,11 @@ Dieser Text-Read-Capability-Slice deckt direkte `read_file`-Aufrufe ab sowie die
 
 - Benutzerbereitgestellte Pfade in gebrandete `ResolvedPath`-Werte auflösen, die der Rest der Grenze sicher verwenden kann.
 - Pfade außerhalb des gebundenen Arbeitsbereichs ablehnen (`path_outside_workspace`) und Pfade, deren Ziel ein Symlink ist (`symlink_escape`).
-- Full-Snapshot-Lesevorgänge über `MAX_READ_BYTES` ablehnen, aber explizite Fenster mit Output begrenzt auf `MAX_READ_BYTES` und Scan-Kosten begrenzt auf `MAX_TEXT_SCAN_BYTES` erlauben; Schreibvorgänge über `MAX_WRITE_BYTES` und Binärdateien ablehnen (`binary_file`).
-- Schreib-/Bearbeitungsvorgänge verweigern, wenn der Arbeitsbereich nicht vertrauenswürdig ist (`untrusted_workspace`) – geschützt durch `assertTrustedForIntent(trusted, intent)`.
+- Full-Snapshot-Lesevorgänge über `MAX_READ_BYTES` ablehnen, aber explizite Fenster mit Output begrenzt auf `MAX_READ_BYTES` und Scan-Kosten begrenzt auf `MAX_TEXT_SCAN_BYTES` erlauben; Schreibvorgänge über `MAX_WRITE_BYTES` und Binärdateien ablehnen (`binary_file`)
+- Atomares Schreiben-dann-Umbenennen mit Ziel-Modus-Erhaltung durchführen; neue Dateien standardmäßig `0o600` (umask-abgeleitet `0o666 & ~umask` unter der `system`-New-File-Mode-Policy).
+- Schreib-/Bearbeitungs-/Löschvorgänge verweigern, wenn der Arbeitsbereich nicht vertrauenswürdig ist (`untrusted_workspace`) – geschützt durch `assertTrustedForIntent(trusted, intent)`.
 - `.gitignore`/`.qwenignore`-Muster über `shouldIgnore` beachten.
-- Atomares Schreiben-dann-Umbenennen mit Ziel-Modus-Erhaltung durchführen; Standard-Dateimodus für neue Dateien ist `0o600`.
+
 - `fs.access`-/`fs.denied`-Prüfungsereignisse bei jeder Operation ausgeben.
 - Jeden Fehler auf einen `FsError` mit Art und HTTP-Status abbilden; Routen-Handler serialisieren sie einheitlich.
 
@@ -43,7 +44,7 @@ Dieser Text-Read-Capability-Slice deckt direkte `read_file`-Aufrufe ab sowie die
 | `policy.ts`                 | `MAX_READ_BYTES`, `MAX_TEXT_SCAN_BYTES`, `MAX_WRITE_BYTES`, `MAX_UPLOAD_BYTES`, `BINARY_PROBE_BYTES`, `assertTrustedForIntent`, `detectBinary`, `enforceReadBytesSize`, `enforceReadSize`, `enforceWriteSize`, `shouldIgnore`.                                            |
 | `audit.ts`                  | `FS_ACCESS_EVENT_TYPE`, `FS_DENIED_EVENT_TYPE`, `createAuditPublisher`, Audit-Payload-Typen.                                                                                                                                                              |
 | `errors.ts`                 | `FsError`-Klasse, `isFsError`, `FsErrorKind`-Union (14 Arten), `FsErrorStatus`-Union (`400 / 403 / 404 / 409 / 413 / 422 / 500 / 503`).                                                                                                                   |
-| `workspace-file-system.ts`  | `createWorkspaceFileSystemFactory`, `WorkspaceFileSystem` (der Orchestrator, der liest/schreibt/auflistet), `WriteMode`, `ContentHash`, `FsEntry`, `FsStat`, `ListOptions`, `GlobOptions`, `ReadTextOptions`, `ReadBytesOptions`, `WriteTextAtomicOptions`. |
+| `workspace-file-system.ts`  | `createWorkspaceFileSystemFactory`, `WorkspaceFileSystem` (der Orchestrator, der liest/schreibt/auflistet und Verzeichnisse erstellt/löscht), `WriteMode`, `ContentHash`, `FsEntry`, `FsStat`, `ListOptions`, `GlobOptions`, `ReadTextOptions`, `ReadBytesOptions`, `WriteTextAtomicOptions`. |
 
 ### `FsErrorKind`-Taxonomie
 
@@ -58,9 +59,9 @@ Dieser Text-Read-Capability-Slice deckt direkte `read_file`-Aufrufe ab sowie die
 | `file_already_exists`      | 409           | `mode: 'create'` gegen eine vorhandene Datei.                                                                                                                                                     |
 | `text_not_found`           | 422           | Der Suchstring von `POST /file/edit` war nicht in der Datei.                                                                                                                                      |
 | `ambiguous_text_match`     | 422           | Mehrere Treffer, obwohl genau einer erforderlich war.                                                                                                                                             |
-| `untrusted_workspace`      | 403           | Schreibversuch in einem nicht vertrauenswürdigen Arbeitsbereich.                                                                                                                                  |
+| `untrusted_workspace`      | 403           | Schreib-, Bearbeitungs- oder Löschversuch in einem nicht vertrauenswürdigen Arbeitsbereich.                                                                                                         |
 | `permission_denied`        | 403           | OS-Level `EACCES`/`EPERM`.                                                                                                                                                                        |
-| `io_error`                 | 503           | `ENOSPC`/`EIO`/`EBUSY`/`ETXTBSY`/`ENAMETOOLONG`/`EMFILE`/`ENFILE`. **Abgegrenzt von `permission_denied`**, damit Überwachungspipelines Sicherheitsverantwortliche nicht wegen "Festplatte voll" alarmieren. |
+| `io_error`                 | 503           | `ENOSPC` / `EIO` / `EBUSY` / `ETXTBSY` / `ENAMETOOLONG` / `EMFILE` / `ENFILE`, plus `ENOTEMPTY` beim rekursiven Verzeichnis-Löschen. **Abgegrenzt von `permission_denied`**, damit Überwachungspipelines Sicherheitsverantwortliche nicht wegen "Festplatte voll" alarmieren. |
 | `internal_error`           | 500           | Nicht-Errno-Fehler, der die Grenze erreicht (`TypeError`, Programmierfehler).                                                                                                                     |
 | `parse_error`              | 400 / 422     | Request-Body-Parse-Fehler (400) oder Invariante auf Service-Ebene verletzt (422).                                                                                                                |
 
@@ -120,7 +121,7 @@ Zwei Design-Notizen:
 
 ### Vertrauensprüfung
 
-`assertTrustedForIntent(trusted, intent)` verwendet das vom Aufrufer injizierte Vertrauens-Boolean; die Richtlinienebene liest `Config.isTrustedFolder()` nicht direkt. Lese-/Listen-/Stat-/Glob-Vorgänge sind immer erlaubt (Vertrauen ist nur für Schreibvorgänge erforderlich). Schreibabsichten in nicht vertrauenswürdigen Arbeitsbereichen werfen `FsError('untrusted_workspace', ..., status: 403)`. Das Vertrauenssignal fließt über `WorkspaceFileSystemFactoryDeps.trusted: boolean` ein – `runQwenServe` übergibt `true`, da der Betreiber den Daemon gegen einen Arbeitsbereich gestartet hat, dem er implizit vertraut; `createServeApp` (direkte Einbettung ohne `runQwenServe`) standardmäßig `false` und warnt einmal pro Prozess (siehe [`02-serve-runtime.md`](./02-serve-runtime.md)).
+`assertTrustedForIntent(trusted, intent)` verwendet das vom Aufrufer injizierte Vertrauens-Boolean; die Richtlinienebene liest `Config.isTrustedFolder()` nicht direkt. Lese-/Listen-/Stat-/Glob-Vorgänge sind immer erlaubt. Mutierende Absichten (`write`, `edit` und `delete`) in nicht vertrauenswürdigen Arbeitsbereichen werfen `FsError('untrusted_workspace', ..., status: 403)`. Das Vertrauenssignal fließt über `WorkspaceFileSystemFactoryDeps.trusted: boolean` ein – `runQwenServe` übergibt `true`, da der Betreiber den Daemon gegen einen Arbeitsbereich gestartet hat, dem er implizit vertraut; `createServeApp` (direkte Einbettung ohne `runQwenServe`) standardmäßig `false` und warnt einmal pro Prozess (siehe [`02-serve-runtime.md`](./02-serve-runtime.md)).
 
 ## Workflow
 
@@ -207,12 +208,20 @@ flowchart LR
 
 `FS_ACCESS_EVENT_TYPE`/`FS_DENIED_EVENT_TYPE` transportieren Kontext (`ctx`), Pfad, Absicht, Ergebnis, errorKind?, gelesene/geschriebene Bytes, sha256?.
 
+### Verzeichnis-Mutationen
+
+`createDirectory(input)` und `deleteDirectory(input)` sind optionale lokale-Factory-Operationen, die nur über `POST /workspaces/:workspace/directory/create` und `POST /workspaces/:workspace/directory/delete` verfügbar sind. Preflight `workspace_qualified_rest_core` und die jeweilige `workspace_directory_create`- oder `workspace_directory_delete`-Capability. Beide Routen erfordern strenge Mutations-Autorität und eine vertrauenswürdige aktive ausgewählte Runtime; keine fällt auf Primary zurück oder stellt eine Legacy-Primary-Route bereit. SSH-Workspaces werden nicht unterstützt, und benutzerdefinierte Factories ohne die Operation geben `422` zurück.
+
+Erstellung erfordert ein vorhandenes Elternverzeichnis und schlägt bei einem belegten Namen fehl, anstatt ihn wiederzuverwenden oder zu überschreiben. Löschung entfernt leere oder nicht-leere Verzeichnisse rekursiv, weist Workspace-Roots, reguläre Dateien und finale Symlinks zurück. Verschachtelte Symlink-Einträge werden entfernt, ohne ihren Zielen zu folgen. Beide Operationen lösen das Elternverzeichnis auf, während der lexikalische finale Name erhalten bleibt, prüfen Vertrauen/Runtime-Generation unter der Pfad-Sperre und geben die Ignorier-Klassifizierung aus, wenn zutreffend; Verzeichnis-Erstellung zeichnet außerdem `sizeBytes: 0` auf.
+
+Löschung ist permanent und kann bei Fehlschlag ein teilweises Entfernen hinterlassen. Ein gleichzeitiger Kind-Schreibvorgang kann `ENOTEMPTY` erzeugen, lokal als `503 io_error` klassifiziert, damit der Caller retryen kann. Portable pfadbasierte Checks können externes Verzeichnis-Replace nicht atomar machen. Die TypeScript-SDK-Methoden sind `WorkspaceDaemonClient.createWorkspaceDirectory(path, clientId?)` und `WorkspaceDaemonClient.deleteWorkspaceDirectory(path, clientId?)`; beide verwenden workspace-qualifiziertes REST.
+
 ## Zustand & Lebenszyklus
 
-- Die Factory wird einmal beim Daemon-Start erstellt (`runQwenServe` → `resolveBridgeFsFactory` → Adapter).
-- Jede Anfrage erstellt einen `RequestContext` und ruft den Orchestrator der Factory nur für diesen Aufruf auf – kein langlebiger Zustand pro Datei.
-- Pro-Pfad-Sperren leben nur für die Dauer der Schreiboperation (keine aufrufübergreifende Sperre; gleichzeitige Schreibvorgänge auf denselben Pfad konkurrieren um die Sperre und werden serialisiert).
-- Der Audit-Ring gehört `runQwenServe` und wird mit dem Berechtigungs-Audit-Publisher geteilt.
+- Die Factory wird einmal beim Daemon-Boot gebaut (`runQwenServe` → `resolveBridgeFsFactory` → Adapter).
+- Jede Anfrage konstruiert einen `RequestContext` und ruft den Orchestrator der Factory nur für diesen Aufruf auf – kein langlebiger Zustand pro Datei.
+- Pro-Pfad-Sperren leben für jede Mutation und serialisieren Operationen auf demselben kanonischen Pfad; sie sperren nicht ancestor und descendant Pfade zusammen.
+- Der Audit-Ring gehört `runQwenServe` und wird mit dem Permission-Audit-Publisher geteilt.
 
 ## Abhängigkeiten
 
@@ -231,8 +240,8 @@ flowchart LR
 | Konstante                                          | `MAX_WRITE_BYTES = 5 MiB`                                            | Schreib-Limit; unterhalb von `express.json({ limit: '10mb' })` dimensioniert.                                         |
 | Konstante                                          | `MAX_UPLOAD_BYTES = 50 MiB`                                          | Binär-Upload-Limit für `POST /file/upload`; Uploads überschreiben niemals und nummerieren belegte Namen automatisch durch. |
 | Konstante                                          | `BINARY_PROBE_BYTES = 4096`                                          | Stichprobengröße für inhaltsbasierte Binärerkennung.                                                                  |
-| Capability-Tags                                    | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_write`, `workspace_file_upload` | Siehe [`11-capabilities-versioning.md`](./11-capabilities-versioning.md).                                             |
-| Arbeitsbereichsdateien                             | `.gitignore`, `.qwenignore`                                          | Ignorierte Pfade werden von `shouldIgnore` als `ignored: true` gemeldet.                                              |
+| Capability-Tags                                    | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_read_cursor`, `workspace_file_write`, `workspace_file_upload`, `workspace_file_delete`, `workspace_directory_create`, `workspace_directory_delete` | Siehe [`11-capabilities-versioning.md`](./11-capabilities-versioning.md). |
+| Arbeitsbereichsdateien                             | `.gitignore`, `.qwenignore`                                                                                                                                                                                       | Ignorierte Pfade werden von `shouldIgnore` als `ignored: true` gemeldet.                                                                                                            |
 
 ## Hinweise & bekannte Grenzen
 

@@ -415,7 +415,7 @@ qwen mcp add serpapi \
 }
 ```
 
-`${SERPAPI_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。キーは検索時にのみ必要です。有効な API キーがない場合、サーバーは接続してツールをリストしますが、`search` と `extract` はエラーを返します。
+`${SERPAPI_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。有効な API キーがない場合、サーバーは接続してツールをリストしますが、`search` と `extract` はエラーを返します。
 
 ---
 
@@ -617,5 +617,168 @@ qwen mcp add searchapi \
 ```
 
 `${SEARCHAPI_MCP_TOKEN}` を統合の MCP トークンに置き換えるか、環境変数として設定してください。トークンは `Authorization` ではなく `X-MCP-Token` ヘッダーに指定します。`Authorization` は SearchApi が OAuth 用に予約しています。
+
+---
+
+### Sofya
+
+Sofya によるホスト型 MCP サーバーで、ウェブ検索、ページ読み取り、ページ上の質問応答、マルチステップ研究を提供します。検索結果は Sofya 独自のインデックスから取得されます。検索クエリ、読み取りを依頼した URL、研究質問は Sofya に送信されます。
+
+- **ドキュメント:** https://sofya.co/docs
+- **料金:** 有料（プリペイドクレジット、呼び出しごとに課金）
+- **API キーの取得:** https://sofya.co/dashboard
+- **最適な用途:** ドメインと日付フィルターによるウェブ検索、およびページやドキュメント（PDF、Word、スプレッドシート）を Markdown として読み取る場合
+
+#### 利用可能なツール
+
+- `search`: ウェブまたはニュース検索。オプションで各結果のページテキストを返す
+- `fetch`: ページやドキュメントを Markdown として読み取る
+- `extract`: ページから特定の回答を1つ取得する
+- `research`: 引用付きレポートを返すマルチステップ研究
+
+このサーバーでは、アカウントのクレジット用の `get_balance` と `buy_credits` も提供されています。
+
+#### セットアップ
+
+**方法 1: CLI コマンド（リモート MCP）**
+
+```bash
+qwen mcp add sofya \
+  -t http \
+  "https://mcp.sofya.co/mcp" \
+  -H "Authorization: Bearer ${SOFYA_API_KEY}"
+```
+
+**方法 2: `settings.json`（リモート MCP）**
+
+```json
+{
+  "mcpServers": {
+    "sofya": {
+      "httpUrl": "https://mcp.sofya.co/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SOFYA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${SOFYA_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。
+
+---
+
+### TinyFish
+
+TinyFish のホスト型 MCP サーバーで、ウェブ検索、Markdown・HTML・JSON としてのページ読み取り、および実際のブラウザでウェブサイト上のタスクを実行するウェブエージェントを提供します。検索クエリ、読み取りを依頼した URL、ウェブエージェントに与えたタスクは TinyFish に送信されます。
+
+- **ドキュメント:** https://docs.tinyfish.ai/mcp-integration
+- **料金:** https://www.tinyfish.ai/pricing を参照
+- **API キーの取得:** https://agent.tinyfish.ai/api-keys
+- **最適な用途:** 1つのサーバーで検索と結果ページの読み取りを行う場合（JavaScript でテキストをレンダリングするページを含む）、およびクリックやフォームが必要なサイトタスク
+
+#### 利用可能なツール
+
+- `search` — ランキング結果（タイトル、URL、スニペット）を返すウェブ検索。オプションでロケーション、言語、ドメイン、日付フィルター付き
+- `fetch_content` — 最大 10 URL を Markdown、HTML、JSON として一度に読み取る
+- `run_web_automation` — 実際のブラウザでウェブサイト上の目標を実行し（ナビゲーション、クリック、フォーム入力）、結果を返す
+
+このサーバーでは、TinyFish アカウント内の研究レポート、データセット、ページモニター、ブラウザセッション用のツールも提供されています。
+
+#### セットアップ
+
+**方法 1: CLI コマンド（リモート MCP）**
+
+```bash
+qwen mcp add tinyfish \
+  -t http \
+  "https://agent.tinyfish.ai/mcp" \
+  -H "X-API-Key: ${TINYFISH_API_KEY}"
+```
+
+**方法 2: `settings.json`（リモート MCP）**
+
+```json
+{
+  "mcpServers": {
+    "tinyfish": {
+      "httpUrl": "https://agent.tinyfish.ai/mcp",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${TINYFISH_API_KEY}` を実際の TinyFish API キーに置き換えるか、環境変数として設定してください。キーは `X-API-Key` ヘッダーに指定します。
+
+---
+
+### Parallel
+
+Parallel によるホスト型 MCP サーバーで、ウェブ検索、ページ読み取り、研究、証拠に基づく意思決定、画像検索、バーティカル検索を提供します。検索の目的とクエリ、読み取りを依頼した URL、および研究・意思決定・画像・バーティカル検索の入力は Parallel に送信されます。データ処理の詳細については、Parallel の [プライバシーポリシー](https://parallel.ai/privacy-policy) と [利用規約](https://parallel.ai/terms-of-service) を参照してください。
+
+- **ドキュメント:** https://docs.parallel.ai/integrations/mcp
+- **料金:** API キーなしの場合はレート制限が低くなります。API キーを使用すると `web_research` とより高い制限が追加されます（[Parallel の料金](https://parallel.ai/pricing) を参照）
+- **API キーの取得:** https://platform.parallel.ai
+- **最適な用途:** API キーなしでのウェブ検索とページ読み取り、認証ユーザー向けのオプションの研究とより高い制限
+
+#### 利用可能なツール
+
+- `web_search` — ウェブを検索して関連する抜粋を返す
+- `web_fetch` — 特定の URL を関連する抜粋または完全な Markdown として読み取る
+- `web_decisions` — 現在のウェブ証拠から類型化された質問に回答する
+- `image_search` — 画像とそのソースページを検索する（キーなしの `fast` モード）
+- `find_verticals`、`search_vertical` — サポートされているバーティカルの検出と検索
+
+API キーを使用すると、サーバーは `web_research`（1つの質問を研究し引用付きで回答を返す）と `image_search` の `advanced` モードも提供します。また、ツールの問題を報告するための `send_feedback` も提供されています。
+
+#### セットアップ
+
+**方法 1: CLI コマンド（リモート MCP、キーなし）**
+
+```bash
+qwen mcp add parallel -t http "https://mcp.parallel.ai/mcp"
+```
+
+**方法 2: `settings.json`（リモート MCP、キーなし）**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp"
+    }
+  }
+}
+```
+
+**方法 3: CLI コマンド（リモート MCP、キーあり）**
+
+```bash
+qwen mcp add parallel \
+  -t http \
+  "https://mcp.parallel.ai/mcp" \
+  -H "Authorization: Bearer ${PARALLEL_API_KEY}"
+```
+
+**方法 4: `settings.json`（リモート MCP、キーあり）**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${PARALLEL_API_KEY}` を実際の API キーに置き換えるか、環境変数として設定してください。
+API キーなしの場合は、方法 1 または方法 2 を使用し、`Authorization` ヘッダーを省略してください。未設定の `${PARALLEL_API_KEY}` ヘッダーを送信すると HTTP 401 が返されます。
 
 ---

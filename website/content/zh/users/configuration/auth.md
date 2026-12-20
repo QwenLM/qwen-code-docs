@@ -8,6 +8,20 @@ Qwen Code 首次运行时的 `/auth` 菜单包含五个顶级选项。请选择�
 - **Third-party Providers**：选择内置的 provider 并使用 API key 进行连接（DeepSeek、Grok、MiniMax、Z.AI、Kimi、Idealab、ModelScope、OpenRouter、Requesty）。
 - **Custom Provider**：手动连接本地服务器、代理或不支持的 provider —— 支持 OpenAI、Anthropic、Gemini 及其他兼容的 endpoint。
 
+对于自定义的 OpenAI 兼容（Chat Completions 或 Responses）或 Anthropic
+连接，CLI 会在你输入 base URL 和 API key 后获取可用的模型 ID。该认证请求在保存之前发生，超时时间为五秒。模型步骤支持搜索、用 Space 切换候选项，以及用 Tab 或方向键在手动输入、搜索和列表之间移动。Enter 确认你的选择；配置仅在最终审查后才保存。Esc 取消加载或返回上一步。重新进入该步骤会获取新的列表。
+
+如果端点无法列出模型，则像以前一样手动输入 ID。Gemini 保留手动输入。发现功能不会添加后台轮询，也不会推断模型能力：使用高级配置来设置明确的限制或模态。自定义发现不会使用你的 API key 跟随重定向。
+
+此工作流程在 Ink 和 OpenTUI 中均可用。要尝试本地 OpenTUI
+构建，请使用 Bun 运行 bundle 并明确选择渲染器：
+
+```bash
+QWEN_TUI_RENDERER=opentui QWEN_TUI_RENDERER_STRICT=1 bun dist/cli.js
+```
+
+然后使用 `/auth` → **Custom Provider**。严格的渲染器选择会报告启动失败，而不是静默回退到 Ink。
+
 ## **选项 1：Qwen OAuth —** [**Qwen Account with Subscription**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli)
 
 Qwen OAuth 允许您使用 Qwen 账户登录，并利用来自 [**chat.qwen.ai**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli) 的 **Plus 或 Pro 订阅**访问 **Qwen Code and Agent**。在首次运行菜单或 `/auth` 对话框中，选择 [**Qwen Account with Subscription**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli) 开始使用。
@@ -105,7 +119,7 @@ export OPENAI_MODEL="qwen3.8-max"
 
 > [!note]
 >
-> `capabilities` 是唯一一个从不根据模型名称推断的提供商标识，因此手动编写的条目无需推理声明即可解析，且 `/effort` 提供通用层级列表，而非 QwenCloud 精心策划的 `low` / `medium` / `xhigh`。如果您想要精心策划的集合，请使用 `/auth` 安装该提供商。
+> `capabilities` 是唯一一个从不根据模型名称推断的提供商标记，因此手动编写的条目无需推理声明即可解析。`/effort` 随后回退到内置的每模型表：被覆盖的模型（如 `qwen3.8-max`）仍会使用精心策划的 `low` / `medium` / `xhigh` 层级，而未被覆盖的模型则使用通用层级列表。如果你希望应用其声明的能力，请使用 `/auth` 安装该提供商。
 
 与其他特定于提供商的密钥一样，`QWENCLOUD_API_KEY` 和 `QWENCLOUD_TOKEN_PLAN_API_KEY` 仅在 `settings.json` 提供商条目将其声明为 `envKey` 时生效；若仅通过环境变量选择 OpenAI 兼容身份验证，请导出 `OPENAI_API_KEY`。
 
@@ -313,7 +327,7 @@ export OPENAI_MODEL="qwen3.7-plus"
 
 | 协议          | `modelProviders` 密钥 | 环境变量                                                                                                                                          | 提供商                                                                                             |
 | ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| OpenAI 兼容 | `openai` | `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`（别名：`QWEN_MODEL`） | OpenAI、Azure OpenAI、OpenRouter、Requesty、ModelScope、Alibaba Cloud、任何兼容 OpenAI 的 endpoint |
+| OpenAI 兼容 | `openai` | `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`（别名：`QWEN_MODEL`）；设置 `OPENAI_WIRE_API=responses` 以使用 OpenAI Responses API（对于 `api.openai.com`，`OPENAI_BASE_URL` 可省略） | OpenAI、Azure OpenAI、OpenRouter、Requesty、ModelScope、Alibaba Cloud、任何兼容 OpenAI 的 endpoint |
 | Anthropic | `anthropic` | `ANTHROPIC_API_KEY`、`ANTHROPIC_BASE_URL`、`ANTHROPIC_MODEL` | Anthropic Claude |
 | Google GenAI      | `gemini`             | `GEMINI_API_KEY`, `GEMINI_MODEL`                                                                                                                               | Google Gemini                                                                                         |
 | Vertex AI | `vertex-ai` | `GOOGLE_API_KEY` + `GOOGLE_MODEL`（设置 `GOOGLE_GENAI_USE_VERTEXAI=true`）或 `GOOGLE_CLOUD_PROJECT` + `GOOGLE_MODEL`（无 key ADC）；使用 `gemini` 协议 | Google Vertex AI |
@@ -472,7 +486,7 @@ qwen --model "qwen3.5-plus"
 
 QwenCloud（Token Plan 和标准 API Key）以及 Alibaba ModelStudio（Coding Plan、Token Plan 和标准 API Key）也会在启动时检查 `/models`。此检查使用由 `/auth` 保存的特定于提供商的 API 密钥变量（例如 `BAILIAN_TOKEN_PLAN_API_KEY`），包括来自 `settings.env` 的值。仅通过 CLI 标志、`OPENAI_API_KEY` 或通用认证设置提供的密钥不会启用此检查；通用密钥不会转发到其他提供商的端点。
 
-成功的发现会将更新限制为你的密钥所服务的内置模型，同时保留用户添加的模型。当服务集合在没有预设发布的情况下发生变化时（例如切换套餐后），它也可以提供更新。仅发现操作会保留选定的模型；一旦你切换离开，后续的启动检查可能会提议移除该模型。如果过滤后没有可安装的内置模型，则保留现有的提供商配置而不进行提示。当仅服务集合发生变化时，更新只会添加新近被服务的模型，因此你在 `/auth` 期间排除的模型不会被重新添加。如果没有发生任何变化，则记录检查但不进行提示。
+成功的发现会将更新限制为你的密钥所服务的内置模型，同时保留用户添加的模型。当服务集合在没有预设发布的情况下发生变化时（例如切换套餐后），它也可以提供更新。仅发现操作会保留选定的模型；一旦你切换离开，后续启动检查可能会提议将其移除。如果过滤后没有可安装的内置模型，则保留现有的提供商配置而不进行提示。当仅服务集合发生变化时，更新只会添加新近被服务的模型，因此你在 `/auth` 期间排除的模型不会被重新添加。如果没有发生任何变化，则记录检查但不进行提示。
 
 如果发现不可用、失败或未匹配任何内置模型，预设更新将使用完整的内置列表；已经最新的安装保持不变。不支持发现的提供商继续使用内置列表。
 

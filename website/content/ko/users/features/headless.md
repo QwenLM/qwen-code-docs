@@ -83,7 +83,7 @@ Goal의 품질은 완료 조건에 달려 있다. 검증자가 판단할 수 있
 
 런타임에 예약된 Goal 계속 세그먼트는 `--max-session-turns`에 포함되지 않지만, 실제 사용자 프롬프트는 포함된다. 명시적인 `--max-wall-time` 및 `--max-tool-calls` 예산은 계속 적용되며, 어느 쪽을 초과하면 활성 Goal 작업이 일시 중지된 후 해당 예산 관련 오류로 런이 종료된다.
 
-`--output-format stream-json`과 함께 사용하면, 각 Goal 상태 변경 시 `event.type`이 `goal_state`인 `stream_event`가 발행된다. 이 표준 상태 이벤트는 `--include-partial-messages` 없이도 발행된다. partial 메시지가 활성화되면, 이전 `active_goal` 이벤트가 호환성 프로젝션으로 뒤따라 발행되며, 자동화에서는 `goal_state`를 권위 있는 이벤트로 취급해야 한다.
+`--output-format stream-json`과 함께 사용하면, 각 Goal 상태 변경 시 `event.type`이 `goal_state`인 `stream_event`가 발행된다. 이 상태 이벤트는 `--include-partial-messages` 없이도 발행된다. 호환성 프로젝션으로 뒤따라 발행되던 `active_goal` 이벤트는 더 이상 발행되지 않으며, 자동화에서는 `goal_state`를 읽는다.
 
 > [!note]
 >
@@ -155,6 +155,8 @@ qwen -p "What is the capital of France?"
 The capital of France is Paris.
 ```
 
+응답을 출력한 후, CLI는 종료 전에 관리되는 메모리 작업을 기다릴 수 있다. [관리되는 메모리 완료](#managed-memory-completion)를 참조한다.
+
 ### JSON 출력
 
 JSON 배열로 구조화된 데이터를 반환한다. 모든 메시지는 버퍼링되었다가 세션이 완료될 때 함께 출력된다. 이 형식은 프로그래밍 방식 처리와 자동화 스크립트에 적합하다.
@@ -204,6 +206,7 @@ qwen -p "What is the capital of France?" --output-format json
     "uuid": "...",
     "session_id": "...",
     "is_error": false,
+    "terminal_reason": "completed",
     "duration_ms": 1234,
     "result": "The capital of France is Paris.",
     "usage": {...}
@@ -224,8 +227,17 @@ qwen -p "Explain TypeScript" --output-format stream-json
 ```json
 {"type":"system","subtype":"session_start","uuid":"...","session_id":"..."}
 {"type":"assistant","uuid":"...","session_id":"...","message":{...}}
-{"type":"result","subtype":"success","uuid":"...","session_id":"..."}
+{"type":"result","subtype":"success","uuid":"...","session_id":"...","is_error":false,"terminal_reason":"completed"}
 ```
+
+#### 종료 이유 (`terminal_reason`)
+
+JSON 및 stream-JSON `result` 메시지에는 턴이 왜 종료되었는지 식별하는 선택적 `terminal_reason` 문자열이 포함된다. 이전 CLI의 결과나 `result` 메시지를 발행하지 않는 종료 경로에서는 이 값이 없으며, 호출자는 없거나 익숙하지 않은 값을 허용해야 한다.
+
+- **오류 없는 완료(`is_error: false`):** `completed`, `max_tokens`, `model_refusal`, `hook_stopped`, `tool_ended_turn`, `session_token_limit`, `user_prompt_blocked`
+- **오류 종료(`is_error: true`):** `loop_detected`, `prompt_too_long`, `api_error`, `budget_exceeded`, `cancelled`, `structured_output_missing`, `execution_error`
+
+`max_tokens`와 `model_refusal`은 `is_error: true`를 설정하지 않는다. 잘리거나 콘텐츠 필터링된 응답을 일반 `completed` 턴과 구분하려면 `terminal_reason`을 확인한다.
 
 `--include-partial-messages`와 함께 사용하면, 실시간 UI 업데이트를 위한 추가 스트림 이벤트(message_start, content_block_delta 등)가 실시간으로 발행된다.
 
@@ -234,6 +246,16 @@ JSON 및 stream-json 출력에서 텍스트 `tool_result.content` 값은 JSON �
 ```bash
 qwen -p "Write a Python script" --output-format stream-json --include-partial-messages
 ```
+
+### 관리되는 메모리 완료
+
+대기 중인 관리되는 메모리 작업은 JSON 또는 stream-json 출력의 터미널 `result` 메시지를 지연시키지 않는다. 터미널 출력(JSON 형식의 result 메시지, 또는 텍스트 출력의 최종 응답 또는 오류)을 작성한 후, CLI는 일반적으로 추적되는 추출, 드리밍, 예약된 skill 리뷰 작업을 기다린 후 호출을 완료한다. 따라서 일회성 프로세스는 출력이 작성된 후에도 계속 실행 중일 수 있다. 재사용 가능한 stream-json 세션에서는 다음 직렬화 턴이 stdin이 열린 상태에서 해당 작업들을 기다릴 수도 있다.
+
+`--input-format stream-json`에서의 일반 EOF는 세션의 메모리 대기 그레이스 시그널을 해제한다. 현재 턴에서 진행 중인 대기는 중지되고(작업은 추적 상태로 남음), 나머지 턴은 메모리 제한 없이 완료된다. 해당 작업이 정리되면, 최종 유지 메모리 드레인에 새로운 5000ms의 그레이스 기간이 부여된다. 만료 시 CLI는 포그라운드 작업을 취소하거나 이미 발행된 결과를 변경하지 않고 메모리 대기를 중지한다. 그레이스 기간은 EOF부터 측정되지 않으며 포그라운드 작업에 의해 소모되지 않는다. 포그라운드 턴은 고정 간격을 초과하더라도 완료된다. 이는 전체 종료에 대한 5초 제한이 아니다. 포그라운드 작업, 출력 플러싱, 녹화 및 기타 정리는 더 오래 걸릴 수 있다. 일회성 호출에는 세션 EOF 시점이 없다. 실패 및 취소 터미널은 각각 5000ms 창을 가지며, 성공적인 일회성 호출은 해당 턴이 시작한 메모리 쓰기를 기다리고 런 자체의 중단에만 제한된다. stdin이 열린 세션은 세션의 그레이스 시그널 내에서 턴 간 대기를 수행한다.
+
+취소 및 런 예산 중단은 이 대기를 중지한다. 터미널 출력 작성 후에 도착하더라도 마찬가지이며, 세션 턴 상한 종료 역시 대기하지 않는다. 대기 중지를 해도 기본 메모리 작업은 취소되지 않는다. 재사용 가능한 세션에서 완료되지 않은 작업은 프로세스가 살아있는 동안 이후 대기를 위해 추적 상태로 남는다. 이는 최선 노력 완료이다. 프로세스 종료는 완료되지 않은 메모리 업데이트를 포기할 수 있으며, 이후 프로세스에서 자동으로 재개되지 않는다. 결과 수신이나 EOF 기한 도달이 모든 메모리 쓰기가 완료되었음을 보장하지 않는다. 이미 결과가 작성된 경우 대체 결과는 발행되지 않으므로, 소비자는 호출 결과나 프로세스 종료 상태를 확인해야 한다. 독립적으로 예약된 메모리 메타데이터 마이그레이션은 이 추적 작업 목록에 포함되지 않으며, 호출의 `Config`가 종료될 때 취소된다.
+
+두 JSON 형식 모두에서 결과의 `usage`와 성공적인 JSON 출력의 `stats`는 결과가 준비되고 발행되는 동안 텔레메트리를 캡처한다. 이미 기록된 관리되는 메모리 사용량을 포함할 수 있지만, 이후에 기록된 사용량은 제외한다. 대기 중인 메모리 작업을 완료해도 발행된 결과는 업데이트되지 않는다. 따라서 이 합계는 호출에 대한 완전한 토큰 또는 API 계산을 보장하지 않는다. 이전 결과는 실제 모델 사용량이나 비용을 줄이지 않는다.
 
 ### 입력 형식
 
@@ -280,7 +302,7 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--append-system-prompt`     | 이번 런의 메인 세션 시스템 프롬프트에 추가 명령어 추가                                                                                                                                                                                                                                                                                                                                                       | `qwen -p "query" --append-system-prompt "Focus on concrete findings."`   |
 | `--output-style`             | 이번 런의 출력 스타일(`Concise`, `Proactive`, `Explanatory`, `Learning`, 커스텀 스타일 이름, 또는 none인 `default`); `general.outputStyle`을 재정의                                                                                                                                                                                                                                                                                          | `qwen -p "query" --output-style Concise`                                 |
 | `--debug`, `-d`              | 디버그 모드 활성화                                                                                                                                                                                                                                                                                                                                                                                                              | `qwen -p "query" --debug`                                                |
-| `--safe-mode`                | 모든 커스터마이징 비활성화 — 컨텍스트 파일, hook, extension, skill, MCP 서버, 커스텀 서브에이전트(내장 서브에이전트만 로드), 권한 규칙, 설정 기반 승인 모드 오버라이드, 메모리 기능, 샌드박스 설정 — 하여 문제를 격리한다. CLI 플래그 `--yolo` 및 `--approval-mode`는 여전히 적용된다. [Troubleshooting](../support/troubleshooting) 참조. `QWEN_CODE_SAFE_MODE=true`로도 설정 가능. | `qwen -p "query" --safe-mode`                                            |
+| `--safe-mode`                | 모든 커스터마이징 비활성화 — 컨텍스트 파일, hook, extension, skill, MCP 서버, 커스텀 서브에이전트(내장 서브에이전트만 로드), 권한 규칙, 설정 기반 승인 모드 오버라이드, 메모리 기능, 교차 세션 메시징, LSP, 샌드박스 설정 — 하여 문제를 격리한다. CLI 플래그 `--yolo` 및 `--approval-mode`는 여전히 적용된다. [Troubleshooting](../support/troubleshooting) 참조. `QWEN_CODE_SAFE_MODE=true`로도 설정 가능. | `qwen -p "query" --safe-mode`                                            |
 | `--model`, `-m`              | 이번 런에 사용할 모델                                                                                                                                                                                                                                                                                                                                                                                                      | `qwen -p "query" --model qwen3-coder-plus`                               |
 | `--include-directories`      | 추가 디렉토리 포함                                                                                                                                                                                                                                                                                                                                                                                                 | `qwen -p "query" --include-directories src,docs`                         |
 | `--yolo`, `-y`               | 모든 작업 자동 승인                                                                                                                                                                                                                                                                                                                                                                                                       | `qwen -p "query" --yolo`                                                 |
@@ -292,6 +314,14 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--max-tool-calls`           | 런의 누적 도구 호출 예산                                                                                                                                                                                                                                                                                                                                                                                        | `qwen -p "..." --max-tool-calls 50`                                      |
 
 사용 가능한 모든 설정 옵션, 설정 파일, 환경 변수에 대한 전체 세부사항은 [설정 가이드](../configuration/settings)를 참조한다.
+
+### 작은 컨텍스트 창의 도구 스키마
+
+`--max-tool-calls 0`은 도구 실행을 제한하며, 모델 요청에서 도구 스키마를 제거하지는 않는다. `--safe-mode` 역시 내장 도구를 유지하고 설정 기반 `tools.eager` 허용 목록을 무시하므로 텍스트 전용 모드가 아니다.
+
+safe 또는 bare 모드 외부에서는 [`tools.eager`](../configuration/settings#tools)를 사용하여 목록에 없고 면제되지 않은 도구 스키마를 연기한다. 빈 목록은 면제되지 않은 모든 eager 도구를 연기하지만, 면제 도구와 다른 스키마 공개 경로가 여전히 요청에 기여할 수 있다. safe 모드가 활성화되면 `--exclude-tools <name,...>`을 사용하여 불필요한 내장 도구를 제거한다. 제외는 해당 도구를 비활성화하며, 연기된 discover를 통해 사용 가능하게 유지하지 않는다. 업그레이드 후 도구 이름과 결과 요청을 다시 확인한다. 내장 집합은 릴리스 간에 변경될 수 있다.
+
+시스템 명령어, 이력, 도구 스키마를 포함한 완전한 직렬화 입력과 요청된 출력을 함께 예산에 포함한다. 연기와 출력 제한은 입력이 맞음을 보장하지 않는다. 과도하게 큰 초기 요청은 생성 전에 여전히 거부될 수 있다. 제공자의 컨텍스트 제한과의 호환성을 확인하기 위해 스키마 크기 사전 점검 경고를 의존하지 않는다.
 
 ## 무인 실행에서의 안전성
 

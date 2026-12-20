@@ -46,7 +46,7 @@ GitHub OAuth アプリをコールバック URL `https://qwen.example.com/auth/o
 }
 ```
 
-`QWEN_GITHUB_CLIENT_SECRET` と、別のランダムな `QWEN_SERVER_TOKEN` をシークレットマネージャー経由で供給します。ループバックの起動チェックでは、`allowBearer: false` がプライマリリスナーでの Bearer ログインを無効にしている場合でも、非ループバックの `--allow-origin` にはトークンが必要です。このデーモンを起動する前に直接接続デーモンを停止します:
+`QWEN_GITHUB_CLIENT_SECRET` はシークレットマネージャー経由で供給します。`QWEN_SERVER_TOKEN` が必要なのは Bearer ログインが有効な場合（`allowBearer: true`）のみです。`allowBearer: false` の場合、ブラウザは OAuth 経由でのみサインインします。`--allow-origin` に明示されていなくても、デーモンは `publicOrigin` を OAuth の HTTP リクエストと WebSocket アップグレードのブラウザ origin として信頼します。`--allow-origin` にブラウザの origin を正確に指定することで、設定されたブラウザのアクセス範囲を明示的に保ちます。ホストが GitHub や OIDC プロバイダーに HTTP プロキシ経由でアクセスする場合は、デーモンの環境変数に `HTTPS_PROXY` または `HTTP_PROXY`（除外用の `NO_PROXY`）を設定します。OAuth の検出、トークン、JWKS、userinfo のリクエストはこれらに従います。このデーモンを起動する前に、直接接続のデーモンを停止します:
 
 ```sh
 qwen serve --hostname 127.0.0.1 --port 4170 --require-auth --allow-origin https://qwen.example.com --oauth-config "$HOME/qwen-oauth.json"

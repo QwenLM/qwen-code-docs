@@ -31,14 +31,15 @@ No desktop, pressione `Tab` ou `Right Arrow`, ou clique no texto sugerido, para 
 
 A conclusão por teclado requer uma dica visível, um cursor no final do rascunho e nenhuma seleção. No touch, quando a digitação oculta a sugestão, a seta direita da linha de edição move o cursor em vez de completar o rascunho.
 
-Quando a Web Shell prioriza uma ação de PR ou tarefa, ela oculta tanto a previsão embutida quanto a lista de sugestões do modelo. Você não pode aceitar uma previsão oculta com um atalho.
+Use a barra de tarefas acima do composer para abrir detalhes de PR, conflitos locais ou subtarefas com falha. Use as teclas de seta esquerda e direita para mover entre tarefas e atalhos. Dispensar sugestões de status deixa suas tarefas e sugestão embutida disponíveis. Prompts de PR e resumos de subtarefas permanecem abaixo da resposta e preenchem um rascunho editável. Enquanto ações de status estiverem disponíveis, a lista ordenada de sugestões do modelo permanece oculta.
 
 ## Chips de acompanhamento clicáveis
 
 Na Web Shell, defina `ui.followupSuggestionCount` como `2` ou `3` para exibir uma lista clicável de opções de acompanhamento logo abaixo da resposta mais recente do assistente, em vez da dica embutida única, ordenadas da mais provável para a menos provável:
 
-- Clicar em um chip envia aquele acompanhamento imediatamente, mantendo intacto qualquer texto de rascunho e anexos existentes.
-- Para revisar o prompt completo primeiro, use o controle de edição ao lado do chip. Você pode alterar o texto e enviá-lo separadamente ou cancelar sem alterar seu rascunho. Para atalhos de PR, o editor mostra as instruções por trás do rótulo curto.
+- Selecione uma sugestão para colocar o texto completo no composer. Você também pode focá-la e pressionar `Enter` ou `Space`. Em dispositivos touch, selecionar uma sugestão abre o composer se ele estiver recolhido.
+- Se você já tiver um rascunho, a sugestão começa em uma nova linha após ele. Seu texto existente, tags e anexos permanecem no lugar. Revise o rascunho combinado antes de enviá-lo. Sugestões deixam o modo shell e rascunhos começando com `!` ou `/` inalterados.
+- Atalhos de PR abaixo de uma resposta preenchem as instruções completas, incluindo a URL do PR. Nos detalhes separados do cabeçalho do PR, selecionar o rótulo ainda envia o prompt e o lápis abre uma pré-visualização.
 - Os chips substituem a dica de texto fantasma embutida (e, em dispositivos touch, o único chip de preenchimento tocável) para aquele turno — um turno produz uma face ou outra, nunca ambas.
 - Digitar não oculta a lista. Se você retornar à sessão ou recarregar a página na mesma aba dentro de 30 minutos de a lista ter aparecido pela primeira vez, a Web Shell pode restaurar uma lista em cache sem outra chamada de modelo. Você ainda deve estar usando o mesmo servidor, credenciais e workspace, e a lista ainda deve corresponder à resposta em primeiro plano concluída mais recente. Listas usadas ou dispensadas não retornam. Apenas os prompts que você enviar aparecem no histórico de prompts.
 - Cada chip tem de 2 a 80 caracteres sem limite de contagem de palavras; comandos slash (`/`) e shell (`!`) nunca são emitidos como chips clicáveis, para que um único clique não possa executar um comando automaticamente.
@@ -63,7 +64,7 @@ O CLI interativo e o daemon decidem isso separadamente, e eles não aplicam as m
 
 Ambos os lados requerem todas as seguintes condições:
 
-- Pelo menos 2 turnos do modelo ocorreram na conversa
+- O modelo respondeu pelo menos uma vez, mesmo que a primeira resposta contenha apenas texto
 - O modo de aprovação não está definido como `plan`
 - O recurso está habilitado (ativado por padrão — defina `ui.enableFollowupSuggestions` como `false` para desativá-lo)
 

@@ -4,7 +4,7 @@
 
 ## OpenAPI
 
-经过整理的 26 个操作契约以 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json) 形式提供。将该 URL 导入兼容 OpenAPI 的渲染器、客户端生成器或验证工具。已提交的 JSON 是下方索引操作的便携接口契约，并在 CI 中根据指南、协议标题和已注册路由进行了验证。
+经过整理的 27 个操作契约以 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json) 形式提供。将该 URL 导入兼容 OpenAPI 的渲染器、客户端生成器或验证工具。已提交的 JSON 是下方索引操作的便携接口契约，并在 CI 中根据指南、协议标题和已注册路由进行了验证。
 
 本索引涵盖 daemon REST 接口中经过整理的核心子集，而非全部内容。索引之外包括第一方 Web Shell 路由、条件内部表面以及其他公开但非核心的路由：文件变更、工作区注册、会话组织与 generation，以及工作区 MCP、skill 和 provider 等。这些表面由各自的能力标签进行通告；[HTTP 协议参考](./qwen-serve-protocol.md) 记录了会话、工作区状态和文件表面，MCP 服务器管理、认证提供者和设备流登录则由 [daemon 认证与安全说明](./daemon/12-auth-security.md) 覆盖。它们不在本契约范围内，但并未被弃用。
 
@@ -41,6 +41,7 @@
 | [`GET /session/:id/status`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#get-sessionidstatus)                   | `session_status`     | `live-session-owner`  | `DaemonClient.sessionStatus`            |
 | [`POST /session/:id/prompt`](./qwen-serve-protocol.md#post-sessionidprompt)                 | `session_prompt`     | `live-session-owner`  | `DaemonClient.promptNonBlocking`        |
 | [`POST /session/:id/cancel`](./qwen-serve-protocol.md#post-sessionidcancel)                 | `session_cancel`     | `live-session-owner`  | `DaemonClient.cancel`                   |
+| [`POST /session/:id/retry-now`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#post-sessionidretry-now) | — | `live-session-owner` | `DaemonClient.retryNow` |
 | [`GET /session/:id/events`](./qwen-serve-protocol.md#get-sessionidevents-sse)               | `session_events`     | `live-session-owner`  | `DaemonClient.subscribeEvents`          |
 | [`GET /session/:id/transcript`](./qwen-serve-protocol.md#get-sessionidtranscript)           | `session_transcript` | `persisted-workspace` | `DaemonClient.getSessionTranscriptPage` |
 | [`GET /session/:id/context`](./qwen-serve-protocol.md#get-sessionidcontext)                 | `session_context`    | `live-session-owner`  | `DaemonClient.sessionContext`           |
@@ -73,7 +74,7 @@
 
 ## 其他已记录的 API
 
-上述 26 个操作构成了稳定的 OpenAPI 集成契约。以下操作补全了拥有专属协议章节的 HTTP 路由索引。它们是已记录的 v1 表面，但不在该精简 OpenAPI 契约之内，因为它们属于条件性、管理性接口，或主要服务于第一方客户端。请预检每个列出的能力，并将缺失的能力视为不可用的路由。当多个操作共享归属和 SDK 系列时，一行中可包含多个操作。
+上述 27 个操作构成了稳定的 OpenAPI 集成契约。以下操作补全了拥有专属协议章节的 HTTP 路由索引。它们是已记录的 v1 表面，但不在该精简 OpenAPI 契约之内，因为它们属于条件性、管理性接口，或主要服务于第一方客户端。请预检每个列出的能力，并将缺失的能力视为不可用的路由。当多个操作共享归属和 SDK 系列时，一行中可包含多个操作。
 
 | 领域                           | 操作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 能力与作用域                                                                                                                                                                                                           | TypeScript SDK                                                                                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

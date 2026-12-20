@@ -6,6 +6,8 @@
 - [GitHub Releases（GitHub 发布）](#通过-github-releases-发布)
 - [npm 注册表](#通过-npm-注册表发布)
 
+你可以通过上述任何来源发布扩展，而无需将其提交到 Qwen Code 仓库。将你选择的来源的安装命令分享给用户。如果你发布了 marketplace，用户可以[将其添加为来源](./introduction.md#managing-marketplace-sources)，在 **Discover** 标签页中浏览其插件。
+
 Git 仓库发布通常是最简单灵活的方法，而 GitHub Releases 在初始安装时效率更高，因为它以单个归档形式分发，无需执行 git clone 逐个下载文件。如果需要分发平台特定的二进制文件，GitHub Releases 还可以包含平台特定的归档。npm 注册表发布非常适合已使用 npm 进行包分发的团队，尤其是私有注册表场景。
 
 ## 通过 Git 仓库发布

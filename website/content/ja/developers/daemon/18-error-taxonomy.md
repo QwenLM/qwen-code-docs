@@ -8,7 +8,7 @@
 2. **`packages/acp-bridge/`** — デーモンと ACP 子プロセス間のブリッジ / 仲介エラー。
 3. **`packages/sdk-typescript/src/daemon/`** — SDK 側のラッピングと構造化エラーフィールド。
 
-ワイヤーレベルのエラー形状は [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md) に記載されています。このドキュメントでは、原因と修正ガイダンスを追加します。
+ワイヤーレベルのエラー形状は [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md) に記載されており、このドキュメントでは原因と修正ガイダンスを追加します。
 
 ## ファイルシステム境界 (`packages/cli/src/serve/fs/errors.ts`)
 
@@ -39,7 +39,7 @@
 
 | クラス                               | HTTP | 原因                                                                                    | 修復策                                                                                                                                                                           |
 | ------------------------------------ | ---- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionNotFoundError`               | 404  | sessionId が `byId` にない（`code: "session_not_found"`）、またはセッションがクローズ中（`code: "session_closing"`）。 | `session_not_found` の場合: 再作成またはアタッチする。セッションが回収された可能性がある。`session_closing` の場合: 待機して再試行する。同時のクローズが進行中。これはセッションが終了したことの確認ではない。DELETE ルートは `session_closing` を冪等な成功として扱う。 |
+| `SessionNotFoundError`               | 404  | sessionId が `byId` にない（`code: "session_not_found"`）、またはセッションがクローズ中（`code: "session_closing"`）。 | `session_not_found` の場合: 再作成またはアタッチする。セッションが回収された可能性がある。`session_closing` の場合: 待機して再試行する。同時のクローズが進行中。これはセッションが終了したことの確認ではない。 |
 | `WorkspaceMismatchError`             | 400  | `POST /session` の `cwd` がデーモンの `boundWorkspace` と異なる。                        | `cwd` を省略する（バインドされた workspace を使用）か、`cwd` にバインドされたデーモンにルーティングする。                                                                         |
 | `SessionLimitExceededError`          | 503  | `byId.size >= maxSessions`。                                                             | 古いセッションを閉じる。`--max-sessions` を増やす。                                                                                                                              |
 | `SystemOverloadedError`              | 503  | 持続的なホスト負荷（ホストコアあたりの負荷平均 >= 2）がデーモンのイベントループ p99 >= 250 ms で裏付けられる場合、または p99 >= 1000 ms 単独の場合が 3 つの 2 秒サンプルにわたって発生し、すべてのアクティブシグナルが 3 つの連続したサンプルでそれぞれの終了しきい値を下回った後にのみ解除される（CPU: 比率 < 1.0 または p99 < 100 ms、ラグ: p99 < 250 ms）。そのため、いずれかのアクティブシグナルが終了しきい値と開始しきい値の間に位置する間は拒否が続く。サンプリングブラックアウト（最初のティックが到着した後、3 つのインターバル以上ティックがない場合。コールドスタートは fail open のまま）も、両方のシグナルがクリアされた後に 3 つの適時な正常サンプルが到着するまで、理由 `observation_gap` で拒否する。新規の子プロセススポーン（create、コールドな `load`/`resume`、ライブ子プロセスの `branch`、スタンドアロンの create を含む）は `code: "system_overloaded"`、`reason`、`loadRatio`、`eventLoopLagP99Ms`、および `Retry-After: 15` で拒否される。ウォームな再アタッチ、チェックポイントブランチ、プロンプト、cancel、detach、および status はゲートされない。 | 負荷が低下するのを待ってから再試行する。実行中のセッションは機能し続けるが、ライブセッションのブランチは新規の子プロセスをスポーンするため、create と同様に拒否される（コールドなブランチソースは 503 ではなく `session_not_found` を返す。ウォームな再アタッチとチェックポイントブランチはゲートされない）。`--no-load-admission` でオプトアウトする。 |
@@ -106,8 +106,9 @@
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `401`      | `{ error: 'Unauthorized' }`                   | Bearer トークンがない / 間違っている / スキームがない。`missing header` / `wrong scheme` / `wrong token` で統一されており、プローブで区別できない。            |
 | `401`      | `{ error: '...', code: 'token_required' }`    | 信頼されていないトークンなしの埋め込みでの厳格なルート。信頼されたループバックのプライマリリクエストは通過する。SDK はトークン設定のヒントを表示する。                       |
-| `403`      | `{ error: 'Request denied by CORS policy' }`  | `allowOriginCors`（ランタイム）/ `denyBrowserOriginCors`（ブートストラップ）が `Origin` ヘッダーを含むリクエストを拒否した。                                      |
-| `403`      | `{ error: 'Invalid Host header' }`            | `hostAllowlist` が `Host` ヘッダーを拒否した（DNS リバインディング防御）。                                                                                      |
+| `403`      | `{ error: 'Request denied by CORS policy', code: 'cors_origin_denied' }` | `allowOriginCors`（ランタイム）が `Origin` ヘッダー付きのリクエストを拒否した。`null` 以外の origin には `Access-Control-Allow-Origin: <origin>` も付与されるため、シンプルなクロスオリジンリクエストでも拒否応答を読み取れる。 |
+| `403`      | `{ error: 'Request denied by CORS policy' }`                             | `Origin: null` またはブートストラップの `denyBrowserOriginCors` ウォールが、CORS ヘッダーなしで `Origin` ヘッダー付きのリクエストを拒否した。                     |
+| `403`      | `{ error: 'Invalid Host header' }`                                       | `hostAllowlist` が `Host` ヘッダーを拒否した（DNS リバインディング防御）。                                                                                        |
 
 完全な認証モデルは [`12-auth-security.md`](./12-auth-security.md) を参照。
 

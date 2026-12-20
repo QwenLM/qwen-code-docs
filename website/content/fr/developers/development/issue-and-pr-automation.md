@@ -56,4 +56,18 @@ Ce workflow gère le processus de packaging et de publication des nouvelles vers
 - **Ce que vous devez faire** :
   - En tant que contributeur, vous n'avez rien à faire pour ce processus. Vous pouvez être sûr qu'une fois votre PR fusionnée dans la branche `main`, vos modifications seront incluses dans la prochaine version nightly.
 
+### 4. Rapports d'échec CI
+
+`.github/workflows/main-ci-failure-issue.yml` surveille `E2E Tests`, `Managed Agent gate`, `SDK Java`, `SDK Python`, `Qwen Code CI` et `Desktop Checks`. Il signale les exécutions `push` échouées sur `main`, les échecs planifiés sur `main` provenant de `Qwen Code CI`, `SDK Java` et `Desktop Checks`, les échecs `SDK Java` déclenchés manuellement, et les échecs `Managed Agent gate` déclenchés par `pull_request` ou `pull_request_review`. Les tentatives d'exécution supplantées sont ignorées.
+
+Les échecs sur la branche principale et les échecs admis provenant de PRs déjà fusionnées partagent un issue de suivi par workflow. Les échecs sur les PRs ouvertes sont signalés sur la PR correspondante. Lors de la première tentative, les échecs exclusivement d'infrastructure qui sont éligibles à un issue de suivi sont relancés sans création d'issue si le relancement peut être déclenché ; les échecs d'infrastructure sur les PRs ouvertes sont signalés sans relancement. Les tentatives échouées ultérieures et les échecs de déclenchement de relancement sont signalés.
+
+Les issues de suivi et les commentaires de PR utilisent le même résumé d'échec. Son compteur **Job logs analyzed** compare les fichiers de logs fournis avec les jobs dont la conclusion est `failure`. Un décalage est marqué comme une couverture incomplète : des logs peuvent être manquants, ou la liste des jobs peut être incomplète. Des comptes égaux n'établissent ni un contenu de logs complet ni une liste exhaustive de tests en échec ; les logs vides comptent quand même, et les jobs annulés ou ayant expiré sont exclus du total des jobs en échec. Sans entrées de jobs en échec, le résumé indique que la liste était vide ou indisponible. Chaque occurrence enregistre son propre résumé.
+
+Lorsque GitHub confirme qu'une tentative n'avait aucun job, le résumé pointe vers les annotations de l'exécution. Une exécution de PR sans jobs reste sur la PR même si elle a été fusionnée. Une exécution sur main reçoit toujours un issue de suivi. Une liste de jobs incomplète n'est jamais éligible à cette exception.
+
+Lorsqu'un rapport provisoire de Qwen Code CI atteint un agrégat de workflow fermé après l'échec, le rédacteur vérifie le dernier push réussi sur main. Si ce push a commencé après l'échec et que tous les jobs ayant échoué y ont réussi, le rapport est ajouté en commentaire sans rouvrir l'issue. Une couverture manquante ou une recherche infructueuse préserve le comportement normal de réouverture.
+
+Un identifiant de test manquant peut aussi signifier qu'un téléchargement de log a échoué ou que la sortie ne contenait aucun identifiant d'échec reconnu. Utilisez le lien de l'exécution ainsi que les noms des jobs et étapes en échec pour investiguer.
+
 Nous espérons que cet aperçu détaillé vous sera utile. Si vous avez des questions sur notre automatisation ou nos processus, n'hésitez pas à demander !

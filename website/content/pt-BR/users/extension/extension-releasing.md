@@ -6,6 +6,8 @@ Existem três formas principais de lançar extensões para usuários:
 - [GitHub Releases](#releasing-through-github-releases)
 - [Registro npm](#releasing-through-npm-registry)
 
+Você pode publicar uma extensão através de qualquer uma dessas fontes sem submetê-la ao repositório do Qwen Code. Compartilhe o comando de instalação da sua fonte escolhida com os usuários. Se você publicar um marketplace, os usuários podem [adicioná-lo como uma fonte](./introduction.md#managing-marketplace-sources) para navegar seus plugins na aba **Discover**.
+
 Lançamentos via repositório Git tendem a ser a abordagem mais simples e flexível, enquanto lançamentos do GitHub podem ser mais eficientes na instalação inicial, pois são enviados como arquivos únicos em vez de exigir um clone do git que baixa cada arquivo individualmente. Lançamentos do GitHub também podem conter arquivos específicos de plataforma, se você precisar enviar arquivos binários específicos da plataforma. Lançamentos via registro npm são ideais para equipes que já usam npm para distribuição de pacotes, especialmente com registros privados.
 
 ## Lançamento via repositório Git

@@ -165,6 +165,18 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 - `store`：Session Store 调用的 Turn 已启动，每个都有其开始时间 `at` 和到响应头的 `ms`。仍在进行的调用没有 `ms`。列表在写入该行时结束，因此 Turn 后续的调用不在其中。
 - `loopBusyMs` 和 `loopUtilization`：从 `route` 开始事件循环有多忙，涵盖所有 Session。
 
+当排队的消息加入正在运行的 Turn 时，Harness 会写入一行 `qwen serve debug: Hosted guidance timing {...}`。它涵盖同一 Turn 两次回复之间的暂停。该行具有相同的字段：
+
+- `receivedAt` 是找到该消息的 claim 开始的时间。
+- 其 marks 为：
+  - `claimed`；
+  - `assistantCommitted`（上一条回复的记录）；
+  - `guidanceCommitted`（排队的消息）；
+  - `requestPrepared`、`modelStarted` 和 `firstEvent` 用于下一次模型请求；
+  - `toolsExecuted`，当该请求调用工具时；
+  - `firstText`，当下一次回复的第一段文本到达 Harness 时，或 `ended`。
+- `store` 列出在此期间进行的调用：claims、commits 和工具调用。
+
 每个占用冷启动槽位的 create 或 load 在释放槽位时会写入一行 `qwen serve debug: Hosted cold open timing {...}`，无论打开是否成功。它具有相同的字段但没有 `promptId`，并添加了 `status`，即路由回复的 HTTP 状态。其 `receivedAt` 是路由开始的时间。其 marks 为 `slot`、`writer`（获取到 writer）、`journal`（journal 读回）、`recovered`（journal 已重放且 activation 已安装）、`sessionDiagnostics` 和 `executionDiagnostics`（模型使用和执行诊断已恢复，当 store 支持时）以及 `ended`。
 
 每 5 秒一行 `qwen serve debug: Hosted event loop delay {...}` 给出自上一行以来的延迟。它包含 20 毫秒的采样间隔，因此空闲进程报告约 20。其 `utilization` 是同一间隔内的事件循环利用率。

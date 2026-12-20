@@ -195,7 +195,19 @@ Le répertoire de données privé par défaut est `<Qwen home>/managed-local`, n
 qwen serve --managed --managed-data-dir /absolute/private/data --open
 ```
 
-Le répertoire doit être en dehors de chaque worktree Git. Un seul lanceur peut l'utiliser à
+Le répertoire doit être en dehors de chaque worktree Git de projet (les chemins `~/` sont
+développés par rapport à votre répertoire home), ne peut pas être votre répertoire home ou
+Qwen home lui-même, ne peut pas être à l'intérieur d'un répertoire de métadonnées `.git`, et ne
+doit pas contenir le séparateur de liste de chemins de la plateforme (`:` sur POSIX, `;` sur
+Windows). Si votre répertoire home lui-même (`~/.git`) ou un `~/.qwen` non-symlink
+(`~/.qwen/.git`) contient des métadonnées Git — par exemple un dépôt de dotfiles — un
+répertoire de données non suivi en dessous est autorisé et automatiquement isolé avec un
+`.gitignore` privé (`*`) et `GIT_CEILING_DIRECTORIES` ; les données suivies dans l'index,
+`HEAD`, toute branche, tag ou ref distante, l'historique accessible, ou les pseudo-refs (par
+exemple, un chemin que `git reset --hard` pourrait restaurer) et les dépôts de projet
+restent rejetés. Supprimer le suivi courant n'efface pas l'historique accessible ;
+si le chemin a déjà été commité ici, réécrivez cet historique ou choisissez un
+répertoire de données différent. Un seul lanceur peut l'utiliser à
 la fois ; Java détient également un verrou de fichier de base de données exclusif. Les ports de service privés
 et les identifiants restent stables à travers les redémarrages. Un port privé occupé par
 une autre application provoque l'échec du démarrage ; choisissez un répertoire de données frais différent

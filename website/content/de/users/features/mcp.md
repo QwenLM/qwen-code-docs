@@ -42,7 +42,16 @@ Gib dann Folgendes ein:
 /mcp
 ```
 
-3. Wenn Qwen Code bereits lief, bevor du den Server hinzugefügt hast, starte es im selben Projekt neu. Bitte das Modell dann, die Tools von diesem Server zu verwenden.
+3. Sobald `/mcp` anzeigt, dass der Server verbunden ist, bitte das Modell, seine Tools zu verwenden. Interaktive Sessions, die Server aus `settings.json` laden, übernehmen `mcpServers`-Änderungen ohne Neustart (Hot Reload). Wenn du die `.mcp.json` des Projekts bearbeitest, starte Qwen Code im selben Projekt neu, um die Änderungen zu laden.
+
+### Server-Genehmigung und Session-Einschränkungen
+
+- In einem [nicht vertrauenswürdigen Ordner](../configuration/trusted-folders.md) überspringt die Session MCP-Verbindungen, einschließlich Servern, die im User-Scope konfiguriert sind.
+- Wenn ein Server aus der `.mcp.json` des Projekts oder `.qwen/settings.json` in der interaktiven Session auf Genehmigung wartet, verwende den Genehmigungs-Prompt, um ihn zu verbinden. Um ihn aus einer Shell zu genehmigen, führe `qwen mcp approve <name>` in diesem Projekt aus und starte eine neue interaktive Session, oder verwende `qwen mcp reject <name>`, um ihn abzulehnen.
+- Mit `--bare` oder `--safe-mode` ignoriert Qwen Code Server aus `settings.json` und der `.mcp.json` des Projekts. Übergebe Server beim Start mit `--mcp-config`.
+- Die [Linux-Tool-Ausführungs-Sandbox](./sandbox.md#linux-tool-execution-sandbox) lehnt den Start ab, wenn die Session-Konfiguration einen MCP-Server enthält. Um in dieser Sandbox zu starten, entferne die Server-Einträge aus den Einstellungen und der Projektkonfiguration, die von der Session verwendet werden, und lass `--mcp-config` weg. Falls konfiguriert, entferne auch `mcp.serverCommand` und entferne `memory.mem0`, das den mitgelieferten Mem0-Server registriert.
+
+Wenn die Session settings-basierte Server unterstützt und ein berechtigter Server nach einer Settings-Änderung immer noch nicht in `/mcp` erscheint, starte Qwen Code im selben Projekt neu.
 
 ## Wo die Konfiguration gespeichert wird (Scopes)
 
@@ -237,6 +246,10 @@ Stdio-Server verwenden standardmäßig den einprozessigen Legacy-Initialisierung
 
 Die automatische Verhandlung führt eine kurzlebige Kopie des konfigurierten Servers aus, bevor der Session-Prozess gestartet wird, und kann bis zu fünf Sekunden des Discovery-Budgets verbrauchen. Behalte die Standard-Legacy-Richtlinie für Server mit nicht-idempotenten Startup-Nebeneffekten, Single-Owner-Locks oder PID-Dateien oder langsamen Initialisierungs-Handshakes.
 
+### Wenn ein Server seine Tools ändert
+
+Ein Server kann Tools während der Laufzeit hinzufügen oder entfernen, zum Beispiel nachdem du dich über eines seiner Tools angemeldet hast. Wenn er `notifications/tools/list_changed` sendet, listet Qwen Code seine Tools erneut auf und aktualisiert sie, ohne die Verbindung neu herzustellen; der `trust` des Servers und die Tool-Filter gelten wie beim Start. Das Modell kann ein neues Tool mit der Tool-Suche im selben Turn finden, und in der interaktiven UI sagt der nächste Prompt dem Modell auch, welche MCP-Tools hinzugefügt oder entfernt wurden. Wenn das erneute Auflisten der Tools fehlschlägt, bleiben die vorherigen Tools erhalten.
+
 ### Rollback von progressivem MCP
 
 Wenn du das alte synchrone Verhalten benötigst (die CLI wartet auf jeden MCP-Server, bevor sie eine UI anzeigt), setze `QWEN_CODE_LEGACY_MCP_BLOCKING=1` in deiner Umgebung. Dies bleibt mindestens für ein Release als Notausgang erhalten.
@@ -245,7 +258,7 @@ Wenn du das alte synchrone Verhalten benötigst (die CLI wartet auf jeden MCP-Se
 
 ### Trust (Bestätigungen überspringen)
 
-- **Server trust** (`trust: true`): Umgeht Bestätigungsabfragen für diesen Server nur in einem vertrauenswürdigen Workspace (sparsam verwenden).
+- **Server trust** (`trust: true`): Umgeht Bestätigungsabfragen für diesen Server nur in einem vertrauenswürdigen Workspace (sparsam verwenden). Im [Auto-Modus](./auto-mode.md) durchlaufen seine Aufrufe weiterhin den Classifier, da der Trust auch Tools abdeckt, die der Server später hinzufügt.
 
 ### Connection-loss replay
 
@@ -385,7 +398,7 @@ Beispiel:
 
 ## Fehlerbehebung
 
-- **Server zeigt "Disconnected" in `qwen mcp list`**: Überprüfe, ob URL/Befehl korrekt sind, und erhöhe dann `timeout`.
+- **Server zeigt "Disconnected" in `qwen mcp list`**: Überprüfe URL oder Befehl. Der Standalone-Probe hat eine feste Verbindungsfrist von 10 Sekunden, unabhängig von `timeout` oder `discoveryTimeoutMs`. Wenn der Server länger zum Starten braucht, installiere seine Abhängigkeiten vorab oder prüfe seinen Status mit `/mcp` in einer laufenden Session. Wenn auch die Session-Discovery ein Timeout hat, erhöhe [`discoveryTimeoutMs`](#per-server-discoverytimeoutms).
 - **Stdio-Server startet nicht**: Verwende einen absoluten `command`-Pfad und überprüfe `cwd`/`env` noch einmal.
 - **Umgebungsvariablen in JSON werden nicht aufgelöst**: Stelle sicher, dass sie in der Umgebung vorhanden sind, in der Qwen Code ausgeführt wird (Shell- und GUI-App-Umgebungen können sich unterscheiden).
 
@@ -441,6 +454,34 @@ Optional:
 | `targetAudience`       | string                       | Die OAuth-Client-ID, die auf der IAP-geschützten Anwendung, auf die du zugreifen möchtest, in der Allowlist steht. Wird mit `authProviderType: 'service_account_impersonation'` verwendet.                                                                                                         |
 | `targetServiceAccount` | string                       | Die E-Mail-Adresse des zu imitierenden Google Cloud Service Accounts. Wird mit `authProviderType: 'service_account_impersonation'` verwendet.                                                                                                                              |
 
+### MCP-App-Ressourcenlimits
+
+MCP-Apps können gebündeltes HTML zurückgeben, das größer als die standardmäßigen 1 MiB ist, oder länger als die standardmäßigen 10 Sekunden zum Laden brauchen. Konfiguriere nur den Server, der mehr Spielraum benötigt, in `settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "amplitude": {
+      "httpUrl": "https://mcp.amplitude.com/mcp",
+      "appResourceMaxBytes": 4194304,
+      "appResourceTimeoutMs": 120000
+    }
+  }
+}
+```
+
+Amplitude erfordert weiterhin OAuth-Authentifizierung. Diese Einstellungen aktivieren keine zusätzlichen App-Bridge-Fähigkeiten und garantieren nicht, dass jede App kompatibel ist.
+
+- `appResourceMaxBytes`: maximale dekodierte HTML-Größe in UTF-8-Bytes. Standardmäßig 1.048.576 (1 MiB); begrenzt auf 1–4.194.304 Bytes (4 MiB).
+- `appResourceTimeoutMs`: Ressource-Lese-Deadline, unabhängig von der Tool-Ausführung, wenn explizit gesetzt; begrenzt auf 100–120.000 ms. Ohne Override bleibt die Deadline der kleinere Wert aus dem allgemeinen `timeout` und 10.000 ms.
+- Endliche Werte werden abgerundet und begrenzt. Nicht-numerische oder nicht-endliche Werte fallen auf die Standardwerte zurück. Abbruch bleibt bei jedem konfigurierten Limit wirksam.
+
+Ein Limit-Fehler bewahrt das erfolgreiche Tool-Ergebnis und zeigt eine Warnung mit dem zutreffenden Konfigurationsschlüssel. Größeres HTML bleibt außerhalb des Modell-Kontexts, erhöht aber die Größe des behaltenen Transkripts und Replays. Die Größenprüfung erfolgt **nachdem** das SDK die Antwort gelesen hat; sie begrenzt nicht den Netzwerk-Transfer oder den Spitzen-Speicherverbrauch. Diese beiden Limit-Einstellungen ändern nicht die Sandbox oder CSP.
+
+App-HTML wird nur in einer Daemon-gestützten WebShell-Session und beim Replay eines aufgezeichneten Transkripts eingebettet. Terminal- und Headless-Sessions rendern stattdessen den Fallback-Text, sodass diese Keys hier nur den Warntext, die Fetch-Kosten und Latenz sowie die Größe des behaltenen Transkripts ändern.
+
+Setze diese Keys in derselben Quelle, die den Server deklariert. Konfigurationsquellen ersetzen ganze Server-Objekte nach Priorität, anstatt Felder zu mergen, sodass ein gleichnamiger Eintrag, der in einer anderen Datei hinzugefügt wird, den ursprünglichen Server überschattet, anstatt seine Limits anzupassen.
+
 <a id="qwen-mcp-cli"></a>
 
 ### MCP-Server mit `qwen mcp` verwalten
@@ -473,6 +514,7 @@ qwen mcp add [options] <name> <commandOrUrl> [args...]
 | `--oauth-authorization-url` | OAuth-Autorisierungs-URL.                                            | —                                      | `--oauth-authorization-url https://provider.example.com/authorize` |
 | `--oauth-token-url`         | OAuth-Token-URL.                                                    | —                                      | `--oauth-token-url https://provider.example.com/token`             |
 | `--oauth-scopes`            | OAuth-Scopes (durch Kommas getrennt).                                     | —                                      | `--oauth-scopes scope1,scope2`                                     |
+
 > Die `--oauth-*`-Flags gelten nur für `--transport sse` und `--transport http`. Eine Kombination mit `--transport stdio` wird abgelehnt.
 
 #### Einen Server entfernen (`qwen mcp remove`)

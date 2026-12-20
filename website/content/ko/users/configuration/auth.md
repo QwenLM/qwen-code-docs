@@ -8,6 +8,18 @@ Qwen Code의 첫 실행 `/auth` 메뉴에는 다섯 가지 최상위 옵션이 �
 - **Third-party Providers**: 내장 제공자를 선택하고 API 키로 연결합니다(DeepSeek, Grok, MiniMax, Z.AI, Idealab, ModelScope, OpenRouter, Requesty).
 - **Custom Provider**: 로컬 서버, 프록시 또는 지원되지 않는 제공자를 수동으로 연결합니다 — OpenAI, Anthropic, Gemini 및 기타 호환 엔드포인트를 지원합니다.
 
+사용자 정의 OpenAI 호환(Chat Completions 또는 Responses) 또는 Anthropic 연결의 경우, CLI는 기본 URL과 API 키를 입력한 후 사용 가능한 모델 ID를 가져옵니다. 이 인증 요청은 저장 전에 발생하며 5초 타임아웃이 적용됩니다. 모델 단계는 검색을 지원하며, Space로 후보를 토글하고, Tab 또는 화살표 키로 수동 입력, 검색 및 목록 간에 이동할 수 있습니다. Enter로 선택을 확인하며, 구성은 최종 검토 후에만 저장됩니다. Esc는 로딩을 취소하거나 뒤로 돌아갑니다. 단계를 다시 입력하면 새 목록을 가져옵니다.
+
+엔드포인트에서 모델을 나열할 수 없는 경우, 이전과 같이 ID를 수동으로 입력하세요. Gemini는 수동 입력을 유지합니다. 검색은 백그라운드 폴링을 추가하지 않으며 모델 기능을 추론하지 않습니다: 명시적 제한이나 모달리티에는 고급 설정을 사용하세요. 사용자 정의 검색은 API 키와 함께 리디렉션을 따르지 않습니다.
+
+이 워크플로는 Ink와 OpenTUI 모두에서 사용할 수 있습니다. 로컬 OpenTUI 빌드를 시도하려면 Bun으로 번들을 실행하고 렌더러를 명시적으로 선택하세요:
+
+```bash
+QWEN_TUI_RENDERER=opentui QWEN_TUI_RENDERER_STRICT=1 bun dist/cli.js
+```
+
+그런 다음 `/auth` → **Custom Provider**를 사용하세요. 엄격 렌더러 선택은 Ink로 조용히 폴백하는 대신 시작 실패를 보고합니다.
+
 ## **옵션 1: Qwen OAuth —** [**구독이 포함된 Qwen 계정**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli)
 
 Qwen OAuth를 사용하면 Qwen 계정으로 로그인하고 [**chat.qwen.ai**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli)의 **Plus 또는 Pro 구독**을 사용하여 **Qwen Code 및 Agent**에 접근할 수 있습니다. 첫 실행 메뉴나 `/auth` 대화 상자를 열고 시작하려면 [**구독이 포함된 Qwen 계정**](https://chat.qwen.ai/?memberPlan=qwen_code&entry=qwen_code&paywallScene=cli)을 선택하세요.

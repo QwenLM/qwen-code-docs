@@ -8,7 +8,7 @@ la sémantique détaillée du cycle de vie.
 
 ## OpenAPI
 
-Le contrat de 26 opérations est disponible au format
+Le contrat de 27 opérations est disponible au format
 [OpenAPI 3.1 JSON](https://raw.githubusercontent.com/QwenLM/qwen-code/main/docs/developers/daemon-rest-api.openapi.json).
 Importez cette URL dans un moteur de rendu, un générateur de client ou un outil de validation
 compatible OpenAPI. Le JSON versionné est le contrat d'interface portable pour les opérations
@@ -68,6 +68,7 @@ en dehors de ce contrat, pas dépréciées.
 | [`GET /session/:id/status`](./qwen-serve-protocol.md#get-sessionidstatus)                   | `session_status`     | `live-session-owner`  | `DaemonClient.sessionStatus`            |
 | [`POST /session/:id/prompt`](./qwen-serve-protocol.md#post-sessionidprompt)                 | `session_prompt`     | `live-session-owner`  | `DaemonClient.promptNonBlocking`        |
 | [`POST /session/:id/cancel`](./qwen-serve-protocol.md#post-sessionidcancel)                 | `session_cancel`     | `live-session-owner`  | `DaemonClient.cancel`                   |
+| [`POST /session/:id/retry-now`](https://qwenlm.github.io/qwen-code-docs/en/developers/qwen-serve-protocol/#post-sessionidretry-now) | — | `live-session-owner` | `DaemonClient.retryNow` |
 | [`GET /session/:id/events`](./qwen-serve-protocol.md#get-sessionidevents-sse)               | `session_events`     | `live-session-owner`  | `DaemonClient.subscribeEvents`          |
 | [`GET /session/:id/transcript`](./qwen-serve-protocol.md#get-sessionidtranscript)           | `session_transcript` | `persisted-workspace` | `DaemonClient.getSessionTranscriptPage` |
 | [`GET /session/:id/context`](./qwen-serve-protocol.md#get-sessionidcontext)                 | `session_context`    | `live-session-owner`  | `DaemonClient.sessionContext`           |
@@ -106,7 +107,7 @@ le protocole complet et le preflight `workspace_qualified_rest_core`.
 
 ## APIs documentées supplémentaires
 
-Les 26 opérations ci-dessus constituent le contrat d'intégration OpenAPI stable. Les
+Les 27 opérations ci-dessus constituent le contrat d'intégration OpenAPI stable. Les
 opérations suivantes complètent l'index des routes HTTP avec des sections de protocole
 dédiées. Ce sont des surfaces v1 documentées, mais elles se situent en dehors de ce contrat
 OpenAPI compact car elles sont conditionnelles, administratives, ou prennent principalement

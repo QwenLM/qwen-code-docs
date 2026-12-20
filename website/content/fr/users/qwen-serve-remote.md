@@ -46,7 +46,7 @@ Enregistrez une application OAuth GitHub avec le callback `https://qwen.example.
 }
 ```
 
-Fournissez `QWEN_GITHUB_CLIENT_SECRET` et un `QWEN_SERVER_TOKEN` distinct et aléatoire via un gestionnaire de secrets. La vérification au démarrage sur loopback exige un token pour un `--allow-origin` non-loopback même si `allowBearer: false` désactive la connexion bearer sur le listener principal. Arrêtez le démon direct avant de démarrer celui-ci :
+Fournissez `QWEN_GITHUB_CLIENT_SECRET` via un gestionnaire de secrets. Un `QWEN_SERVER_TOKEN` n'est requis que lorsque la connexion bearer reste activée (`allowBearer: true`) ; avec `allowBearer: false`, le navigateur se connecte exclusivement via OAuth. Même lorsque `--allow-origin` ne le répète pas, le démon fait confiance à `publicOrigin` comme origine navigateur pour les requêtes HTTP OAuth et les upgrades WebSocket ; lister l'origine exacte du navigateur dans `--allow-origin` rend la surface navigateur configurée explicite. Si l'hôte atteint GitHub ou votre fournisseur OIDC via un proxy HTTP, définissez `HTTPS_PROXY` ou `HTTP_PROXY` (et `NO_PROXY` pour les exclusions) dans l'environnement du démon ; les requêtes de découverte OAuth, de token, JWKS et userinfo les respectent. Arrêtez le démon direct avant de démarrer celui-ci :
 
 ```sh
 qwen serve --hostname 127.0.0.1 --port 4170 --require-auth --allow-origin https://qwen.example.com --oauth-config "$HOME/qwen-oauth.json"
