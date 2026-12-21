@@ -56,4 +56,18 @@ Este workflow lida com o processo de empacotamento e publicação de novas vers�
 - **O que você deve fazer**:
   - Como contribuidor, você não precisa fazer nada para este processo. Pode ficar tranquilo que, uma vez que seu PR for mesclado no branch `main`, suas alterações serão incluídas no próximo lançamento noturno.
 
+### 4. Relatórios de falha de CI
+
+`.github/workflows/main-ci-failure-issue.yml` monitora `E2E Tests`, `Managed Agent gate`, `SDK Java`, `SDK Python`, `Qwen Code CI` e `Desktop Checks`. Ele relata execuções falhas de `push` na `main`, falhas agendadas na `main` vindas de `Qwen Code CI`, `SDK Java` e `Desktop Checks`, falhas de `SDK Java` disparadas manualmente e falhas de `Managed Agent gate` disparadas por `pull_request` ou `pull_request_review`. Tentativas de execução substituídas são ignoradas.
+
+Falhas na branch main e falhas admitidas de PRs já mesclados compartilham um issue de rastreamento por workflow. Falhas em PRs abertos são reportadas no PR correspondente. Na primeira tentativa, falhas apenas de infraestrutura que se qualificam para um issue de rastreamento são reexecutadas sem abertura de issue, caso a reexecução possa ser disparada; falhas de infraestrutura em PRs abertos são reportadas sem reexecução. Tentativas falhas subsequentes e disparos de reexecução com falha são reportados.
+
+Tanto os issues de rastreamento quanto os comentários em PR usam o mesmo resumo de falha. Sua contagem de **Logs de Job analisados** compara os arquivos de log fornecidos com os jobs cuja conclusão é `failure`. Uma incompatibilidade é marcada como cobertura incompleta: os logs podem estar faltando ou a lista de jobs pode estar incompleta. Contagens iguais não estabelecem conteúdo de log completo nem uma lista completa de testes com falha; logs vazios ainda contam, e jobs cancelados ou com tempo esgotado são excluídos do total de jobs com falha. Sem entradas de job com falha, o resumo indica que a lista estava vazia ou indisponível. Cada ocorrência registra seu próprio resumo.
+
+Quando o GitHub confirma que uma tentativa teve zero jobs, o resumo aponta para as anotações da execução. Uma execução de PR com zero jobs permanece no PR mesmo que ele tenha sido mesclado. Uma execução da main ainda recebe um issue de rastreamento. Uma lista de jobs incompleta nunca se qualifica para essa exceção.
+
+Quando um relatório provisório do Qwen Code CI alcança um agregado de workflow fechado após a falha, o escritor verifica o último push bem-sucedido na main. Se esse push começou após a falha e todos os jobs com falha passaram nele, o relatório é adicionado como comentário sem reabrir o issue. Cobertura faltando ou uma busca malsucedida preservam o comportamento normal de reabertura.
+
+Um identificador de teste ausente também pode significar que o download do log falhou ou que a saída não continha nenhum identificador de falha reconhecido. Use o link da execução e quaisquer nomes de jobs e etapas com falha para investigar.
+
 Esperamos que esta visão geral detalhada seja útil. Se você tiver alguma dúvida sobre nossa automação ou processos, não hesite em perguntar!

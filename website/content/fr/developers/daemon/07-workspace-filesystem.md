@@ -5,13 +5,13 @@
 Les routes HTTP de fichiers du démon et les appels ACP délégués `readTextFile` / `writeTextFile` passent par la limite `WorkspaceFileSystem` (`packages/cli/src/serve/fs/`), qui fournit :
 
 - **Résolution de chemin** — canonicalise les chemins et rejette tout ce qui sort du workspace lié, y compris via les liens symboliques.
-- **Protection par confiance** — refuse les écritures lorsque le workspace n'est pas fiable (`untrusted_workspace`).
+- **Protection par confiance** — refuse les écritures, éditions et suppressions lorsque le workspace n'est pas fiable (`untrusted_workspace`).
 - **Politique de taille et de contenu** — limite de snapshot complet/retour (`MAX_READ_BYTES = 256 KiB`), fenêtres de texte large bornées à la fois en sortie et en coût de scan (`MAX_TEXT_SCAN_BYTES = 8 MiB`), limite d'écriture (`MAX_WRITE_BYTES = 5 MiB`), détection binaire.
 - **Atomicité** — écriture puis renommage avec préservation du mode cible ; les nouveaux fichiers ont par défaut `0o600`, ou suivent l'umask du processus sous la politique de mode de nouveau fichier `system` de la fabrique (`QWEN_SERVE_NEW_FILE_MODE`).
 - **Audit** — chaque accès / refus émet un événement structuré pour `PermissionAuditRing` / la supervision.
 - **Erreurs typées** — union fermée `FsErrorKind` mappée sur des statuts HTTP.
 
-Les routes HTTP de fichiers (`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`) utilisent cette limite et ne bénéficient jamais de l'exception same-host. Dans le démon en production, les appels ACP qui restent délégués atteignent l'adaptateur de bridge injecté ; les appelants bridge génériques utilisent WFS uniquement lorsqu'ils injectent un tel adaptateur. Les runtimes `qwen serve` en production sur le même hôte annoncent `readTextFile: false`, donc tous les consommateurs de `FileSystemService.readTextFile` de l'enfant utilisent le service de système de fichiers CLI normal. Les écritures de contenu ACP `writeTextFile` finales restent déléguées : les cibles workspace utilisent WFS, tandis qu'un marqueur strict d'outil intégré peut sélectionner un writer hôte équivalent pour un chemin externe uniquement sur les adaptateurs same-host créés par le démon. Voir [la conception des écritures externes](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md).
+Les routes HTTP de fichiers (`GET /file`, `GET /file/bytes`, `POST /file/write`, `POST /file/edit`, `GET /list`, `GET /glob`, `GET /stat`) et les routes de répertoire local (`POST /workspaces/:workspace/directory/create`, `POST /workspaces/:workspace/directory/delete`) utilisent cette limite et ne bénéficient jamais de l'exception same-host. Dans le démon en production, les appels ACP qui restent délégués atteignent l'adaptateur de bridge injecté ; les appelants bridge génériques utilisent WFS uniquement lorsqu'ils injectent un tel adaptateur. Les runtimes `qwen serve` en production sur le même hôte annoncent `readTextFile: false`, donc tous les consommateurs de `FileSystemService.readTextFile` de l'enfant utilisent le service de système de fichiers CLI normal. Les écritures de contenu ACP `writeTextFile` finales restent déléguées : les cibles workspace utilisent WFS, tandis qu'un marqueur strict d'outil intégré peut sélectionner un writer hôte équivalent pour un chemin externe uniquement sur les adaptateurs same-host créés par le démon. Voir [la conception des écritures externes](https://github.com/QwenLM/qwen-code/blob/main/docs/design/daemon-external-tool-text-writes.md).
 
 Cette tranche de capacité de lecture de texte couvre le `read_file` direct plus les pré-lectures partagées utilisées par les opérations write, edit, notebook, sed et artifact :
 
@@ -27,7 +27,7 @@ Cette tranche de capacité de lecture de texte couvre le `read_file` direct plus
 - Résoudre les chemins fournis par l'utilisateur en valeurs `ResolvedPath` typées que le reste de la limite peut utiliser en toute sécurité.
 - Refuser les chemins en dehors de l'espace de travail lié (`path_outside_workspace`) et les chemins dont la cible est un lien symbolique (`symlink_escape`).
 - Refuser les lectures de snapshot complet au-dessus de `MAX_READ_BYTES`, tout en autorisant des fenêtres explicites avec une sortie limitée à `MAX_READ_BYTES` et un coût de scan limité à `MAX_TEXT_SCAN_BYTES` ; refuser les écritures au-dessus de `MAX_WRITE_BYTES` et les fichiers binaires (`binary_file`).
-- Refuser les écritures/éditions lorsque l'espace de travail n'est pas approuvé (`untrusted_workspace`) — protégé par `assertTrustedForIntent(trusted, intent)`.
+- Refuser les écritures/éditions/suppressions lorsque l'espace de travail n'est pas fiable (`untrusted_workspace`) — protégé par `assertTrustedForIntent(trusted, intent)`.
 - Respecter les motifs `.gitignore` / `.qwenignore` via `shouldIgnore`.
 - Effectuer une écriture atomique (écriture puis renommage) avec préservation du mode cible ; les nouveaux fichiers ont par défaut `0o600` (`0o666 & ~umask` dérivé de l'umask sous la politique de mode de nouveau fichier `system`).
 - Émettre des événements d'audit `fs.access` / `fs.denied` pour chaque opération.
@@ -39,11 +39,11 @@ Cette tranche de capacité de lecture de texte couvre le `read_file` direct plus
 
 | Fichier                     | Objectif                                                                                                                                                                                                                                                 |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `paths.ts`                 | `canonicalizeWorkspace`, `resolveWithinWorkspace`, `hasSuspiciousPathPattern`, `ResolvedPath` typé, union `Intent` (`read \| write \| list \| stat \| glob`).                                                                                           |
+| `paths.ts`                 | `canonicalizeWorkspace`, `resolveWithinWorkspace`, `hasSuspiciousPathPattern`, `ResolvedPath` typé, union `Intent` (`read \| write \| edit \| delete \| list \| glob \| stat`).                                                                                           |
 | `policy.ts`                | `MAX_READ_BYTES`, `MAX_TEXT_SCAN_BYTES`, `MAX_WRITE_BYTES`, `MAX_UPLOAD_BYTES`, `BINARY_PROBE_BYTES`, `assertTrustedForIntent`, `detectBinary`, `enforceReadBytesSize`, `enforceReadSize`, `enforceWriteSize`, `shouldIgnore`.                        |
 | `audit.ts`                 | `FS_ACCESS_EVENT_TYPE`, `FS_DENIED_EVENT_TYPE`, `createAuditPublisher`, types de charge utile d'audit.                                                                                                                                                   |
 | `errors.ts`                | Classe `FsError`, `isFsError`, union `FsErrorKind` (14 types), union `FsErrorStatus` (`400 / 403 / 404 / 409 / 413 / 422 / 500 / 503`).                                                                                                                 |
-| `workspace-file-system.ts` | `createWorkspaceFileSystemFactory`, `WorkspaceFileSystem` (l'orchestrateur qui lit/écrit/liste), `WriteMode`, `ContentHash`, `FsEntry`, `FsStat`, `ListOptions`, `GlobOptions`, `ReadTextOptions`, `ReadBytesOptions`, `WriteTextAtomicOptions`. |
+| `workspace-file-system.ts` | `createWorkspaceFileSystemFactory`, `WorkspaceFileSystem` (l'orchestrateur qui lit/écrit/liste et crée/supprime des répertoires), `WriteMode`, `ContentHash`, `FsEntry`, `FsStat`, `ListOptions`, `GlobOptions`, `ReadTextOptions`, `ReadBytesOptions`, `WriteTextAtomicOptions`. |
 
 ### Taxonomie `FsErrorKind`
 
@@ -58,9 +58,9 @@ Cette tranche de capacité de lecture de texte couvre le `read_file` direct plus
 | `file_already_exists`      | 409             | `mode: 'create'` contre un fichier existant.                                                                                                                                                         |
 | `text_not_found`           | 422             | La chaîne de recherche de `POST /file/edit` n'a pas été trouvée dans le fichier.                                                                                                                     |
 | `ambiguous_text_match`     | 422             | Plusieurs correspondances alors qu'une seule était requise.                                                                                                                                          |
-| `untrusted_workspace`      | 403             | Tentative d'écriture dans un espace de travail non approuvé.                                                                                                                                         |
+| `untrusted_workspace`      | 403             | Tentative d'écriture, d'édition ou de suppression dans un espace de travail non approuvé.                                                                                                                                         |
 | `permission_denied`        | 403             | `EACCES` / `EPERM` au niveau du système d'exploitation.                                                                                                                                              |
-| `io_error`                 | 503             | `ENOSPC` / `EIO` / `EBUSY` / `ETXTBSY` / `ENAMETOOLONG` / `EMFILE` / `ENFILE`. **Distinct de `permission_denied`** pour que les pipelines de supervision n'alertent pas les équipes de sécurité pour un "disque plein". |
+| `io_error`                 | 503             | `ENOSPC` / `EIO` / `EBUSY` / `ETXTBSY` / `ENAMETOOLONG` / `EMFILE` / `ENFILE`, plus `ENOTEMPTY` lors de la suppression récursive de répertoires. **Distinct de `permission_denied`** pour que les pipelines de supervision n'alertent pas les équipes de sécurité pour un "disque plein". |
 | `internal_error`           | 500             | Erreur non-errno qui atteint la limite (`TypeError`, bug de programmeur).                                                                                                                            |
 | `parse_error`              | 400 / 422       | Erreur d'analyse du corps de la requête (400) ou violation d'invariant au niveau du service (422).                                                                                                   |
 
@@ -120,7 +120,7 @@ Deux notes de conception :
 
 ### Protection par confiance
 
-`assertTrustedForIntent(trusted, intent)` consomme le booléen de confiance injecté par l'appelant ; la couche de politique ne lit pas directement `Config.isTrustedFolder()`. Les opérations de lecture / listage / stat / glob sont toujours autorisées (la confiance n'est nécessaire que pour les écritures). Les intentions d'écriture dans des espaces de travail non approuvés lèvent une `FsError('untrusted_workspace', ..., status: 403)`. Le signal de confiance arrive via `WorkspaceFileSystemFactoryDeps.trusted: boolean` — `runQwenServe` passe `true` car l'opérateur a démarré le démon contre un espace de travail qu'il approuve implicitement ; `createServeApp` (intégration directe sans `runQwenServe`) utilise `false` par défaut et émet un avertissement une fois par processus (voir [`02-serve-runtime.md`](./02-serve-runtime.md)).
+`assertTrustedForIntent(trusted, intent)` consomme le booléen de confiance injecté par l'appelant ; la couche de politique ne lit pas directement `Config.isTrustedFolder()`. Les opérations de lecture / listage / stat / glob sont toujours autorisées. Les intentions de mutation (`write`, `edit` et `delete`) dans des espaces de travail non fiables lèvent une `FsError('untrusted_workspace', ..., status: 403)`. Le signal de confiance arrive via `WorkspaceFileSystemFactoryDeps.trusted: boolean` — `runQwenServe` passe `true` car l'opérateur a démarré le démon contre un espace de travail qu'il approuve implicitement ; `createServeApp` (intégration directe sans `runQwenServe`) utilise `false` par défaut et émet un avertissement une fois par processus (voir [`02-serve-runtime.md`](./02-serve-runtime.md)).
 
 ## Workflow
 
@@ -207,11 +207,19 @@ flowchart LR
 
 `FS_ACCESS_EVENT_TYPE` / `FS_DENIED_EVENT_TYPE` transportent le contexte (`ctx`), le chemin, l'intention, le résultat, errorKind?, bytesRead/écrits, sha256?.
 
+### Mutations de répertoires
+
+`createDirectory(input)` et `deleteDirectory(input)` sont des opérations optionnelles de la fabrique locale exposées uniquement via `POST /workspaces/:workspace/directory/create` et `POST /workspaces/:workspace/directory/delete`. Preflight `workspace_qualified_rest_core` et la capacité respective `workspace_directory_create` ou `workspace_directory_delete`. Les deux routes requièrent une autorité de mutation stricte et un runtime actif sélectionné fiable ; aucune ne retombe en fallback vers le primaire ni n'expose une route primaire héritée. Les workspaces SSH ne sont pas supportés, et les fabriques personnalisées sans l'opération retournent `422`.
+
+La création requiert un parent existant et échoue sur un nom occupé plutôt que de le réutiliser ou l'écraser. La suppression retire les répertoires vides ou non vides de manière récursive, rejetant les racines de workspace, les fichiers réguliers et les liens symboliques finaux. Les entrées de liens symboliques imbriqués sont retirées sans suivre leurs cibles. Les deux opérations résolvent le parent tout en préservant le nom final lexical, vérifient la confiance/génération de runtime sous le verrou de chemin, et émettent la classification d'ignorance lorsque correspondant ; la création de répertoire enregistre également `sizeBytes: 0`.
+
+La suppression est permanente et peut laisser une suppression partielle en cas d'échec. Une écriture enfant concurrente peut produire `ENOTEMPTY`, classifié localement comme `503 io_error` pour que l'appelant puisse réessayer. Les vérifications portables basées sur le chemin ne peuvent pas rendre le remplacement de répertoire externe atomique. Les méthodes SDK TypeScript sont `WorkspaceDaemonClient.createWorkspaceDirectory(path, clientId?)` et `WorkspaceDaemonClient.deleteWorkspaceDirectory(path, clientId?)` ; les deux utilisent REST qualifié par workspace.
+
 ## État et cycle de vie
 
 - La fabrique est construite une fois au démarrage du démon (`runQwenServe` → `resolveBridgeFsFactory` → adaptateur).
 - Chaque requête construit un `RequestContext` et invoque l'orchestrateur de la fabrique pour cet appel uniquement — pas d'état persistant par fichier.
-- Les verrous par chemin vivent uniquement pendant la durée de l'opération d'écriture (pas de verrouillage entre appels ; les écritures concurrentes sur le même chemin se disputent le verrou et se sérialisent).
+- Les verrous par chemin vivent pour chaque mutation et sérialisent les opérations sur le même chemin canonique ; ils ne verrouillent pas les chemins ancêtres et descendants ensemble.
 - L'anneau d'audit est possédé par `runQwenServe` et partagé avec l'éditeur d'audit des permissions.
 
 ## Dépendances
@@ -225,13 +233,13 @@ flowchart LR
 
 | Source                                            | Paramètre                                                          | Effet                                                                                                              |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `WorkspaceFileSystemFactoryDeps.trusted: boolean` | Entrée du constructeur                                             | Autorise ou non les écritures ; par défaut `true` depuis `runQwenServe`, `false` depuis `createServeApp` (avec avertissement). |
+| `WorkspaceFileSystemFactoryDeps.trusted: boolean` | Entrée du constructeur                                             | Autorise ou non les écritures, éditions et suppressions ; par défaut `true` depuis `runQwenServe`, `false` depuis `createServeApp` (avec avertissement). |
 | Constante                                         | `MAX_READ_BYTES = 256 KiB`                                         | Limite de snapshot complet et de texte retourné ; un texte plus large nécessite un argument de fenêtre explicite.   |
 | Constante                                         | `MAX_TEXT_SCAN_BYTES = 8 MiB`                                      | Octets qu'une lecture de texte large peut scanner pour localiser un décalage de ligne ; au-delà, `file_too_large`. |
 | Constante                                         | `MAX_WRITE_BYTES = 5 MiB`                                          | Limite d'écriture ; dimensionnée en dessous de `express.json({ limit: '10mb' })`.                                  |
 | Constante                                         | `MAX_UPLOAD_BYTES = 50 MiB`                                        | Limite d'upload binaire pour `POST /file/upload` ; les uploads n'écrasent jamais et numérotent automatiquement les noms occupés. |
 | Constante                                         | `BINARY_PROBE_BYTES = 4096`                                        | Taille d'échantillon pour la détection binaire basée sur le contenu.                                               |
-| Étiquettes de capacité                            | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_write`, `workspace_file_upload` | Voir [`11-capabilities-versioning.md`](./11-capabilities-versioning.md).                                          |
+| Étiquettes de capacité                            | `workspace_file_read`, `workspace_file_bytes`, `workspace_file_read_cursor`, `workspace_file_write`, `workspace_file_upload`, `workspace_file_delete`, `workspace_directory_create`, `workspace_directory_delete` | Voir [`11-capabilities-versioning.md`](./11-capabilities-versioning.md).                                          |
 | Fichiers de l'espace de travail                   | `.gitignore`, `.qwenignore`                                        | Les chemins ignorés remontent comme `ignored: true` depuis `shouldIgnore`.                                         |
 
 ## Mises en garde et limitations connues

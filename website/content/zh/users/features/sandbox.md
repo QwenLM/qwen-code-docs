@@ -28,9 +28,11 @@ Landlock 还具有更窄的可写设备表面：它授予对 `/dev/null` 的写�
 
 工作区设置无法启用、禁用或修改此策略，即使在受信任的项目中也是如此。有效优先级是系统优先于用户优先于系统默认值，选择完整的策略对象。值必须是字面量；环境替换、未知字段和不完整的对象会被拒绝。`--bare` 和 `--safe-mode` 保留操作员限制。更改需要新的运行时。格式错误或不可读的系统默认、用户或系统设置文件现在会阻止启动（配置退出码 52），而不是将未知策略静默重置为空设置。错误会指明文件和修复操作。修复其 JSON 对象或恢复读取访问权限，然后重启。用户 `.corrupted` 副本仅供参考；原始操作员文件永远不会被清除。仅限工作区的恢复仍然可用，无需操作员限制。格式错误的链接工作区设置（包括链接的 `.qwen` 目录或硬链接文件）需要手动修复；自动恢复会在更改原始文件或之前的损坏副本之前拒绝。有效的链接 JSON 仍然可读。
 
-此初始公共模式支持普通的无头 CLI 和两个终端 UI。ACP、`qwen serve` 和 Web 终端明确拒绝它。MCP/LSP、可执行 hook/extension、worktree/arena 管理、外部代理、speculative execution、文件检查点、自动 skill/memory 维护以及未移植的进程或变更工具被禁用或拒绝。普通的同工作区进程内代理无法添加 hook、MCP 服务器、外部执行器或 worktree 隔离。自定义状态命令、外部 Markdown/图像渲染器、文件恢复以及宿主 Git diff 预览被禁用。仅限对话的回退仍然可用。
+此模式支持普通的无头 CLI、两个终端 UI、直接 ACP（`qwen --acp`）以及 `qwen serve`（包括 VS Code Companion 守护进程）。Web 终端（`/terminal`）仍然显式拒绝它。在沙箱化的 ACP 和 `qwen serve` 会话中，委托的客户端文件系统写入会被跳过并拒绝，因此所有工具读取、写入和 shell 命令都遵循沙箱运行时策略；`qwen serve` 在开始监听之前运行沙箱能力探测，在守护进程生命周期内固定操作员策略，拒绝不兼容的启动标志（例如托管/hosted-harness 配置文件、必需的外部工具守卫、LSP、客户端 MCP/CDP 隧道、宿主会话 shell、channel、本地控制、agent host join 以及 SSH 工作区），并在宿主侧变更或进程生成路径（宿主文件写入/上传、会话 shell、Git/worktree/PR 路径、设置/信任/权限/工具变更、MCP、LSP、可执行 hook、扩展、Mods、skill、channel、cron/计划任务、动态工作区注册、live/voice、目录重定位 `session/cd` 以及守护进程 rewind）上 fail closed。直接 ACP（`qwen --acp`）保留仅限对话的 rewind（`rewindFiles: false`），同时拒绝文件历史恢复。在所有支持的模式中，MCP/LSP、可执行 hook/扩展、worktree/arena 管理、外部代理、speculative execution、文件检查点、自动 skill/memory 维护以及未移植的进程或变更工具都会被禁用或拒绝。普通的同工作区进程内代理无法添加 hook、MCP 服务器、外部执行器或 worktree 隔离。自定义状态命令、外部 Markdown/图像渲染器、文件恢复以及宿主 Git diff 预览被禁用。仅限对话的 rewind 在终端 UI 和直接 ACP 中仍然可用。
 
-显式操作员诊断（如 `/doctor`、通过 `/memory` 打开或编辑文件和文件夹，以及通过 `/skills` 更改设置）仍然是受信任的宿主操作。这些管理命令不会作为模型可调用的命令公开。选择 skill 会填充输入字段；提交 `/skill-name` 当前会在准备参数或更新使用记录之前报告不支持的模式错误。skill 命令执行和模型 Skill 工具在其准备写入被限制之前仍然不可用。即使更改已保存的设置，自动 memory 和 skill 维护在此运行时中仍然禁用。
+交互式终端会话仍然可以通过环回 HTTP（`127.0.0.1`）连接到 VS Code Companion 以进行 IDE diff 审查（`/ide enable` 或 `ide.enabled`）。在沙箱模式下，IDE 集成不会生成 stdio 命令，跳过宿主 `ps` 进程探测和 `/ide install` 宿主生成，并忽略 IDE 工作区信任通知。接受的 diff 仍然仅通过沙箱文件写入路径提交，因此 `filesystem: read-only`、屏蔽路径以及准入工作区之外的路径会 fail closed 而不写入。由于 `network: closed` 是命令作用域的（与模型传输一致），宿主侧环回 IDE HTTP 在可达时仍然可用；如果 IDE HTTP 端点被阻止或不可达，连接会干净地 fail closed 并回退到终端确认。
+
+显式操作员诊断（如 `/doctor`、通过 `/memory` 打开或编辑文件和文件夹，以及通过 `/skills` 更改设置）仍然是受信任的宿主操作。这些管理命令不会作为模型可调用命令暴露。选择一个 skill 会填充输入字段；提交 `/skill-name` 当前会在准备参数或更新使用记录之前报告不支持的模式错误。skill 命令执行和模型 Skill 工具在其准备写入被限制之前仍然不可用。即使更改已保存的设置，自动 memory 和 skill 维护在此运行时中也保持禁用。
 
 在运行任务之前检查和验证活动边界：
 

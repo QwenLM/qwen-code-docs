@@ -314,9 +314,9 @@ desanexar.
 ## Normalização da fingerprint e do `canonicalOAuth`
 
 A chave do pool vem de `fingerprint(cfg)` em `mcp-pool-key.ts`. O hash cobre
-todos os campos que definem o transporte:
+todos os campos que definem o transporte e campos de snapshot de ferramentas compartilhados:
 
-> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth`
+> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth, appResourceMaxBytes, appResourceTimeoutMs`
 
 Campos de filtragem por sessão e metadados (`includeTools`, `excludeTools`,
 `trust`, `description`, `extensionName`, `discoveryTimeoutMs`) são excluídos, para que
@@ -336,6 +336,16 @@ explícito é normalizado, de modo que campos indefinidos geram o mesmo hash que
 chave não inclui `discoveryTimeoutMs`; chamadas concorrentes `acquire` com a mesma
 chave, mas timeouts diferentes, seguem "primeiro vence", correspondendo ao comportamento do
 gerenciador por sessão anterior ao F2.
+
+Os limites de recursos App são a exceção a essa exclusão: eles são consumidos
+na descoberta e armazenados no snapshot de ferramentas compartilhado sem re-projeção
+por sessão, portanto devem ser incluídos na chave — caso contrário, uma segunda
+sessão reutilizaria silenciosamente os limites da primeira sessão. Qualquer campo
+futuro com o mesmo ciclo de vida (consumido na descoberta, nunca re-projetado por
+sessão) pertence à chave mesmo não sendo definidor de transporte. Ambos geram hash
+com seus valores aplicados (limitados, com piso, padrão) — a mesma normalização que
+o site de leitura em `mcp-tool.ts` aplica, compartilhada via `mcp-app-resource-limits.ts`
+— para que configurações cuja política efetiva seja idêntica em bytes compartilhem uma entrada.
 
 `PoolEntry` mantém `cfg: MCPServerConfig` privado. Código externo deve usar o
 getter `entry.transportKind` quando precisar da família de transporte. Isso impede

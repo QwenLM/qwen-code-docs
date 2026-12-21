@@ -12,7 +12,7 @@ O `qwen serve` atualmente vem com **instrumentação de spans do OpenTelemetry**
 | OpenTelemetry span instrumentation          | `server.ts` `daemonTelemetryMiddleware`        | Requisições classificadas da API do daemon que passam pelo middleware de telemetria são envolvidas em `withDaemonRequestSpan`; atributos incluem rota canônica, hash do workspace quando resolvido, sessionId, clientId e status code. Rotas de permissão têm spans dedicados. O ciclo de vida do prompt é rastreado de ponta a ponta. A configuração fica em `settings.json` `telemetry`. |
 | OpenTelemetry daemon perf metrics           | `telemetry/*event-loop-lag*`, `daemon-metrics` | Gauges de event loop lag para o daemon e processos filhos ACP, além de histogramas de bytes de mensagens do pipe daemon-filho.                                                                                                                                                              |
 | `DaemonLogger` structured file logs         | `serve/daemon-logger.ts`                       | Anexa a um `daemon.log` estável e rotacionado por tamanho. Registros de `info` / `warn` / `error` do chamador emitidos com um span OTel ativo, gravando e amostrado incluem `trace_id` e `span_id`; registros de arquivo também incluem `runId` e PID. O boot imprime o caminho estável/fallback selecionado; o status completo expõe saúde, problemas e contadores de perda de cópia de arquivo. |
-| Per-request access-log middleware           | `server/access-log.ts`                         | Loga method/path, status, duração, sessão e primeiro ID bruto de cliente após cada requisição. Um burst de 60 tokens / bucket de 2 por segundo agrega o tráfego excedente em cinco contadores fixos de status. Exclusões de health, heartbeat e SSE bem-sucedido permanecem.              |
+| Per-request access-log middleware           | `server/access-log.ts`                         | Loga method/path, status, duração, sessão e primeiro ID bruto de cliente após cada requisição, exceto revalidações `304` agregadas (veja a nota de polling `304` abaixo). Um burst de 60 tokens / bucket de 2 por segundo agrega o tráfego excedente em cinco contadores fixos de status. Exclusões de health, heartbeat e SSE bem-sucedido permanecem.              |
 | `/health`                                   | rota `server.ts`                               | Liveness probe; `?deep=1` retorna detalhes estendidos.                                                                                                                                                                                                                                      |
 | `/capabilities`                             | rota `server.ts`                               | Descoberta de recursos de preflight. Veja [`11-capabilities-versioning.md`](./11-capabilities-versioning.md).                                                                                                                                                                               |
 | `/workspace/preflight`                      | Rota -> `DaemonStatusProvider`                 | Células de readiness estruturadas: versão do Node, entrada da CLI, ripgrep, git, npm, além de células no nível ACP assim que um filho estiver ativo.                                                                                                                                        |
@@ -155,13 +155,40 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 
 `level` é `normal` / `soft` / `hard` / `critical`, classificado a partir de `ratio` — o pior entre `rssRatio` (RSS contra memória detectada do cgroup/host, que é o que o OOM killer observa) e `heapRatio` (heap V8 usado contra o `heap_size_limit` deste processo — o heap inteiro, não apenas o old space que `--max-old-space-size` nomeia). `source` indica qual produziu o valor. Verifique `source` antes de agir: `unknown` significa que o daemon não conseguiu medir nenhum dos lados, então `normal` ali é a ausência de uma leitura, não evidência de saúde. Um lado só é reportado quando tanto seu numerador quanto seu denominador estavam utilizáveis, então `source` também é o que diferencia um `rssBytes` / `heapUsedBytes` zero de um valor real.
 
-**`rssRatio` é tão bom quanto seu denominador, e `limits.memory.availableMemorySource` é o que o avalia.** Sob um cgroup (`constrained`), é exatamente o limite que o OOM killer impõe, então a razão significa o que diz. Em bare metal (`host`), é o tamanho da máquina inteira, enquanto o daemon realmente morre quando a _máquina_ fica sem memória — o que depende de todos os outros processos na máquina. Um daemon ocupando 20% de um host de 64 GB ao lado de um vizinho de 55 GB reporta `level: normal, source: rss` até ser morto. Sob `source: 'host'`, leia `rssRatio` como um **limite inferior** da pressão real. Isso é separado dos limites não calibrados: nenhuma escolha de limite corrige um denominador que está medindo a coisa errada.
-
 Sob pressão `hard` ou `critical`, o sampler de métricas existente libera entradas elegíveis de detached-retention da mais antiga para a mais recente através do guarda de conditional-close do filho. Sessões anexadas e trabalho em background reportado permanecem protegidos. `--memory-pressure-mode off` desabilita os issues de pressão e essa reclaim, mantendo a leitura disponível; retenção de prompt-settled sem marca de detached-retention permanece inalterada.
+
+**`rssRatio` é tão bom quanto seu denominador, e `limits.memory.availableMemorySource` é o que o avalia.** Sob um cgroup (`constrained`), é exatamente o limite que o OOM killer impõe, então a razão significa o que diz. Em bare metal (`host`), é o tamanho da máquina inteira, enquanto o daemon realmente morre quando a _máquina_ fica sem memória — o que depende de todos os outros processos na máquina. Um daemon ocupando 20% de um host de 64 GB ao lado de um vizinho de 55 GB reporta `level: normal, source: rss` até ser morto. Sob `source: 'host'`, leia `rssRatio` como um **limite inferior** da pressão real. Isso é separado dos limites não calibrados: nenhuma escolha de limite corrige um denominador que está medindo a coisa errada.
 
 Duas coisas adicionais que isso **não** cobre. É apenas o processo **raiz** do daemon, então um daemon cujos filhos `qwen --acp` são os que crescem pode reportar `normal` o tempo todo — leia `runtime.memory.children` ao lado, que soma o RSS dos filhos ativos (e diz via `sampled` quantos realmente reportaram). E o aumento da pressão levanta um aviso `daemon_memory_pressure` separadamente da reclaim de detached-retention limitada acima; não há mecanismo geral de redução de heap.
 
 Sob `--memory-pressure-mode off`, todos os valores acima ainda são reportados e o issue não é levantado, então o `status` de nível superior permanece o que seria. Use `off` enquanto calibra limites contra uma carga de trabalho real, ou se você alerta sobre `status` e não quer que um sinal não calibrado o mova.
+
+### 12. Por que um Hosted Turn está lento para chegar ao modelo?
+
+Inicie o Hosted Harness com `QWEN_SERVE_DEBUG=1`. Ele escreve uma linha `qwen serve debug: Hosted Turn timing {...}` por prompt, no primeiro evento do modelo, ou quando o Turn termina sem um:
+
+- `receivedAt`: quando o work poll recebeu o prompt, em milissegundos de epoch. Cada outro tempo na linha é em milissegundos após ele. Uma requisição push começa em sua rota.
+- `marks`: `route`, `ready` (MCP e Hooks), `admitted` (input commitado, 202 enviado em seguida), `inputCommitted` (mensagem do usuário), `modelSetup`, `configLoaded`, `configInitialized`, `authReady`, `requestPrepared`, `modelStarted` (snapshot de recuperação commitado, chamada ao provider em seguida), então `firstEvent` ou `ended`. Um mark que o Turn não alcançou está ausente.
+- `store`: as chamadas do Session Store que o Turn iniciou, cada uma com seu `at` de início e seu tempo até os headers de resposta `ms`. Uma chamada ainda aberta não tem `ms`. A lista termina quando a linha é escrita, então as chamadas posteriores do Turn não estão nela.
+- `loopBusyMs` e `loopUtilization`: quão ocupado o event loop estava desde `route`, para todas as Sessions juntas.
+
+Quando uma mensagem enfileirada entra em um Turn em execução, o Harness escreve uma linha `qwen serve debug: Hosted guidance timing {...}`. Ela cobre a pausa entre duas respostas do mesmo Turn. A linha tem os mesmos campos:
+
+- `receivedAt` é quando a claim que encontrou a mensagem começou.
+- Seus marks são:
+  - `claimed`;
+  - `assistantCommitted` (o registro da resposta anterior);
+  - `guidanceCommitted` (as mensagens enfileiradas);
+  - `requestPrepared`, `modelStarted` e `firstEvent` para a próxima requisição ao modelo;
+  - `toolsExecuted`, quando essa requisição chama ferramentas;
+  - `firstText`, quando o primeiro texto da próxima resposta chega ao Harness, ou `ended`.
+- `store` lista as chamadas feitas no intervalo: as claims, os commits e as chamadas de ferramentas.
+
+Cada create ou load que ocupa um slot de cold-open escreve uma linha `qwen serve debug: Hosted cold open timing {...}` quando libera o slot, independentemente de o open ter sucesso. Tem os mesmos campos sem `promptId` e adiciona `status`, o status HTTP da resposta da rota. Seu `receivedAt` é quando a rota começou. Seus marks são `slot`, `writer` (writer adquirido), `journal` (journal relido), `recovered` (journal replayado e ativação instalada), `sessionDiagnostics` e `executionDiagnostics` (uso do modelo e diagnósticos de execução restaurados, quando o store os suporta) e `ended`.
+
+Uma linha `qwen serve debug: Hosted event loop delay {...}` a cada 5 segundos mostra o atraso desde a linha anterior. Inclui o intervalo de amostragem de 20 ms, então um processo ocioso reporta cerca de 20. Seu `utilization` é a utilização do event loop no mesmo intervalo.
+
+Para ver quanto tempo uma chamada ao store esperou antes de ser tratada pelo Java, habilite o log de acesso do Tomcat no control plane com um padrão como `%{begin:msec}t %D %m %U` e compare seu tempo de início com `receivedAt + at`. Os relógios dos hosts devem estar sincronizados.
 
 ## Fluxo
 

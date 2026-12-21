@@ -70,8 +70,13 @@ test en échec et que le budget RPC worker-to-main de Vitest (`Timeout calling "
 étaient la seule erreur non gérée. Sur ce pool, cette forme correspond à une contention
 d'hôte plutôt qu'à une régression — les runs principaux 43018456551 et 43016357976 sont
 devenus rouges avec 902 tests sur 902 passant dans `packages/channels/github`. La première
-tentative conserve l'appel batché propre à npm ; seuls les workspaces que npm nomme comme
-échoués sont relancés, chacun individuellement.
+tentative conserve l'appel batché propre à npm. Chaque workspace éligible est relancé
+seul avec la moitié de la limite de workers de la lane (arrondi vers le bas,
+minimum un, fallback deux si non défini). La suite scripts utilise la même
+règle. Avec un nombre de retries supérieur à un, chaque nouvelle tentative
+nécessite une preuve de timeout fraîche de la tentative précédente. Une suite
+s'arrête sur un succès ou tout autre échec, même si une suite différente a
+encore besoin d'un retry.
 
 La lane de release accorde déjà cette même passe sur ses propres shards
 (`.github/scripts/run-release-workspace-tests.sh`), et les règles de preuve sont
@@ -350,11 +355,16 @@ est en contention plutôt que de supposer une régression de test.
 `QWEN_CI_VITEST_MAX_WORKERS` limite les processus Vitest dans les étapes
 listées ci-dessous (`VITEST_MAX_THREADS` / `VITEST_MAX_FORKS`, avec le minimum
 correspondant forcé à `1`) sur les runners auto-hébergés réservés dont le nom
-commence par `ecs-qwen-`. La variable est exportée uniquement par l'étape de
-test workspace CI principale et les étapes `workspace_tests` et
-`quality_scripts` de release ; les autres tests d'intégration exécutant Vitest
-qui arrivent dans le même pool réservé dans les workflows CI et release ne la
-consomment pas. Les jobs `integration_none` et `integration_docker` de release
+commence par `ecs-qwen-`. Le préfixe `ecs-qwen-` correspond intentionnellement
+à la fois au pool ECS Linux partagé (`ecs-qwen-*`) et aux runners ECS Windows
+auto-hébergés (`ecs-qwen-runner-win-hk-*`, labellisés `ecs-win`) : bien que
+`QWEN_CI_VITEST_MAX_WORKERS` ne soit exporté que par l'étape de test workspace
+CI principale Linux et les étapes `workspace_tests` et `quality_scripts` de
+release, les configs Vitest par workspace et les branches de timeout ECS par
+test lisent `RUNNER_NAME` directement, donc la lane ECS Windows hérite
+également de ces plafonds de 60 s et de ces branches ECS. Les autres tests
+d'intégration exécutant Vitest qui arrivent dans le même pool réservé dans les
+workflows CI et release ne consomment pas `QWEN_CI_VITEST_MAX_WORKERS`. Les jobs `integration_none` et `integration_docker` de release
 ont leur propre limite de forks, `QWEN_RELEASE_INTEGRATION_MAX_FORKS` (défaut
 `2`), exportée comme `VITEST_MAX_FORKS`.
 Le smoke E2E web-shell s'exécute sur le pool ARM64 avec ses deux workers
@@ -380,8 +390,8 @@ dépaquettent l'arborescence construite une seule fois par `test_build`.
 les shards passent.
 
 Le [design de sharding unitaire Linux](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-12-12-linux-unit-sharding.md)
-décrit comment CLI et core appairent les fichiers coûteux en utilisant des poids
-JUnit checked-in. Le résumé de job de chaque shard liste les durées Vitest de
+décrit comment CLI, core et web-shell appairent les fichiers coûteux en utilisant
+des poids JUnit checked-in. Le résumé de job de chaque shard liste les durées Vitest de
 première tentative par workspace. Les deux lanes se chevauchent, donc additionner
 ces durées surestime le temps écoulé.
 

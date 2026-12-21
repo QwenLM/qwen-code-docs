@@ -619,3 +619,166 @@ qwen mcp add searchapi \
 将 `${SEARCHAPI_MCP_TOKEN}` 替换为你的集成的 MCP token，或者将其设置为环境变量。token 放在 `X-MCP-Token` header 中，而不是 `Authorization` 中，SearchApi 将后者保留用于 OAuth。
 
 ---
+
+### Sofya
+
+Sofya 提供的托管 MCP 服务器，支持网络搜索、页面阅读、页面问答和多步研究。搜索结果来自 Sofya 自己的索引。搜索查询、你要求它读取的 URL 以及研究问题会被发送至 Sofya。
+
+- **文档：** https://sofya.co/docs
+- **费用：** 付费（预付费额度，按调用次数扣费）
+- **获取 API Key：** https://sofya.co/dashboard
+- **适用场景：** 带域名和日期过滤的网络搜索，以及将页面或文档（PDF、Word、电子表格）作为 Markdown 阅读
+
+#### 可用工具
+
+- `search`：网络或新闻搜索，可选择返回每个结果的页面文本
+- `fetch`：将页面或文档作为 Markdown 阅读
+- `extract`：从页面中获取一个特定答案
+- `research`：多步研究，返回带引用的报告
+
+该服务器还提供 `get_balance` 和 `buy_credits` 用于账户额度管理。
+
+#### 设置
+
+**方法 1：CLI 命令（远程 MCP）**
+
+```bash
+qwen mcp add sofya \
+  -t http \
+  "https://mcp.sofya.co/mcp" \
+  -H "Authorization: Bearer ${SOFYA_API_KEY}"
+```
+
+**方法 2：`settings.json`（远程 MCP）**
+
+```json
+{
+  "mcpServers": {
+    "sofya": {
+      "httpUrl": "https://mcp.sofya.co/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SOFYA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+将 `${SOFYA_API_KEY}` 替换为你的实际 API key，或者将其设置为环境变量。
+
+---
+
+### TinyFish
+
+TinyFish 的托管 MCP 服务器，支持网络搜索、以 Markdown/HTML/JSON 格式阅读页面，以及在真实浏览器中执行网站任务的 web agent。搜索查询、你要求它读取的 URL 以及你交给 web agent 的任务会被发送至 TinyFish。
+
+- **文档：** https://docs.tinyfish.ai/mcp-integration
+- **费用：** 参见 https://www.tinyfish.ai/pricing
+- **获取 API Key：** https://agent.tinyfish.ai/api-keys
+- **适用场景：** 使用一个服务器搜索并阅读结果页面，包括仅通过 JavaScript 渲染文本的页面，以及需要点击或表单的网站任务
+
+#### 可用工具
+
+- `search` — 带排序结果（标题、URL、摘要）的网络搜索，可选位置、语言、域名和日期过滤
+- `fetch_content` — 一次性以 Markdown、HTML 或 JSON 格式阅读最多 10 个 URL
+- `run_web_automation` — 在真实浏览器中执行网站目标（导航、点击、填写表单）并返回结果
+
+该服务器还提供 TinyFish 账户中的研究报告、数据集、页面监控和浏览器会话工具。
+
+#### 设置
+
+**方法 1：CLI 命令（远程 MCP）**
+
+```bash
+qwen mcp add tinyfish \
+  -t http \
+  "https://agent.tinyfish.ai/mcp" \
+  -H "X-API-Key: ${TINYFISH_API_KEY}"
+```
+
+**方法 2：`settings.json`（远程 MCP）**
+
+```json
+{
+  "mcpServers": {
+    "tinyfish": {
+      "httpUrl": "https://agent.tinyfish.ai/mcp",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+将 `${TINYFISH_API_KEY}` 替换为你的 TinyFish API key，或者将其设置为环境变量。key 放在 `X-API-Key` header 中。
+
+---
+
+### Parallel
+
+Parallel 提供的托管 MCP 服务器，支持网络搜索、页面阅读、研究、基于证据的决策、图片搜索和垂直搜索。搜索目标和查询、你要求它读取的 URL，以及研究、决策、图片或垂直搜索输入会被发送至 Parallel。数据处理详情请参阅 Parallel 的[隐私政策](https://parallel.ai/privacy-policy)和[服务条款](https://parallel.ai/terms-of-service)。
+
+- **文档：** https://docs.parallel.ai/integrations/mcp
+- **费用：** 无需 API key 可免费使用（速率限制较低）；API key 可添加 `web_research` 和更高速率限制（参见 [Parallel 定价](https://parallel.ai/pricing)）
+- **获取 API Key：** https://platform.parallel.ai
+- **适用场景：** 无需 API key 的网络搜索和页面阅读，认证用户可选研究和更高速率限制
+
+#### 可用工具
+
+- `web_search` — 搜索网络并返回相关摘录
+- `web_fetch` — 将特定 URL 作为相关摘录或完整 Markdown 阅读
+- `web_decisions` — 基于当前网络证据回答分类问题
+- `image_search` — 查找图片及其来源页面（无需 key 时使用 `fast` 模式）
+- `find_verticals`、`search_vertical` — 发现和支持的垂直领域搜索
+
+使用 API key 后，服务器还提供 `web_research`（研究一个问题并返回带引用的答案）和 `image_search` 的 `advanced` 模式。该服务器还提供 `send_feedback` 用于报告工具问题。
+
+#### 设置
+
+**方法 1：CLI 命令（远程 MCP，无需 key）**
+
+```bash
+qwen mcp add parallel -t http "https://mcp.parallel.ai/mcp"
+```
+
+**方法 2：`settings.json`（远程 MCP，无需 key）**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp"
+    }
+  }
+}
+```
+
+**方法 3：CLI 命令（远程 MCP，使用 key）**
+
+```bash
+qwen mcp add parallel \
+  -t http \
+  "https://mcp.parallel.ai/mcp" \
+  -H "Authorization: Bearer ${PARALLEL_API_KEY}"
+```
+
+**方法 4：`settings.json`（远程 MCP，使用 key）**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+将 `${PARALLEL_API_KEY}` 替换为你的实际 API key，或者将其设置为环境变量。
+无需 API key 时，使用方法 1 或方法 2 并省略 `Authorization` header；发送未设置的 `${PARALLEL_API_KEY}` header 会返回 HTTP 401。
+
+---

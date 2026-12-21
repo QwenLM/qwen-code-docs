@@ -46,7 +46,7 @@
 }
 ```
 
-Передайте `QWEN_GITHUB_CLIENT_SECRET` и отдельный случайный `QWEN_SERVER_TOKEN` через менеджер секретов. Проверка запуска на loopback требует токен для не-loopback `--allow-origin`, даже если `allowBearer: false` отключает bearer-вход на основном слушателе. Остановите прямой демон перед запуском этого:
+Передавайте `QWEN_GITHUB_CLIENT_SECRET` через менеджер секретов. `QWEN_SERVER_TOKEN` требуется только когда bearer-вход остаётся включённым (`allowBearer: true`); при `allowBearer: false` браузер входит исключительно через OAuth. Даже если `--allow-origin` не повторяет его, демон доверяет `publicOrigin` как browser origin для OAuth HTTP-запросов и WebSocket-обновлений; указание точного browser origin в `--allow-origin` делает настроенную браузерную поверхность явной. Если хост достигает GitHub или вашего OIDC-провайдера через HTTP-прокси, установите `HTTPS_PROXY` или `HTTP_PROXY` (и `NO_PROXY` для исключений) в окружении демона; запросы OAuth discovery, token, JWKS и userinfo учитывают их. Остановите прямой демон перед запуском этого:
 
 ```sh
 qwen serve --hostname 127.0.0.1 --port 4170 --require-auth --allow-origin https://qwen.example.com --oauth-config "$HOME/qwen-oauth.json"

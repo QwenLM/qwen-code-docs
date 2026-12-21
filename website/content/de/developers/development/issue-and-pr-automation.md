@@ -56,4 +56,18 @@ Dieser Workflow kümmert sich um das Paketieren und Veröffentlichen neuer Versi
 - **Was du tun solltest**:
   - Als Beitragender musst du für diesen Prozess nichts tun. Du kannst darauf vertrauen, dass deine Änderungen im nächsten Nightly-Release enthalten sind, sobald dein PR in den `main`-Branch gemergt wurde.
 
+### 4. CI-Fehlerberichte
+
+`.github/workflows/main-ci-failure-issue.yml` überwacht `E2E Tests`, `Managed Agent gate`, `SDK Java`, `SDK Python`, `Qwen Code CI` und `Desktop Checks`. Es meldet fehlgeschlagene `push`-Runs auf `main`, geplante Fehlschläge auf `main` von `Qwen Code CI`, `SDK Java` und `Desktop Checks`, manuell ausgelöste `SDK Java`-Fehlschläge sowie `Managed Agent gate`-Fehlschläge, die durch `pull_request` oder `pull_request_review` ausgelöst wurden. Veraltete Run-Versuche werden übersprungen.
+
+Fehlschläge auf dem Main-Branch und anerkannte Fehlschläge aus bereits gemergten PRs teilen sich ein Tracking-Issue pro Workflow. Offene PR-Fehlschläge werden auf dem jeweiligen PR gemeldet. Beim ersten Versuch werden reine Infrastruktur-Fehlschläge, die für ein Tracking-Issue qualifizieren, erneut ausgeführt ohne ein Issue zu erstellen, wenn der erneute Lauf ausgelöst werden kann; offene PR-Infrastruktur-Fehlschläge werden gemeldet ohne erneut ausgeführt zu werden. Spätere fehlgeschlagene Versuche und fehlgeschlagene erneute Auslösungen werden gemeldet.
+
+Sowohl Tracking-Issues als auch PR-Kommentare verwenden dieselbe Fehlerzusammenfassung. Der Zähler **Job logs analyzed** vergleicht die bereitgestellten Logdateien mit Jobs, deren Ergebnis `failure` ist. Eine Abweichung wird als unvollständige Abdeckung markiert: Logs können fehlen oder die Job-Liste unvollständig sein. Gleiche Anzahlen belegen weder vollständige Loginhalte noch eine vollständige Liste fehlgeschlagener Tests; leere Logs zählen dennoch, und abgebrochene oder zeitüberschrittene Jobs werden von der Gesamtzahl fehlgeschlagener Jobs ausgeschlossen. Ohne Einträge fehlgeschlagener Jobs besagt die Zusammenfassung, dass die Liste leer oder nicht verfügbar war. Jedes Vorkommen zeichnet seine eigene Zusammenfassung auf.
+
+Wenn GitHub bestätigt, dass ein Versuch keine Jobs hatte, verweist die Zusammenfassung auf die Run-Annotationen. Ein PR-Run ohne Jobs bleibt auf dem PR, auch wenn er gemergt wurde. Ein Main-Run bekommt trotzdem ein Tracking-Issue. Eine unvollständige Job-Liste qualifiziert sich niemals für diese Ausnahme.
+
+Wenn ein vorläufiger Qwen Code CI-Bericht ein Workflow-Aggregat erreicht, das nach dem Fehlschlag geschlossen wurde, prüft der Verfasser den letzten erfolgreichen Main-Push. Wenn dieser Push nach dem Fehlschlag gestartet wurde und jeder fehlgeschlagene Job dort bestanden hat, wird der Bericht als Kommentar hinzugefügt, ohne das Issue wieder zu öffnen. Fehlende Abdeckung oder eine erfolglose Suche bewahrt das normale Wiedereröffnungsverhalten.
+
+Eine fehlende Testkennung kann auch bedeuten, dass ein Log-Download fehlgeschlagen ist oder die Ausgabe keine erkannte Fehlerkennung enthielt. Verwende den Run-Link und die Namen fehlgeschlagener Jobs und Schritte zur Untersuchung.
+
 Wir hoffen, diese detaillierte Übersicht hilft dir weiter. Wenn du Fragen zu unserer Automatisierung oder unseren Prozessen hast, zögere nicht, sie zu stellen!

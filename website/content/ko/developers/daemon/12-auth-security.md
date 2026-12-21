@@ -122,9 +122,9 @@ Host 비교는 **대소문자를 구분하지 않습니다**. Express는 헤더 
 런타임 앱은 `allowOriginCors(originAllowlist)`를 무조건 설치합니다. 허용 목록은 `--allow-origin <pattern>` 항목(없을 수 있음)에서 시딩되고 Local Control이 활성화된 동안 런타임에 확장되는 `MutableOriginAllowlist`입니다(LAN origin이 리스너와 함께 추가/제거됨):
 
 - 일치하는 `Origin` 값은 `Access-Control-Allow-Origin`, `Access-Control-Allow-Headers`, `Access-Control-Allow-Methods`를 받습니다. `OPTIONS` 프리플라이트는 `204`를 반환합니다.
-- 일치하지 않는 `Origin` 값은 거부 모드와 동일한 결정론적 `403 { error: 'Request denied by CORS policy' }`를 받습니다.
+- 일치하지 않는 `Origin` 값은 `403 { error: 'Request denied by CORS policy', code: 'cors_origin_denied' }`를 받습니다. 런타임 방어벽은 이 일정한 인증 이전 본체에 `Access-Control-Allow-Origin: <rejected origin>`(`Vary: Origin`과 함께)를 에코하여 간단한 교차 origin 요청이 거부를 읽을 수 있도록 합니다. `Origin: null`과 부트스트랩 `denyBrowserOriginCors` 방어벽은 `Access-Control-*` 헤더 없이 본체만 유지하며, 프리플라이트 거부는 CORS 사양에 따라 스크립트에 불투명하게 유지됩니다.
 - `--allow-origin '*'`는 베어러 토큰이 필요합니다. 루프백 바인드에서는 미설정 시 부팅이 거부되지만, 루프백이 아닌 바인드에서는 생성된 임시 토큰이 가드를 충족합니다(거부는 루프백 전용).
-- 토큰 없이 HTTP(S) `--allow-origin` 값은 루프백 바인드에서 루프백 호스트로 제한됩니다. 루프백이 아닌 바인드에서는 생성된 토큰이 동일한 가드를 충족합니다. 루프백이 아닌 브라우저 origin은 모든 API 라우트에서 베어러로 인증되는데, 그렇지 않으면 데몬 사용자로 코드 실행을 포함한 전체 운영자 API를 실행할 수 있기 때문입니다. 인증 이전 예외는 Web Shell 문서/에셋 라우트와 MCP App 샌드박스(`/`, `/assets*`, `/mcp-app-sandbox`, 정확한 `/session/:id` 탐색), 그리고 `bearerAuth` 이전에 분기하여 베어러 대신 자체 `x-qwen-webhook-secret`로 인증하는 채널 웹훅 수신, 그리고 루프백 바인드에서만 `/health`(다른 곳에서 베어러 게이트됨)입니다.
+- 토큰 없이 HTTP(S) `--allow-origin` 값은 루프백 바인드에서 루프백 호스트로 제한됩니다. 루프백이 아닌 바인드에서는 생성된 토큰이 동일한 가드를 충족합니다. 루프백이 아닌 브라우저 origin은 모든 API 라우트에서 베어러로 인증되는데, 그렇지 않으면 데몬 사용자로 코드 실행을 포함한 전체 운영자 API를 실행할 수 있기 때문입니다. 인증 이전 예외는 Web Shell 문서/에셋 라우트와 MCP App 샌드박스(`/`, `/assets*`, `/manifest.webmanifest`, `/sw.js`, `/mcp-app-sandbox`, 정확한 `/session/:id` 탐색), 그리고 `bearerAuth` 이전에 분기하여 베어러 대신 자체 `x-qwen-webhook-secret`로 인증하는 채널 웹훅 수신, 그리고 루프백 바인드에서만 `/health`(다른 곳에서 베어러 게이트됨)입니다.
 - 명시적 브라우저 확장 origin은 토큰 없는 로컬 자동화 경로를 유지합니다. 시작 로그에서 토큰 없이 허용된 브라우저 origin이 전체 운영자 권한을 받음을 기록합니다.
 - `parseAllowOriginPatterns()`는 부트 시 패턴 구문을 검증합니다.
 - `allow_origin` 기능 태그는 이 모드가 설정된 경우에만 광고됩니다.

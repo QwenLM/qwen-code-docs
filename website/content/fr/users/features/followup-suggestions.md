@@ -31,14 +31,15 @@ Sur bureau, appuyez sur `Tab` ou `Right Arrow`, ou cliquez sur le texte suggér�
 
 La complétion au clavier nécessite une indication visible, un curseur à la fin du brouillon et aucune sélection. Au tactile, une fois que la frappe masque la suggestion, la flèche droite de la ligne d'édition déplace le curseur au lieu de compléter le brouillon.
 
-Lorsque le Web Shell priorise une action PR ou une tâche, il masque à la fois la prédiction inline et la liste de suggestions du modèle. Vous ne pouvez pas accepter une prédiction masquée avec un raccourci.
+Utilisez la barre d'outils de tâche au-dessus du composer pour ouvrir les détails de PR, les conflits locaux ou les sous-tâches échouées. Utilisez les touches fléchées gauche et droite pour vous déplacer entre les tâches et les raccourcis. Rejeter les suggestions de statut laisse vos tâches et votre suggestion inline disponibles. Les prompts de PR et les résumés de sous-tâches restent sous la réponse et remplissent un brouillon modifiable. Tant que les actions de statut sont disponibles, la liste classée des suggestions du modèle reste masquée.
 
 ## Chips de suivi cliquables
 
 Dans le Web Shell, définissez `ui.followupSuggestionCount` à `2` ou `3` pour afficher une liste cliquable d'options de suivi directement sous la dernière réponse de l'assistant, à la place de l'indication inline unique, ordonnées par probabilité décroissante :
 
-- Cliquer sur un chip soumet ce suivi immédiatement tout en laissant le texte de brouillon et les pièces jointes existants intacts.
-- Pour examiner le prompt complet d'abord, utilisez le contrôle d'édition à côté du chip. Vous pouvez modifier le texte et l'envoyer séparément ou annuler sans modifier votre brouillon. Pour les raccourcis PR, l'éditeur affiche les instructions derrière le libellé court.
+- Sélectionnez une suggestion pour mettre le texte complet dans le composer. Vous pouvez aussi la focaliser et appuyer sur `Enter` ou `Space`. Sur les appareils tactiles, sélectionner une suggestion ouvre le composer s'il est replié.
+- Si vous avez déjà un brouillon, la suggestion commence sur une nouvelle ligne après celui-ci. Votre texte existant, vos tags et pièces jointes restent en place. Vérifiez le brouillon combiné avant de l'envoyer. Les suggestions laissent le mode shell et les brouillons commençant par `!` ou `/` inchangés.
+- Les raccourcis PR sous une réponse remplissent les instructions complètes, y compris l'URL de la PR. Dans les détails séparés de l'en-tête PR, sélectionner le libellé envoie toujours le prompt et le crayon ouvre un aperçu.
 - Les chips remplacent l'indication ghost-text inline (et sur les appareils tactiles, le chip unique de remplissage) pour ce tour — un tour produit l'un ou l'autre, jamais les deux.
 - La frappe ne masque pas la liste. Si vous revenez à la session ou rechargez la page dans le même onglet dans les 30 minutes suivant l'apparition de la liste, le Web Shell peut restaurer une liste en cache sans autre appel de modèle. Vous devez toujours utiliser le même serveur, les mêmes identifiants et le même workspace, et la liste doit toujours correspondre à la dernière réponse au premier plan terminée. Les listes utilisées ou rejetées ne réapparaissent pas. Seuls les prompts que vous envoyez apparaissent dans l'historique des prompts.
 - Chaque chip fait de 2 à 80 caractères sans limite de nombre de mots ; les commandes slash (`/`) et shell (`!`) ne sont jamais émises sous forme de chips cliquables, afin qu'un seul clic ne puisse pas exécuter automatiquement une commande.
@@ -63,7 +64,7 @@ Le CLI interactif et le démon décident séparément, et ils n'appliquent pas l
 
 Les deux côtés exigent toutes les conditions suivantes :
 
-- Au moins 2 tours de modèle ont eu lieu dans la conversation
+- Le modèle a répondu au moins une fois, même si la première réponse ne contient que du texte
 - Le mode d'approbation n'est pas défini sur `plan`
 - La fonctionnalité est activée (activée par défaut — définissez `ui.enableFollowupSuggestions` à `false` pour la désactiver)
 

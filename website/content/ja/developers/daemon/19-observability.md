@@ -12,7 +12,7 @@
 | OpenTelemetry スパン計装          | `server.ts` `daemonTelemetryMiddleware`        | 分類されたデーモン API リクエストでテレメトリミドルウェアに到達したものは `withDaemonRequestSpan` でラップされます。属性には正規化されたルート、解決された場合のワークスペースハッシュ、sessionId、clientId、およびステータスコードが含まれます。権限ルートには専用スパンがあります。プロンプトのライフサイクルはエンドツーエンドでトレースされます。設定は `settings.json` の `telemetry` に存在します。                               |
 | OpenTelemetry デーモンパフォーマンスメトリクス           | `telemetry/*event-loop-lag*`, `daemon-metrics` | デーモンおよび ACP 子プロセスのイベントループラグゲージと、デーモン-子プロセス間パイプメッセージのバイト数ヒストグラム。                                                                                                                                                                                 |
 | `DaemonLogger` 構造化ファイルログ         | `serve/daemon-logger.ts`                       | 安定した、サイズローテーションされる `daemon.log` に追記します。アクティブな記録済みのサンプリング済み OTel スパンが存在する状態で出力された呼び出し元の `info` / `warn` / `error` レコードには `trace_id` と `span_id` が含まれます。ファイルレコードには `runId` と PID も含まれます。起動時に選択された安定/フォールバックパスを出力します。フルステータスはヘルス、問題、およびファイルコピー損失カウンタを公開します。 |
-| リクエストごとのアクセスログミドルウェア           | `server/access-log.ts`                         | 各リクエスト後に method/path、ステータス、所要時間、セッション、および最初の生のクライアント ID をログに記録します。60トークンのバースト / 毎秒2トークンのバケットが、超過トラフィックを5つの固定ステータスカウンタに集約します。ヘルス、ハートビート、および成功した SSE 除外はそのまま残ります。                                                                                                                  |
+| リクエストごとのアクセスログミドルウェア           | `server/access-log.ts`                         | 各リクエスト後に method/path、ステータス、所要時間、セッション、および最初の生のクライアント ID をログに記録します。ただし、集約された `304` 再検証は除外されます（下記の `304` ポーリングノートを参照）。60トークンのバースト / 毎秒2トークンのバケットが、超過トラフィックを5つの固定ステータスカウンタに集約します。ヘルス、ハートビート、および成功した SSE 除外はそのまま残ります。                                                                                                                  |
 | `/health`                                   | `server.ts` ルート                              | 生存プローブ。`?deep=1` を指定すると拡張詳細情報を返します。                                                                                                                                                                                                                                       |
 | `/capabilities`                             | `server.ts` ルート                              | プリフライト機能の検出。[`11-capabilities-versioning.md`](./11-capabilities-versioning.md) を参照してください。                                                                                                                                                                                      |
 | `/workspace/preflight`                      | ルート -> `DaemonStatusProvider`                | 構造化された準備状態セル: Node バージョン、CLI エントリ、ripgrep、git、npm。子プロセスが起動すると ACP レベルのセルも追加されます。                                                                                                                                                                       |
@@ -121,13 +121,6 @@ curl -N -H 'Accept: text/event-stream' \
 
 ステータスペイロードはデーモンのみに関するものです。`promptQueueWait` は、デーモンプロセスで観測されたプロンプト FIFO キューの待機サンプルを要約したものです。ACP 子プロセスのイベントループラグは意図的に `/daemon/status` に集約されていません。これは OTel ゲージ `qwen-code.acp.event_loop.lag` およびデーモンログに転送される標準エラーのストール行を通じて確認できます。
 
-新しい OTel メトリクス名:
-
-- `qwen-code.daemon.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
-- `qwen-code.acp.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
-- `qwen-code.daemon.prompt.queue_wait`、ミリ秒単位のヒストグラム。
-- `qwen-code.daemon.pipe.message_bytes`、`direction=inbound|outbound` を持つバイト単位のヒストグラム。
-
 ### 10. ファイルログが degradation またはレコード損失を起こしたか？
 
 フルデーモンステータスを使用します:
@@ -138,6 +131,13 @@ curl -s 'http://127.0.0.1:4170/daemon/status?detail=full' | \
 ```
 
 `stable` が通常のオーナーです。`fallback` は別のデーモンが stable ファミリを所有していることを意味し、`stderr-only` はファイルログが無効または利用できないことを意味します。意図的な同時実行下では `fallback/ok` が想定されます。`daemon_log_degraded` 警告はパスを含みません。実際のパスとロガーの問題コードについてはフル詳細をリクエストしてください。`runId` を使用して、stable ファイル内の再起動を分離します。
+
+新しい OTel メトリクス名:
+
+- `qwen-code.daemon.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
+- `qwen-code.acp.event_loop.lag`、`stat=mean|p50|p99|max` を持つミリ秒単位のゲージ。
+- `qwen-code.daemon.prompt.queue_wait`、ミリ秒単位のヒストグラム。
+- `qwen-code.daemon.pipe.message_bytes`、`direction=inbound|outbound` を持つバイト単位のヒストグラム。
 
 ### 11. デーモンはメモリプレッシャー下にあるか？
 
@@ -155,6 +155,33 @@ curl -s 'http://127.0.0.1:4170/daemon/status' | \
 さらに、これがカバーしない 2 つの点があります。まず、デーモンの**ルート**プロセスのみを対象とするため、`qwen --acp` 子プロセスが増大している場合、デーモン全体が `normal` を報告し続けることがあります。隣で `runtime.memory.children` を確認してください。これはライブな子プロセスの RSS を合計し、`sampled` で実際に報告した数を示します。次に、上昇するプレッシャーは、上記の制限された detached-retention 回収とは別に `daemon_memory_pressure` 警告を発生させます。一般的なヒープ削減メカニズムはありません。
 
 `--memory-pressure-mode off` の場合でも、上記のすべての数値は引き続き報告され、issue は発生しないため、トップレベルの `status` はそのまま維持されます。実際のワークロードに対してしきい値を調整している間、または `status` にアラートを設定していて未調整のシグナルでそれを動かしたくない場合は、`off` を使用してください。
+
+### 12. Hosted Turn がモデルに到達するのが遅いのはなぜか？
+
+Hosted Harness を `QWEN_SERVE_DEBUG=1` で起動します。各プロンプトに対して 1 行の `qwen serve debug: Hosted Turn timing {...}` を、最初のモデルイベント時に、またはイベント 없이 Turn が終了したときに書き込みます:
+
+- `receivedAt`: ワークポーラーがプロンプトを受信した時刻（エポックミリ秒）。行内の他のすべての時間はこれからのミリ秒です。プッシュリクエストはルートで開始します。
+- `marks`: `route`、`ready`（MCP とフック）、`admitted`（入力コミット済み、次に 202 送信）、`inputCommitted`（ユーザーメッセージ）、`modelSetup`、`configLoaded`、`configInitialized`、`authReady`、`requestPrepared`、`modelStarted`（リカバリースナップショットコミット済み、次にプロバイダー呼び出し）、そして `firstEvent` または `ended`。Turn が到達しなかったマークは欠落します。
+- `store`: Session Store が Turn 開始時に呼び出したもので、それぞれ開始時の `at` とレスポンスヘッダーまでの時間 `ms` を持ちます。まだオープン中の呼び出しには `ms` がありません。リストは行が書き込まれた時点で終了するため、Turn の後続の呼び出しは含まれません。
+- `loopBusyMs` と `loopUtilization`: `route` 以降のイベントループのビジー度。すべてのセッション合計です。
+
+キューイングされたメッセージが実行中の Turn に参加するとき、Harness は `qwen serve debug: Hosted guidance timing {...}` 行を書き込みます。これは同じ Turn の 2 つの応答間の一時期間をカバーします。行は同じフィールドを持ちます:
+
+- `receivedAt` は、メッセージを見つけた claim が開始した時刻です。
+- マークは次の通りです:
+  - `claimed`;
+  - `assistantCommitted`（前の応答のレコード）;
+  - `guidanceCommitted`（キューイングされたメッセージ）;
+  - 次のモデルリクエストの `requestPrepared`、`modelStarted`、`firstEvent`;
+  - `toolsExecuted`（そのリクエストがツールを呼び出すとき）;
+  - `firstText`（次の応答の最初のテキストが Harness に到達したとき）、または `ended`。
+- `store` はその間に行われた呼び出しをリストします: claim、コミット、およびツールの呼び出し。
+
+コールドオープンスロットを取得する各 create または load は、スロットを解放するときに `qwen serve debug: Hosted cold open timing {...}` 行を書き込みます。オープンが成功したかどうかに関係ありません。`promptId` を除く同じフィールドを持ち、`status`（ルートの応答の HTTP ステータス）を追加します。`receivedAt` はルートが開始した時刻です。マークは `slot`、`writer`（writer 取得済み）、`journal`（ジャーナル読み込み済み）、`recovered`（ジャーナルがリプレイされ、アクティベーションがインストール済み）、`sessionDiagnostics` と `executionDiagnostics`（ストアがサポートしている場合、モデル使用量と実行診断が復元済み）、そして `ended` です。
+
+`qwen serve debug: Hosted event loop delay {...}` 行が 5 秒ごとに、前の行からの遅延を出力します。これには 20 ms のサンプリング間隔が含まれるため、アイドルプロセスは約 20 を報告します。`utilization` は同じ間隔のイベントループ利用率です。
+
+ストア呼び出しが Java によって処理される前にどのくらい待機したかを確認するには、コントロールプレーンの Tomcat アクセスログを `%{begin:msec}t %D %m %U` などのパターンで有効にし、その begin 時間を `receivedAt + at` と比較します。ホストの時計は同期されている必要があります。
 
 ## フロー
 

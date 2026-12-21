@@ -79,9 +79,11 @@ qwen --continue -p "/goal"
 | `/goal resume`                       | 恢复符合条件的 Goal 并启动无头 Goal 工作。                                                 |
 | `/goal clear`                        | 清除 Goal，无需确认也不调用模型。                                                          |
 
+Goal 的质量取决于其完成条件。请参阅 [Goals](./goals.md) 了解验证器能判断和不能判断的内容，并使用 `qwen -p "/goal-draft <intent>"` 在设置目标之前让系统先起草目标。
+
 运行时调度的 Goal 续接段不计入 `--max-session-turns`，但真实用户 prompt 仍然计入。显式的 `--max-wall-time` 和 `--max-tool-calls` 预算继续生效；超过任一限制会在运行以预算特定的错误退出之前暂停 active 的 Goal 工作。
 
-使用 `--output-format stream-json` 时，每次 Goal 状态变更都会发出一个 `stream_event`，其 `event.type` 为 `goal_state`。即使没有 `--include-partial-messages` 也会发出此规范状态事件。当启用部分消息时，较旧的 `active_goal` 事件会作为兼容性投影跟随其后；自动化应将 `goal_state` 视为权威来源。
+使用 `--output-format stream-json` 时，每次 Goal 状态变更都会发出一个 `stream_event`，其 `event.type` 为 `goal_state`。即使没有 `--include-partial-messages` 也会发出此状态事件。过去作为兼容性投影跟随其后的 `active_goal` 事件不再发出；自动化读取 `goal_state`。
 
 > [!note]
 >
@@ -153,9 +155,11 @@ qwen -p "What is the capital of France?"
 The capital of France is Paris.
 ```
 
+打印响应后，CLI 可能仍会等待托管内存工作完成再退出。请参阅[托管内存完成](#托管内存完成)。
+
 ### JSON 输出
 
-以 JSON 数组形式返回结构化数据。所有消息都会被缓冲，并在会话完成时一起输出。此格式非常适合程序化处理和自动化脚本。
+以 JSON 数组形式返回结构化数据。所有消息都会被缓冲，并与最终结果一起输出。此格式非常适合程序化处理和自动化脚本。
 
 JSON 输出是一个消息对象数组。输出包含多种消息类型：系统消息（会话初始化）、助手消息（AI 响应）和结果消息（执行摘要）。
 
@@ -202,6 +206,7 @@ qwen -p "What is the capital of France?" --output-format json
     "uuid": "...",
     "session_id": "...",
     "is_error": false,
+    "terminal_reason": "completed",
     "duration_ms": 1234,
     "result": "The capital of France is Paris.",
     "usage": {...}
@@ -222,8 +227,17 @@ qwen -p "Explain TypeScript" --output-format stream-json
 ```json
 {"type":"system","subtype":"session_start","uuid":"...","session_id":"..."}
 {"type":"assistant","uuid":"...","session_id":"...","message":{...}}
-{"type":"result","subtype":"success","uuid":"...","session_id":"..."}
+{"type":"result","subtype":"success","uuid":"...","session_id":"...","is_error":false,"terminal_reason":"completed"}
 ```
+
+#### 终止原因（`terminal_reason`）
+
+JSON 和 stream-JSON 的 `result` 消息包含一个可选的 `terminal_reason` 字符串，用于标识轮次结束的原因。在旧版 CLI 的结果以及不发出 `result` 消息的退出路径中，该字段不存在；调用方应容忍缺失或不熟悉的值。
+
+- **非错误完成（`is_error: false`）：** `completed`、`max_tokens`、`model_refusal`、`hook_stopped`、`tool_ended_turn`、`session_token_limit`、`user_prompt_blocked`
+- **错误终止（`is_error: true`）：** `loop_detected`、`prompt_too_long`、`api_error`、`budget_exceeded`、`cancelled`、`structured_output_missing`、`execution_error`
+
+请注意，`max_tokens` 和 `model_refusal` 不会设置 `is_error: true`——请检查 `terminal_reason` 以区分被截断或内容过滤的响应与正常的 `completed` 轮次。
 
 与 `--include-partial-messages` 结合使用时，会实时发出额外的流事件（如 `message_start`、`content_block_delta` 等），用于实时更新 UI。
 
@@ -232,6 +246,16 @@ qwen -p "Explain TypeScript" --output-format stream-json
 ```bash
 qwen -p "Write a Python script" --output-format stream-json --include-partial-messages
 ```
+
+### 托管内存完成
+
+待处理的托管内存工作不会延迟 JSON 或 stream-JSON 输出中的最终 `result` 消息。在写入最终输出（JSON 格式中的 result 消息，或文本输出中的最终响应或错误）之后，CLI 通常会等待跟踪的提取、dreaming 和调度的 skill 审查任务完成，然后结束调用。因此，一次性进程可能会在输出写入后继续运行。在可复用的 stream-JSON 会话中，下一个序列化的轮次也可能在 stdin 保持打开时等待这些任务。
+
+`--input-format stream-json` 中的正常 EOF 会释放会话的内存等待宽限信号：当前轮次中已进行的等待会停止等待（其任务仍被跟踪），其余轮次在没有内存约束的情况下完成。当这些工作完成后，最终保留内存的 drain 会获得一个新的 5000 毫秒宽限期；到期后，CLI 停止等待内存，但不会取消前台工作或更改已发出的结果。宽限期不是从 EOF 开始计算的，也不会被前台工作消耗——即使前台轮次运行时间超过任何固定间隔，它仍会完成。这不是整个关闭过程的 5 秒限制：前台工作、输出刷新、录制和其他清理可能需要更长时间。一次性调用没有会话 EOF 时刻。其失败和取消终止各自获得 5000 毫秒的窗口；成功的一次性调用则等待其轮次启动的内存写入，并且仅受运行自身中止的限制，与基础行为一致。stdin 保持打开的会话在其轮次内在会话的宽限信号下等待。
+
+取消和运行预算中止会停止此等待，包括在最终输出写入后到达的情况；会话轮次上限退出也不会等待。停止等待不会取消底层的内存任务。在可复用会话中，未完成的任务仍被跟踪，以便在进程存活时进行后续等待。这是尽力完成：进程退出可能会放弃未完成的内存更新，并且它们不会在后续进程中自动恢复。接收结果或达到 EOF 截止时间都不保证所有内存写入已完成。如果已经写入了结果，则不会发出替代结果，因此消费者还应检查调用结果或进程退出状态。独立调度的内存元数据迁移不在此跟踪任务列表中，并在调用的 `Config` 关闭时被取消。
+
+两种 JSON 格式中结果的 `usage`，以及成功 JSON 输出中的 `stats`，在准备和发出结果时捕获遥测数据。它们可以包含已记录的托管内存使用量，但会省略之后记录的使用量。完成待处理的内存工作不会更新已发出的结果。因此，这些总计不保证调用的完整 token 或 API 核算；较早的结果不会减少实际模型使用量或成本。
 
 ### 输入格式
 
@@ -278,7 +302,7 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--append-system-prompt`     | 为本次运行向主会话系统 prompt 追加额外指令                                                                                                                                                                                                                                                                                                                                                                              | `qwen -p "query" --append-system-prompt "Focus on concrete findings."`   |
 | `--output-style`             | 本次运行的输出风格（`Concise`、`Proactive`、`Explanatory`、`Learning`、自定义风格名称，或 `default` 表示无）；覆盖 `general.outputStyle`                                                                                                                                                                                                                                                                                                | `qwen -p "query" --output-style Concise`                                 |
 | `--debug`, `-d`              | 启用调试模式                                                                                                                                                                                                                                                                                                                                                                                                            | `qwen -p "query" --debug`                                                |
-| `--safe-mode`                | 禁用所有自定义项（包括上下文文件、hooks、扩展、skills、MCP 服务器、自定义 subagents（仅加载内置 subagents）、权限规则、源自设置的审批模式覆盖、memory 功能和沙盒设置）以隔离问题；CLI 标志 `--yolo` 和 `--approval-mode` 仍然生效。请参阅[故障排除](../support/troubleshooting)。也可通过 `QWEN_CODE_SAFE_MODE=true` 进行设置。 | `qwen -p "query" --safe-mode`                                            |
+| `--safe-mode`                | 禁用所有自定义项（包括上下文文件、hooks、扩展、skills、MCP 服务器、自定义 subagents（仅加载内置 subagents）、权限规则、源自设置的审批模式覆盖、memory 功能、跨会话消息传递、LSP 和沙盒设置）以隔离问题；CLI 标志 `--yolo` 和 `--approval-mode` 仍然生效。请参阅[故障排除](../support/troubleshooting)。也可通过 `QWEN_CODE_SAFE_MODE=true` 进行设置。 | `qwen -p "query" --safe-mode`                                            |
 | `--model`, `-m`              | 本次运行使用的模型                                                                                                                                                                                                                                                                                                                                                                                                      | `qwen -p "query" --model qwen3-coder-plus`                               |
 | `--include-directories`      | 包含额外的目录                                                                                                                                                                                                                                                                                                                                                                                                          | `qwen -p "query" --include-directories src,docs`                         |
 | `--yolo`, `-y`               | 自动批准所有操作                                                                                                                                                                                                                                                                                                                                                                                                        | `qwen -p "query" --yolo`                                                 |
@@ -289,6 +313,14 @@ qwen -p "Write code" --output-format stream-json --include-partial-messages | jq
 | `--max-wall-time`            | 实际时间预算；接受 `90`（秒）、`30s`、`5m`、`1h`、`1.5h`                                                                                                                                                                                                                                                                                                                                                                | `qwen -p "..." --max-wall-time 10m`                                      |
 | `--max-tool-calls`           | 本次运行的累计工具调用预算                                                                                                                                                                                                                                                                                                                                                                                              | `qwen -p "..." --max-tool-calls 50`                                      |
 有关所有可用配置选项、设置文件和环境变量的完整详细信息，请参阅[配置指南](../configuration/settings)。
+
+### 小上下文窗口中的工具 schema
+
+`--max-tool-calls 0` 限制工具执行；它不会从模型请求中移除工具 schema。`--safe-mode` 也会保留内置工具并忽略源自设置的 `tools.eager` 允许列表，因此它不是纯文本模式。
+
+在 safe 或 bare 模式之外，使用 [`tools.eager`](../configuration/settings#tools) 延迟未列出的、非豁免的工具 schema。空列表会延迟所有非豁免的 eager 工具，但豁免工具和其他 schema 揭示路径仍可能贡献到请求中。启用 safe 模式时，使用 `--exclude-tools <name,...>` 来移除不需要的内置工具。排除会禁用这些工具，而不是通过延迟发现使其保持可用。升级后请重新检查工具名称和生成的请求；内置集可能在版本之间发生变化。
+
+对完整的序列化输入进行预算，包括系统指令、历史和工具 schema，以及请求的输出。延迟和输出限制不保证输入适合：过大的初始请求仍可能在生成之前被拒绝。不要依赖 schema 大小的预检警告来建立与提供商上下文限制的兼容性。
 
 ## 无人值守运行的安全性
 

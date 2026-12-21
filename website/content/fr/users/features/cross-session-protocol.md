@@ -172,6 +172,8 @@ celui qu'elle a vu :
 | `QWEN_CODE_MESSAGING_TOKEN` de l'environnement de la cible elle-même            | un processus démarré par cette session | livré selon la valeur par défaut de parité ; `origin="own-process"`                |
 | Un jeton de contrôleur `qpc_<64 hex>` généré avec `qwen sessions controllers add` | un programme de confiance pour l'utilisateur | livré selon la valeur par défaut de parité ; `origin="controller"` avec le label de l'octroi |
 
+Une boîte de réception ACP partagée accepte les identifiants du registre et du contrôleur. L'identifiant own-process n'est disponible que lorsque la boîte de réception appartient à une seule session.
+
 Une première ligne qui n'est pas une ligne d'authentification, ou qui
 présente un jeton ne correspondant à aucun des trois, coupe la connexion
 silencieusement. Lorsque l'enregistrement n'a pas de `ipcToken`,
@@ -219,6 +221,8 @@ sert à rien.
 | `toSessionId` | Le `sessionId` que vous avez lu dans l'enregistrement. Un récepteur détenant un identifiant différent répond `misaddressed`. Envoyez-le toujours.                                                                              |
 | `priority`    | `"now"` ou `"next"` ; tout le reste est lu comme `"next"`. Conservé pour un futur chemin d'interruption ; aujourd'hui le récepteur met les deux en file pour le prochain tour.                                                 |
 | `message`     | `role` doit être `"user"` ; `content` une chaîne non vide.                                                                                                                                                                    |
+
+Après `/clear`, une boîte de réception ACP partagée reconnaît également l'ID original publié de la session comme un alias lorsqu'il se résout en exactement une session enregistrée. Un ID correspondant à plusieurs sessions enregistrées reçoit `misaddressed`.
 
 Les champs inconnus sont ignorés.
 
@@ -304,15 +308,8 @@ Dans l'ordre :
    lorsque `fromMode` nomme la même classe de review que celle du
    récepteur, et mis en attente dans tous les autres cas, y compris
    lorsque `fromMode` est absent.
-4. **Mise en attente.** Jusqu'à 50 messages attendent. Un message
-   arrivant dans un buffer plein est `dropped` avec `queue-full` plutôt
-   que d'évincer un message déjà en attente. Un message en attente
-   expire après `agents.crossSessionHeldExpiry` (`1m`, `5m`, `10m`,
-   `never` ; par défaut `5m`). L'utilisateur libère ou refuse depuis
-   `/peers` ; un changement de mode réévalue le backlog.
-5. **File d'attente.** Un message accepté rejoint la file d'entrée de la
-   session, qui contient au maximum 50 messages de pairs. Une file pleine
-   est aussi `dropped` avec `queue-full`.
+4. **Mise en attente.** Une session pilotée par un programme via ACP n'a personne pour examiner une mise en attente, donc elle répond `refused` à la place. Ailleurs, jusqu'à 50 messages attendent. Un message arrivant dans un buffer plein est `dropped` avec `queue-full` plutôt que d'évincer un message déjà en attente. Un message en attente expire après `agents.crossSessionHeldExpiry` (`1m`, `5m`, `10m`, `never` ; par défaut `5m`). L'utilisateur libère ou refuse depuis `/peers` ; un changement de mode réévalue le backlog.
+5. **File d'attente.** Un message accepté rejoint la file d'entrée de la session, qui contient au maximum 50 messages de pairs. Une session pilotée par un programme via ACP accorde aux messages de pairs leur propre allocation de 20 slots, séparée de ses 20 slots pour les résultats d'arrière-plan. Une allocation pleine est `dropped` avec `queue-full`. L'hôte ACP envoie `expired` pour les messages de pairs non lus détachés lorsque la conversation change ou se ferme.
 
 Un expéditeur n'a pas à découvrir les limites à la dure : une session
 Qwen Code les reflète par adresse et refuse son propre envoi avant de
@@ -360,12 +357,12 @@ l'enveloppe sont neutralisées dans `content`.
 - **Rapport de noms identiques.** `qwen sessions ps` et `list_agents` ne
   signalent pas les enregistrements qui entrent encore en collision.
 - **Messages entrants vers les sessions pilotées par ACP.** Une session
-  qu'un programme pilote via ACP — lancée par le démon ou non —
-  s'enregistre et peut envoyer, mais répond `refused` à tout ce qui lui
-  est envoyé : une mise en attente est une question posée à une personne,
-  et personne ne surveille une liste d'attente en son nom. L'endroit où
-  un message en attente devrait apparaître pour ces sessions — son
-  client, ou l'API propre du démon — reste ouvert.
+  qu'un programme pilote via ACP (lancée par le démon ou non) prend les
+  messages que ses règles acceptent, mais elle ne peut pas présenter un
+  message mis en attente, donc un message qui serait mis en attente
+  reçoit la réponse `refused`. L'endroit où un message en attente devrait
+  apparaître pour ces sessions (son client, ou l'API propre du démon)
+  reste ouvert.
 - **Les sessions derrière une seule boîte de réception sont un seul
   expéditeur pour chaque pair.** Un processus hébergeant plusieurs
   sessions envoie avec une seule adresse `from`, donc le budget par

@@ -45,7 +45,7 @@ Chaque `WorkspaceRuntime` actif possède une instance `HttpAcpBridge`. La produc
 | `defaultEntry`  | `SessionEntry \| null`          | La session "unique" utilisée lorsque `sessionScope: 'single'`.                                                                                                                                                                                                                                                                                                                                                 |
 | `defaultPolicy` | `PermissionPolicy`              | Configuré via `BridgeOptions.permissionPolicy`.                                                                                                                                                                                                                                                                                                                                                         |
 | `mediator`      | `MultiClientPermissionMediator` | Un par instance de bridge.                                                                                                                                                                                                                                                                                                                                                                                 |
-| Constantes       | —                               | `DEFAULT_INIT_TIMEOUT_MS = 10_000`, `MCP_RESTART_TIMEOUT_MS = 300_000`, `DEFAULT_MAX_SESSIONS = 32`, `MAX_EVENT_RING_SIZE = 1_000_000`, `DEFAULT_PERMISSION_TIMEOUT_MS = 0`, `DEFAULT_MAX_PENDING_PER_SESSION = 64`.                                                                                                                                                                                     |
+| Constantes       | —                               | `DEFAULT_INIT_TIMEOUT_MS = 10_000`, `MCP_RESTART_TIMEOUT_MS = 300_000`, `DEFAULT_MAX_SESSIONS = 128`, `MAX_EVENT_RING_SIZE = 1_000_000`, `DEFAULT_PERMISSION_TIMEOUT_MS = 0`, `DEFAULT_MAX_PENDING_PER_SESSION = 64`.                                                                                                                                                                                     |
 
 **Invariant `isDying`** : tout chemin de démontage doit définir `ChannelInfo.isDying = true` de manière synchrone **avant** d'attendre `channel.kill()`. `ensureChannel` traite un canal mourant comme absent et en lance un nouveau. Sans cet indicateur, un `spawnOrAttach` concurrent arrivant pendant la fenêtre de grâce SIGTERM (jusqu'à 10s) s'attacherait à un transport sur le point de se fermer et le sessionId de l'appelant retournerait une 404 à chaque suivi. Le démontage inclut les échecs d'initialisation, les échecs de spawn sur canal vide, l'expiration d'inactivité du workspace, et l'arrêt ; fermer la dernière Session libère uniquement son bail et programme la politique d'inactivité du workspace.
 
@@ -124,6 +124,16 @@ sequenceDiagram
 
 Les échecs à la fin de la file sont **ignorés** afin que le rejet d'un prompt précédent n'empoisonne pas les prompts suivants ; l'appelant d'origine reçoit toujours le rejet sur sa propre promesse retournée. Le `transportClosedReject` mis en cache sur la session met en concurrence la promesse du prompt avec `channel.exited` afin qu'un enfant crashé remonte immédiatement au lieu de bloquer.
 
+### Métadonnées de prompt resource-link
+
+Lorsque l'enfant ACP convertit un `resource_link` avec un URI non-`file://` en entrée modèle, il conserve la référence ` @URI` et inclut le `name` fourni par le client comme nom de fichier d'origine. Par exemple, `{ "type": "resource_link", "uri": "https://example.com/objects/7f9a2c", "name": "季度报告.csv" }` devient :
+
+```text
+ @https://example.com/objects/7f9a2c (original filename: "季度报告.csv")
+```
+
+Le nom est entre guillemets JSON afin que les guillemets et les sauts de ligne restent des métadonnées non ambiguës. Les noms vides et les entrées héritées sans nom conservent le texte URI seul. Cette conversion ne récupère pas les ressources non-file et n'infère pas de noms de fichier à partir des chemins URI ; les liens `file://` continuent par le chemin de résolution de fichier existant.
+
 ### Flux de permissions (haut niveau)
 
 ```mermaid
@@ -201,7 +211,7 @@ sequenceDiagram
 | `channelFactory`                              | `defaultSpawnChannelFactory`                       | Fabrique d'enfant ACP enfichable.                                                                                          |
 | `initializeTimeoutMs`                         | `DEFAULT_INIT_TIMEOUT_MS = 10_000`                 | Timeout du handshake `initialize` ACP.                                                                                   |
 | `sessionRestoreTimeoutMs`                     | `60_000`                                           | Timeout de `loadSession` / `unstable_resumeSession` ACP ; par défaut 60s, et un timeout d'initialize configuré explicitement peut l'augmenter mais jamais le diminuer.      |
-| `maxSessions`                                 | `DEFAULT_MAX_SESSIONS = 32`                        | Limite de `byId.size`. `0` / `Infinity` = illimité ; NaN/négatif lève une erreur.                                                |
+| `maxSessions`                                 | `DEFAULT_MAX_SESSIONS = 128`                       | Limite de `byId.size`. `0` / `Infinity` = illimité ; NaN/négatif lève une erreur.                                                |
 | `eventRingSize`                               | `DEFAULT_RING_SIZE` (depuis `eventBus.ts`)           | Anneau d'événements par session ; limité souple à `MAX_EVENT_RING_SIZE`.                                                         |
 | `permissionResponseTimeoutMs`                 | `DEFAULT_PERMISSION_TIMEOUT_MS = 0`                | Temps horloge par requête pour le médiateur ; `0` le désactive.                                                                                                     |
 | `maxPendingPermissionsPerSession`             | `DEFAULT_MAX_PENDING_PER_SESSION = 64`             | Contre-pression sur les agents à fort volume.                                                                                   |
@@ -246,7 +256,12 @@ En plus des appels principaux `spawnOrAttach`, `sendPrompt`, `cancelSession`,
 
 `BridgeSpawnRequest.sessionScope` a été renommé de `'per-client'` à
 `'thread'`. `BridgeRestoredSession` contient désormais `compactedReplay`,
-`liveJournal` et `lastEventId`. Ces champs de relecture sont une fenêtre
+`liveJournal`, `lifecycleReplay` et `lifecycleReplayIncomplete` optionnels, ainsi que
+`lastEventId`. Le supplément de cycle de vie contient au plus 1024 trames
+de métadonnées uniquement depuis la fenêtre de relecture en mémoire lors du rafraîchissement d'une page persistée ; il
+peut chevaucher cette page. Un indicateur incomplete vrai signifie une couverture
+de cycle de vie indisponible, dégradée ou tronquée. Ni le supplément ni un indicateur faux ne promet
+un historique complet ni un statut en cours d'exécution. Ces champs de relecture sont une fenêtre
 mémoire bornée pour les sessions live, limitée par `BridgeOptions.compactedReplayMaxBytes`
 (par défaut 4 MiB, plafond dur 256 MiB). Le `liveJournal` en cours est
 limité séparément par `BridgeOptions.maxJournalEvents` (par défaut 10 000 entrées
@@ -260,6 +275,9 @@ id `history_truncated` ; si des entrées de journal ont été supprimées,
 Ses compteurs retained et truncated décrivent les événements source, pas les entrées
 de relecture. La transcription persistée complète reste sur disque et n'est pas
 exposée par cette réponse du bridge.
+
+Un chargement paginé saute le rafraîchissement de page persistée lorsqu'un tour au premier plan, en arrière-plan ou Goal est actif ou qu'une interaction est en attente, servant à la place la relecture en mémoire disponible. Si une activité démarre pendant une lecture, le bridge conserve la relecture live et évite les lectures de rafraîchissement supplémentaires, y compris la traversée de pages vides. Les backfills d'ancre de pagination pour une fenêtre de relecture tronquée restent séparés de ce rafraîchissement.
+
 `BridgeClientRequestContext` est le contexte de requête transmis à travers les
 appels de bridge ; il contient `clientId`, `fromLoopback: boolean` et `promptId`.
 

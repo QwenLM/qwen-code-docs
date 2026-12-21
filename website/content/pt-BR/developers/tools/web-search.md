@@ -619,3 +619,166 @@ qwen mcp add searchapi \
 Substitua `${SEARCHAPI_MCP_TOKEN}` pelo token MCP da sua integração, ou defina-o como uma variável de ambiente. O token vai no header `X-MCP-Token`, não em `Authorization`, que a SearchApi reserva para OAuth.
 
 ---
+
+### Sofya
+
+Um servidor MCP hospedado da Sofya com busca na web, leitura de páginas, resposta a perguntas sobre uma página e pesquisa em múltiplas etapas. Os resultados da busca vêm do índice próprio da Sofya. As consultas de busca, as URLs que você solicita para leitura e as perguntas de pesquisa são enviadas à Sofya.
+
+- **Documentação:** https://sofya.co/docs
+- **Custo:** Pago (créditos pré-pagos, cobrado por chamada)
+- **Obter Chave de API:** https://sofya.co/dashboard
+- **Ideal para:** Busca na web com filtros de domínio e data, e leitura de páginas ou documentos (PDF, Word, planilhas) como Markdown
+
+#### Ferramentas Disponíveis
+
+- `search`: Busca na web ou de notícias, opcionalmente retornando o texto da página de cada resultado
+- `fetch`: Ler páginas ou documentos como Markdown
+- `extract`: Obter uma resposta específica de uma página
+- `research`: Pesquisa em múltiplas etapas retornando um relatório com citações
+
+O servidor também expõe `get_balance` e `buy_credits` para os créditos da conta.
+
+#### Configuração
+
+**Método 1: Comando CLI (MCP Remoto)**
+
+```bash
+qwen mcp add sofya \
+  -t http \
+  "https://mcp.sofya.co/mcp" \
+  -H "Authorization: Bearer ${SOFYA_API_KEY}"
+```
+
+**Método 2: `settings.json` (MCP Remoto)**
+
+```json
+{
+  "mcpServers": {
+    "sofya": {
+      "httpUrl": "https://mcp.sofya.co/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SOFYA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Substitua `${SOFYA_API_KEY}` pela sua chave de API real, ou defina-a como uma variável de ambiente.
+
+---
+
+### TinyFish
+
+Servidor MCP hospedado da TinyFish, com busca na web, leitura de páginas como Markdown, HTML ou JSON, e um agente web que executa tarefas em um site em um navegador real. As consultas de busca, as URLs que você solicita para leitura e as tarefas que você dá ao agente web são enviadas à TinyFish.
+
+- **Documentação:** https://docs.tinyfish.ai/mcp-integration
+- **Custo:** Consulte https://www.tinyfish.ai/pricing
+- **Obter Chave de API:** https://agent.tinyfish.ai/api-keys
+- **Ideal para:** Buscar e depois ler as páginas de resultado com um único servidor, incluindo páginas que só renderizam seu texto com JavaScript, e tarefas em sites que precisam de cliques ou formulários
+
+#### Ferramentas Disponíveis
+
+- `search` — Busca na web com resultados classificados (título, URL, snippet), com filtros opcionais de localização, idioma, domínio e data
+- `fetch_content` — Ler até 10 URLs de uma vez como Markdown, HTML ou JSON
+- `run_web_automation` — Executar um objetivo em um site em um navegador real (navegando, clicando, preenchendo formulários) e retornar o resultado
+
+O servidor também expõe ferramentas para relatórios de pesquisa, conjuntos de dados, monitores de página e sessões de navegador em uma conta TinyFish.
+
+#### Configuração
+
+**Método 1: Comando CLI (MCP Remoto)**
+
+```bash
+qwen mcp add tinyfish \
+  -t http \
+  "https://agent.tinyfish.ai/mcp" \
+  -H "X-API-Key: ${TINYFISH_API_KEY}"
+```
+
+**Método 2: `settings.json` (MCP Remoto)**
+
+```json
+{
+  "mcpServers": {
+    "tinyfish": {
+      "httpUrl": "https://agent.tinyfish.ai/mcp",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Substitua `${TINYFISH_API_KEY}` pela sua chave de API da TinyFish, ou defina-a como uma variável de ambiente. A chave vai no header `X-API-Key`.
+
+---
+
+### Parallel
+
+Um servidor MCP hospedado da Parallel com busca na web, leitura de páginas, pesquisa, decisões baseadas em evidências, busca de imagens e busca vertical. Os objetivos e consultas de busca, as URLs que você solicita para leitura, e as entradas de pesquisa, decisão, imagem ou busca vertical são enviadas à Parallel. Consulte a [Política de Privacidade](https://parallel.ai/privacy-policy) e os [Termos de Serviço](https://parallel.ai/terms-of-service) da Parallel para detalhes sobre o tratamento de dados.
+
+- **Documentação:** https://docs.parallel.ai/integrations/mcp
+- **Custo:** Gratuito sem chave de API com limites de taxa menores; uma chave de API adiciona `web_research` e limites maiores (consulte [preços da Parallel](https://parallel.ai/pricing))
+- **Obter Chave de API:** https://platform.parallel.ai
+- **Ideal para:** Busca na web e leitura de páginas sem chave de API, com pesquisa opcional e limites maiores para usuários autenticados
+
+#### Ferramentas Disponíveis
+
+- `web_search` — Buscar na web e retornar trechos relevantes
+- `web_fetch` — Ler URLs específicas como trechos relevantes ou Markdown completo
+- `web_decisions` — Responder a perguntas digitadas a partir de evidências web atuais
+- `image_search` — Encontrar imagens e suas páginas de origem (modo `fast` sem chave)
+- `find_verticals`, `search_vertical` — Descobrir e pesquisar verticais suportadas
+
+Com uma chave de API, o servidor também oferece `web_research` (pesquisar uma pergunta e retornar uma resposta com citações) e o modo `advanced` para `image_search`. O servidor também expõe `send_feedback` para reportar problemas com ferramentas.
+
+#### Configuração
+
+**Método 1: Comando CLI (MCP Remoto, sem chave)**
+
+```bash
+qwen mcp add parallel -t http "https://mcp.parallel.ai/mcp"
+```
+
+**Método 2: `settings.json` (MCP Remoto, sem chave)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp"
+    }
+  }
+}
+```
+
+**Método 3: Comando CLI (MCP Remoto, com chave)**
+
+```bash
+qwen mcp add parallel \
+  -t http \
+  "https://mcp.parallel.ai/mcp" \
+  -H "Authorization: Bearer ${PARALLEL_API_KEY}"
+```
+
+**Método 4: `settings.json` (MCP Remoto, com chave)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Substitua `${PARALLEL_API_KEY}` pela sua chave de API real, ou defina-a como uma variável de ambiente.
+Sem uma chave de API, use o Método 1 ou o Método 2 e omita o header `Authorization`; enviar um header `${PARALLEL_API_KEY}` não definido retorna HTTP 401.
+
+---

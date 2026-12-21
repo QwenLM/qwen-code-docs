@@ -187,11 +187,25 @@ O diretório de dados privado padrão é `<Qwen home>/managed-local`, normalment
 qwen serve --managed --managed-data-dir /absolute/private/data --open
 ```
 
-O diretório deve estar fora de cada worktree Git. Um launcher pode usá-lo por
-vez; o Java também mantém um lock exclusivo de arquivo de banco de dados. As portas e credenciais
-privadas do serviço permanecem estáveis entre reinicializações. Uma porta privada ocupada por
-outra aplicação causa falha na inicialização; escolha um diretório de dados novo e diferente
-ou pare o serviço conflitante em vez de editar fatos persistidos.
+O diretório deve estar fora de cada worktree Git do projeto (caminhos `~/` são
+expandidos em relação ao seu diretório home), não pode ser seu diretório home
+ou o diretório home do Qwen, não pode estar dentro de um diretório de metadados
+`.git` e não deve conter o separador de lista de caminhos da plataforma (`:` no
+POSIX, `;` no Windows). Se seu diretório home em si (`~/.git`) ou um `~/.qwen`
+que não seja symlink (`~/.qwen/.git`) contiver metadados Git — por exemplo, um
+repositório de dotfiles — um diretório de dados não rastreado abaixo dele é
+permitido e automaticamente isolado com um `.gitignore` privado (`*`) e
+`GIT_CEILING_DIRECTORIES`; dados rastreados no índice, `HEAD`, qualquer branch,
+tag ou ref remoto, histórico alcançável ou pseudo-refs (por exemplo, um caminho
+que `git reset --hard` poderia restaurar) e repositórios de projeto permanecem
+rejeitados. Remover o rastreamento atual não apaga o histórico alcançável; se o
+caminho já foi commitado lá, reescreva esse histórico ou escolha um diretório
+de dados diferente. Um launcher pode usá-lo por vez; o Java também mantém um
+lock exclusivo de arquivo de banco de dados. As portas e credenciais privadas
+do serviço permanecem estáveis entre reinicializações. Uma porta privada
+ocupada por outra aplicação causa falha na inicialização; escolha um diretório
+de dados novo e diferente ou pare o serviço conflitante em vez de editar fatos
+persistidos.
 
 A inicialização cria um Workspace padrão de propriedade da aplicação e sua concessão OWNER
 por meio da API idempotente existente de Workspace. Para usar um projeto local existente,

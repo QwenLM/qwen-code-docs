@@ -6,6 +6,8 @@ Il existe trois méthodes principales pour mettre des extensions à disposition 
 - [GitHub Releases](#mise-à-disposition-via-github-releases)
 - [Registre npm](#mise-à-disposition-via-le-registre-npm)
 
+Vous pouvez publier une extension via l'une de ces sources sans la soumettre au dépôt Qwen Code. Partagez la commande d'installation de votre source choisie avec les utilisateurs. Si vous publiez un marketplace, les utilisateurs peuvent [l'ajouter comme source](./introduction.md#managing-marketplace-sources) pour parcourir ses plugins dans l'onglet **Discover**.
+
 Les mises à disposition via un dépôt Git sont généralement l'approche la plus simple et la plus flexible, tandis que les GitHub Releases peuvent être plus efficaces lors de l'installation initiale car elles sont distribuées sous forme d'archives uniques au lieu de nécessiter un clone Git qui télécharge chaque fichier individuellement. Les GitHub Releases peuvent également contenir des archives spécifiques à une plateforme si vous devez distribuer des fichiers binaires spécifiques à une plateforme. Les mises à disposition via le registre npm sont idéales pour les équipes qui utilisent déjà npm pour la distribution de paquets, en particulier avec des registres privés.
 
 ## Mise à disposition via un dépôt Git
@@ -50,26 +52,26 @@ Les archives personnalisées peuvent également être utilisées si vous souhait
 
 Pour garantir que Qwen Code puisse trouver automatiquement le bon actif de mise à disposition pour chaque plateforme, vous devez suivre cette convention de nommage. La CLI recherchera les actifs dans l'ordre suivant :
 
-1. **Spécifique à la plateforme et à l'architecture :** `{plateforme}.{architec}.{nom}.{extension}`
-2. **Spécifique à la plateforme :** `{plateforme}.{nom}.{extension}`
+1. **Spécifique à la plateforme et à l'architecture :** `{platform}.{arch}.{name}.{extension}`
+2. **Spécifique à la plateforme :** `{platform}.{name}.{extension}`
 3. **Générique :** Si un seul actif est fourni, il sera utilisé comme solution de repli générique.
 
-- `{nom}` : Le nom de votre extension.
-- `{plateforme}` : Le système d'exploitation. Les valeurs prises en charge sont :
+- `{name}` : Le nom de votre extension.
+- `{platform}` : Le système d'exploitation. Les valeurs prises en charge sont :
   - `darwin` (macOS)
   - `linux`
   - `win32` (Windows)
-- `{architec}` : L'architecture. Les valeurs prises en charge sont :
+- `{arch}` : L'architecture. Les valeurs prises en charge sont :
   - `x64`
   - `arm64`
 - `{extension}` : L'extension de fichier de l'archive (par exemple `.tar.gz` ou `.zip`).
 
 **Exemples :**
 
-- `darwin.arm64.mon-outil.tar.gz` (spécifique aux Mac Apple Silicon)
-- `darwin.mon-outil.tar.gz` (pour tous les Mac)
-- `linux.x64.mon-outil.tar.gz`
-- `win32.mon-outil.zip`
+- `darwin.arm64.my-tool.tar.gz` (spécifique aux Mac Apple Silicon)
+- `darwin.my-tool.tar.gz` (pour tous les Mac)
+- `linux.x64.my-tool.tar.gz`
+- `win32.my-tool.zip`
 
 #### Structure d'archive
 
@@ -82,7 +84,7 @@ Le reste de la disposition doit ressembler exactement à une extension typique, 
 Voici un exemple de workflow GitHub Actions qui construit et publie une extension Qwen Code pour plusieurs plateformes :
 
 ```yaml
-name: Publier l'extension
+name: Release Extension
 
 on:
   push:
@@ -95,35 +97,35 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      - name: Configurer Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
           node-version: '22'
 
-      - name: Installer les dépendances
+      - name: Install dependencies
         run: npm ci
 
-      - name: Construire l'extension
+      - name: Build extension
         run: npm run build
 
-      - name: Créer les actifs de mise à disposition
+      - name: Create release assets
         run: |
           npm run package -- --platform=darwin --arch=arm64
           npm run package -- --platform=linux --arch=x64
           npm run package -- --platform=win32 --arch=x64
 
-      - name: Créer la GitHub Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           files: |
-            release/darwin.arm64.mon-outil.tar.gz
-            release/linux.arm64.mon-outil.tar.gz
-            release/win32.arm64.mon-outil.zip
+            release/darwin.arm64.my-tool.tar.gz
+            release/linux.arm64.my-tool.tar.gz
+            release/win32.arm64.my-tool.zip
 ```
 
 ## Mise à disposition via le registre npm
 
-Vous pouvez publier des extensions Qwen Code en tant que paquets npm scopés ou non scopés (par exemple `@votre-org/mon-extension` ou `mon-extension`). Cela convient parfaitement lorsque :
+Vous pouvez publier des extensions Qwen Code en tant que paquets npm scopés ou non scopés (par exemple `@your-org/my-extension` ou `my-extension`). Cela convient parfaitement lorsque :
 
 - Votre équipe utilise déjà npm pour la distribution de paquets
 - Vous avez besoin d'un support de registre privé avec une infrastructure d'authentification existante
@@ -136,13 +138,13 @@ Votre paquet npm doit inclure un manifeste pris en charge à la racine du paquet
 Une structure de paquet minimale ressemble à ceci :
 
 ```
-mon-extension/
+my-extension/
 ├── package.json
 ├── qwen-extension.json
-├── QWEN.md              # fichier de contexte optionnel
-├── commands/             # commandes personnalisées optionnelles
-├── skills/               # compétences personnalisées optionnelles
-└── agents/               # sous-agents personnalisés optionnels
+├── QWEN.md              # optional context file
+├── commands/             # optional custom commands
+├── skills/               # optional custom skills
+└── agents/               # optional custom subagents
 ```
 
 Assurez-vous que le manifeste racine sélectionné et tous les fichiers de package référencés sont inclus dans votre paquet publié (c'est-à-dire qu'ils ne sont pas exclus par `.npmignore` ou le champ `files` dans `package.json`).
@@ -152,26 +154,26 @@ Assurez-vous que le manifeste racine sélectionné et tous les fichiers de packa
 Utilisez les outils de publication npm standard :
 
 ```bash
-# Publier vers le registre par défaut
+# Publish to the default registry
 npm publish
 
-# Publier vers un registre privé/personnalisé
-npm publish --registry https://votre-registre.com
+# Publish to a private/custom registry
+npm publish --registry https://your-registry.com
 ```
 
 ### Installation
 
-Les utilisateurs installent votre extension en utilisant le nom de paquet scopé :
+Les utilisateurs installent votre extension en utilisant le nom du paquet :
 
 ```bash
-# Installer la dernière version
-qwen extensions install @votre-org/mon-extension
+# Install latest version
+qwen extensions install @your-org/my-extension
 
-# Installer une version spécifique
-qwen extensions install @votre-org/mon-extension@1.2.0
+# Install a specific version
+qwen extensions install @your-org/my-extension@1.2.0
 
-# Installer depuis un registre personnalisé
-qwen extensions install @votre-org/mon-extension --registry https://votre-registre.com
+# Install from a custom registry
+qwen extensions install @your-org/my-extension --registry https://your-registry.com
 ```
 
 ### Comportement de mise à jour
@@ -185,7 +187,7 @@ qwen extensions install @votre-org/mon-extension --registry https://votre-regist
 Qwen Code lit automatiquement les identifiants d'authentification npm :
 
 1. **Variable d'environnement `NPM_TOKEN`** — priorité la plus élevée
-2. **Fichier `.npmrc`** — prend en charge les entrées `_authToken` au niveau de l'hôte et au niveau du chemin (par ex. `//votre-registre.com/:_authToken=TOKEN` ou `//pkgs.dev.azure.com/org/_packaging/feed/npm/registry/:_authToken=TOKEN`)
+2. **Fichier `.npmrc`** — prend en charge les entrées `_authToken` au niveau de l'hôte et au niveau du chemin (par ex. `//your-registry.com/:_authToken=TOKEN` ou `//pkgs.dev.azure.com/org/_packaging/feed/npm/registry/:_authToken=TOKEN`)
 
 Les fichiers `.npmrc` sont lus depuis le répertoire courant et le répertoire personnel de l'utilisateur.
 
@@ -194,11 +196,11 @@ Les fichiers `.npmrc` sont lus depuis le répertoire courant et le répertoire p
 Vous pouvez utiliser les dist-tags npm pour gérer les canaux de mise à disposition :
 
 ```bash
-# Publier une version beta
+# Publish a beta release
 npm publish --tag beta
 
-# Les utilisateurs installent le canal beta
-qwen extensions install @votre-org/mon-extension@beta
+# Users install beta channel
+qwen extensions install @your-org/my-extension@beta
 ```
 
 Cela fonctionne de manière similaire aux canaux basés sur les branches Git mais utilise le mécanisme natif des dist-tags de npm.

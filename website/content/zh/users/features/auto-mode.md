@@ -1,16 +1,26 @@
 # 自动模式
 
-自动模式使用 LLM 分类器来评估每次工具调用，并决定是否自动批准。它介于 Auto-Edit（仅自动批准文件编辑）和 YOLO（自动批准所有操作）之间。
+自动模式使用 LLM 分类器来评估需要审查的工具调用，并决定是否自动批准它们。它介于 Auto-Edit（仅自动批准文件编辑）和 YOLO（自动批准所有操作）之间。
 
 本页是配置和排查自动模式问题的参考指南。有关简介，请参阅[审批模式概述](./approval-mode.md#4-auto-mode---classifier-driven-approval)。
 
 ## 工作原理
 
-当你处于自动模式且 agent 尝试运行工具时，Qwen Code 会按顺序执行以下三个层级：
+当你处于自动模式时，Qwen Code 会在调用分类器之前检查工具权限。
 
-1. **acceptEdits 快速路径** — 目标路径在工作区内的 Edit / Write 操作无需调用分类器即可自动批准。**例外情况：** 对 Qwen Code 自身的自修改表面（`.qwen/settings*.json`、`QWEN.md`、`AGENTS.md`、`QWEN.local.md`、配置的上下文文件名、`.qwen/rules/`、`.qwen/commands/`、`.qwen/agents/`、`.qwen/skills/`、`.qwen/hooks/`、`.mcp.json`）和持久化表面（`.git/`、`.husky/`、`package.json`、`.npmrc`、`Makefile`、`.github/workflows/` 等）的写入，即使在工作区内，也会路由到分类器。指向受保护路径的符号链接也会被解析并拒绝。通过 `cd && bash -lc '...'` 或其他包装器到达这些路径的 Shell 命令同样会经过分类器。
-2. **安全工具白名单** — 只读和仅元数据的内置工具（Read、Grep、Glob、LS、LSP、TodoWrite、AskUserQuestion 等）无需调用分类器即可自动批准。
-3. **LLM 分类器** — 其他所有操作（Shell 命令、Web 抓取、子代理生成、工作区外的编辑、MCP 工具）都会发送给两阶段分类器：
+1. **非 Shell 快路径** — 内置的文件读取和搜索、选定的元数据工具，以及普通的 workspace 内文件和 notebook 编辑可以跳过分类器。
+   - 目标在工作区外的编辑/写入（`external_write`）以及工作目录在工作区外的 Shell 调用（`external_directory`）会回退到手动审批。
+   - 第三方 MCP 工具（`mcp__*`）会经过分类器，除非有工具级别的 `permissions.allow` 规则适用。在受信任的工作区中，即使有该规则，来自标记为 `trust: true` 的服务器的工具仍会经过分类器。
+   - 待处理的子代理启动、Web 请求、任务变更、媒体处理、调度、skill 调用和工件发布会经过分类器。跨工作区的 `create_sub_session` 调用即使有显式允许规则也需要审查。
+   - 针对受保护的配置、指令或持久化表面（`AGENTS.md`、`QWEN.md`、`QWEN.local.md`、配置的上下文文件名、`package.json`、`Makefile`、`GNUmakefile`、`justfile`、`.justfile`、`Taskfile.yml`、`Taskfile.yaml`、`.github/workflows/`、`.git/`、`.husky/`、`.vscode/`、`.idea/`、`.mcp.json`、`.npmrc`、`.gitconfig`、`.gitmodules`、`.ripgreprc`、shell rc/profile 文件、全局 `~/.qwen/` / `QWEN_HOME` 配置和可扩展性目录，以及项目 `.qwen/` 配置（包括 `commands/`、`agents/` 和 `skills/`））的写入会路由到分类器。`worktrees/`、`memory/`、`agent-memory/`、`agent-memory-local/`、`plans/`、`todo.md` 和 `projects/*/memory/` 中的运行时数据免于 `.qwen/` 目录级检查。解析到受保护路径的符号链接也会被捕获。
+2. **Shell 风险筛查与破坏性防护** — Shell 命令（`run_shell_command` 和 `monitor`）对破坏性 Git/IaC 命令（`git reset --hard`、`git checkout -- .`、`git clean -f`、`git stash drop`、`terraform`/`pulumi`/`cdk destroy`）以及在可执行命令头上的 `git commit --amend`（当 shell 可解析时，忽略引号、注释和数据 heredoc 中的惰性文本）保留确定性的分类器前置防护。只有被识别为只读的命令才能跳过分类器。项目脚本（如 `npm test`）即使 `permissions.allow` 匹配也需要审查。复合命令的每个段（包括 heredoc 头上的重定向）都会影响只读判定。以下条件可能导致原本允许的调用需要审查：
+   - 写入、重定向（包括 `$HOME`/`${HOME}`）、`git config` 写入、heredoc/herestring，或针对受保护或系统持久化路径的解释器/归档命令（包括通过 `cd .qwen && bash -lc '...'` 等包装器），或读取/泄露知名用户凭据的命令（`~/.ssh`、`~/.aws`、`~/.gnupg`、`~/.netrc` 等）。
+   - 危险命令（例如 `git push --force`、`git branch -D`、`rm -r`/`-f`/`--recursive`/`--force`、`kubectl delete`、`curl | sh`，或破坏性 SQL 语句），或针对关键/工作区祖先路径的删除。
+   - 内置高风险命令预设（`rm`、`dd`、`mkfs*`、`chmod`、`chown`、`systemctl`、`shutdown`、`iptables`、`git reset`/`checkout`/`restore`/`clean`/`rm`/`stash drop|clear`、`find -delete` 等），除非有显式 `permissions.allow` 规则覆盖。
+   - 模型标记的风险（`run_shell_command` 上的 `risk: true`），除非有显式 `permissions.allow` 规则覆盖。
+   - Shell 解析错误，即使有显式 `permissions.allow` 规则。
+   - 启用了 `permissions.autoMode.classifyAllShell: true`。
+3. **LLM 分类器** — 被步骤 1 或 2 标记的调用会由两阶段分类器评估：
    - **阶段 1（快速）** — 仅输出 `{ shouldBlock }`。耗时约 300ms。如果 `shouldBlock` 为 `false`，则允许该操作并继续调用。
    - **阶段 2（思考）** — 仅在阶段 1 判定为阻止时运行。使用思维链（chain-of-thought）审查来减少阶段 1 的误报。可以将阶段 1 的阻止降级为允许。在阻止时输出用户可见的 `reason`。
 
@@ -20,14 +30,14 @@
 
 > [!tip]
 >
-> 权限系统检测为只读的 Shell 命令（例如 `ls`、`cat`、`git log`）在到达分类器之前会被自动批准。设置 `permissions.autoMode.classifyAllShell: true` 可覆盖此行为，将所有 Shell 命令路由到分类器——请参阅下方的[对所有 Shell 命令进行分类](#classify-all-shell-commands)。
+> 普通的非 Shell 工具和被识别为只读的 Shell 调用可以跳过分类器。使用[对所有 Shell 命令进行分类](#classify-all-shell-commands)可审查原本会被批准的 Shell 调用。
 
 ## 硬性规则仍然优先
 
 自动模式**不会**替换硬性权限规则。在分类器运行之前：
 
 - `permissions.deny` 规则会阻止操作并给出规则指定的原因。分类器永远不会看到它。
-- 带有特定说明符的 `permissions.allow` 规则（例如 `Bash(git status)`、`Read(./docs/**)`）仍然无需分类器即可自动允许——**除非**调用解析为对受保护的自修改或持久化路径的写入（请参阅“工作原理”下的列表）。在这种情况下，自动模式会通过分类器重新检查调用，因此 `Bash(*)` 上的允许规则不会悄悄变成重写 Qwen Code 设置、命令、钩子、技能或 MCP 服务器的权限。
+- `permissions.allow` 可以授权普通工具调用。Shell 调用仍需要只读判定且必须通过风险检查。匹配的 allow 规则可以豁免 Shell 风险标志或建议预设。
 - `permissions.ask` 规则即使在自动模式下也会强制要求手动确认。
 
 ## 在自动模式下，过于宽泛的允许规则会被剥离
@@ -97,7 +107,7 @@
 
 ### 对所有 Shell 命令进行分类
 
-默认情况下，只读 Shell 命令（`ls`、`cat`、`git status` 等）无需调用分类器即可自动批准——权限系统在第 3 层将它们检测为安全并完全跳过分类器。将 `classifyAllShell` 设置为 `true` 可强制**所有** Shell 命令（包括只读命令）经过分类器：
+Qwen Code 识别为只读的工作区内命令（如常规的 `git status`）可以跳过分类器。项目脚本（如 `npm test`）即使在显式 allow 规则下仍需审查。将 `classifyAllShell` 设置为 `true` 可将原本会被批准的 Shell 命令也发送给分类器：
 
 ```json
 {
@@ -109,11 +119,11 @@
 }
 ```
 
-这对于生产或高安全环境非常有用，你需要纵深防御：即使是看似无害的命令也会在执行前由分类器审查。代价是增加了延迟（每次只读 Shell 调用约 300ms）并依赖分类器的可用性——如果分类器 API 不可达，只读 Shell 命令也将需要手动审批。
+这对于生产或高安全环境非常有用，你需要纵深防御：即使是看似无害的命令也会在执行前由分类器审查。每次额外审查在快路径上大约增加 300 毫秒。如果分类器 API 不可达，需要审查的 Shell 调用会回退到手动审批。
 
 > [!note]
 >
-> `classifyAllShell` 仅影响 Shell 命令（`run_shell_command` 和 `monitor`）。内置只读工具（`read_file`、`grep_search`、`glob`、`list_directory` 等）不受影响，仍使用快速路径白名单。
+> `classifyAllShell` 仅影响 Shell 命令（`run_shell_command` 和 `monitor`）。非 Shell 调用遵循上述规则。
 
 ## 解读决策结果
 
@@ -167,16 +177,16 @@
 
 **分类器在我的提示中看到了敏感数据**
 
-工具输入在到达分类器之前，会通过每个工具的 `toAutoClassifierInput` 方法进行投影（映射）。长编辑内容、Web 抓取提示和子 agent 提示会被截断。工具结果（文件内容、网页）永远不会发送给分类器——只有用户的文本和 assistant 的工具调用会经过。
+工具输入在到达分类器之前，会通过每个工具的 `toAutoClassifierInput` 方法进行投影。编辑预览是有界的。`web_fetch` 提供其 URL，`agent` 提供其完整 prompt。分类器接收用户文本和投影后的 assistant 工具调用。工具结果（如文件内容和网页）不在该上下文中。
 
-如果特定工具暴露了你想要删除的字段，请提交一个包含该工具名称的 issue；投影是特定于工具的，并且会随着时间的推移而收紧。
+如果特定工具暴露了你想要编辑的字段，请提交一个包含该工具名称的 issue；投影是按工具进行的，旨在随时间逐步收紧。
 
 ## 局限性
 
 - **不支持离线。** 分类器需要 LLM 调用。
-- **在慢路径上增加延迟。** 白名单 + acceptEdits 涵盖了大多数无延迟的调用，但 `run_shell_command` 通常会增加约 300ms（快速分类器路径）或约 3-5 秒（带思考审查的慢路径）。
-- **不能替代 `deny` 规则。** 分类器是尽力而为的。对于你确定绝对不应运行的命令，请将它们放入 `permissions.deny`。
-- **MCP 工具根据其参数而非已验证的行为进行评判。** 第三方 MCP 工具（`mcp__*`）永远不会进入快路径白名单；每个调用都会发送给分类器，包括标记为 `trust: true` 的服务器的调用（服务器信任在其他模式下会跳过确认提示，但它也涵盖服务器后续添加的工具，因此自动模式仍会审查它们）。分类器会获得服务器名称、工具名称、服务器自报告的注解（`readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint`）以及有界的参数副本。分类器会被告知这些注解未经验证。它无法看到服务器实际对调用的处理，因此具有误导性的工具名称加上良性的参数仍可能通过。如果你信任特定的 MCP 工具，请添加 `permissions.allow: ["mcp__server__tool"]` 以使其完全绕过分类器；如果你希望分类器仅看到工具名称（例如当它针对与主模型不同的 provider 运行时），请设置 `permissions.autoMode.mcp.forwardArguments: false`——此时大多数 MCP 调用会被保守阻止。
+- **在需要审查时增加延迟。** 大多数非 Shell 调用和被识别为只读的 Shell 命令会跳过分类器。经过审查的调用在快路径上通常增加约 300 毫秒，在需要思考审查时增加 3-5 秒。
+- **不能替代 `deny` 规则。** 分类器是尽力而为的。对于你确定不应运行的命令或工具，请将它们放入 `permissions.deny`（或 `permissions.ask` 以始终要求确认）。
+- **MCP 工具根据其参数而非已验证的行为进行评判。** 在受信任的工作区中，自动模式仍会审查标记为 `trust: true` 的服务器的调用，因为服务器信任也涵盖服务器后续添加的工具。使用 `permissions.autoMode.mcp.forwardArguments: false` 时，分类器仅看到工具名称。预期其审查的大多数 MCP 调用会被阻止。
 
 ## FAQ
 
@@ -186,17 +196,15 @@
 
 **我的 secrets / `.env` 内容会到达分类器吗？**
 
-分类器只能看到每个工具的 `toAutoClassifierInput` 投影所暴露的内容：
+符合条件的内置工具（如 `read_file`）、普通的 workspace 编辑和被识别为只读的 Shell 命令可以跳过分类器。路由到审查的调用会暴露该工具的 `toAutoClassifierInput` 投影所选择的字段。
 
-- `read_file` 和其他只读工具：不会被调用（它们在快速路径白名单中）。
-- `edit` / `write_file`：file_path 加上旧/新内容的前 300 个字符。不会转发完整内容。
-- `run_shell_command`：完整命令（必须如此——这是分类器评判的内容）。
-- `web_fetch`：仅 URL。不会转发 prompt 字段。
-- `agent`：子代理类型加上完整 prompt。prompt 是子代理将遵循的指令，因此分类器需要完整的 prompt 来检测会将子代理引向破坏性操作的攻击——这与 `run_shell_command` 转发完整命令的原因相同。
+- `edit` / `write_file`（受保护路径写入）：`file_path` 加上旧/新内容的 300 字符预览。不会转发完整内容。
+- `run_shell_command`：命令和工作目录（必须如此——这是分类器评判的内容）。
+- `web_fetch` 发送 URL。`agent` 发送其完整 prompt。
+- `mcp__*` 工具：服务器名称、工具名称、未验证的注解和有界的参数副本（由 `permissions.autoMode.mcp.forwardArguments` 控制）。
+- 路由到审查的其他工具可能暴露工具特定的字段。
 
 工具结果（工具返回的实际内容）会从分类器对话记录中完全剥离。
-
-MCP 工具（`mcp__*`）：服务器名称、工具名称、服务器的注解以及调用参数会被转发。每个字符串（值或键）截断至 2,000 个字符，名称截断至 200 个字符，整个负载共享 16,000 个字符的预算（按分类器接收的格式化形式计量），并且嵌套/条目数量有上限；每处截断都会就地标记（`…[truncated N chars]` 或 `[omitted: …]`），并附带 `arguments_truncated: true` / `name_truncated: true` 标志，以便分类器不会将省略误认为不存在。对话记录中的历史操作每条上限为 4,000 个字符，总计上限为 40,000 个字符（优先保留最新的；较旧的操作仅保留其工具名称）。这些参数是 agent 即将发送到该服务器的内容——分类器的数据泄露和外部写入规则只能应用于这些参数，并且它们已经由主模型生成，因此在相同的模型配置下将它们转发给分类器不会泄露任何新信息。如果你的分类器针对不同的 provider 运行，请设置 `permissions.autoMode.mcp.forwardArguments: false` 以恢复仅名称的投影（预期大多数 MCP 调用会被阻止）。
 
 **我可以禁用首次信息提示吗？**
 

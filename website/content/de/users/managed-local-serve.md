@@ -148,7 +148,7 @@ dieselbe authentifizierte Browser-Origin;
 Sie benötigen keinen zweiten Daemon-Befehl oder eine zweite Browser-Seite.
 
 Wählen Sie in **Add workspace** vor dem Absenden **Local (daemon)** oder **Managed (Managed Agent)**.
-Die Auswahl standardisiert auf den Service der aktuellen Konversation.
+Die Auswahl ist standardmäßig der Service der aktuellen Konversation.
 Workspace-Zeilen und **New session** zeigen diesen Service, und neue Sessions erben den
 ausgewählten Workspace. Die bestehende SSH-Workspace-Unterstützung des Daemons bleibt
 verfügbar; die Managed-SSH-Registrierung ist nicht in diesen gemeinsamen Dialog integriert.
@@ -188,8 +188,20 @@ Das standardmäßige private Datenverzeichnis ist `<Qwen home>/managed-local`, n
 qwen serve --managed --managed-data-dir /absolute/private/data --open
 ```
 
-Das Verzeichnis muss außerhalb jedes Git-Worktree liegen. Ein Launcher darf es jeweils
-gleichzeitig verwenden; Java hält zudem einen exklusiven Datenbank-Datei-Lock. Private Service-Ports
+Das Verzeichnis muss außerhalb jedes Projekt-Git-Worktree liegen (`~/`-Pfade
+werden gegen Ihr Home-Verzeichnis expandiert), darf nicht Ihr Home- oder
+Qwen-Home-Verzeichnis selbst sein, darf nicht innerhalb eines `.git`-Metadatenverzeichnisses
+liegen, und darf nicht das Plattform-Pfadlistentrennzeichen enthalten (`:` auf POSIX, `;` unter Windows). Wenn
+Ihr Home-Verzeichnis selbst (`~/.git`) oder ein `~/.qwen` ohne Symlink (`~/.qwen/.git`)
+Git-Metadaten enthält – beispielsweise ein Dotfiles-Repository – ist ein nicht getracktes Datenverzeichnis
+darunter erlaubt und wird automatisch mit einem privaten
+`.gitignore` (`*`) und `GIT_CEILING_DIRECTORIES` isoliert; im Index getrackte Daten,
+`HEAD`, jeder Branch, Tag oder Remote-Ref, erreichbare History oder Pseudo-Refs (zum
+Beispiel ein Pfad, den `git reset --hard` wiederherstellen könnte) und Projekt-Repositories
+bleiben abgelehnt. Das Entfernen des aktuellen Trackings löscht nicht die erreichbare History;
+wenn der Pfad dort jemals committet wurde, schreiben Sie diese History um oder wählen Sie ein
+anderes Datenverzeichnis. Ein Launcher darf es jeweils
+verwenden; Java hält zudem einen exklusiven Datenbank-Datei-Lock. Private Service-Ports
 und Credentials bleiben über Neustarts stabil. Ein privater Port, der von
 einer anderen Anwendung belegt ist, verursacht einen Startfehler; wählen Sie ein anderes frisches Datenverzeichnis
 oder stoppen Sie den konfliktverursachenden Service, statt persistierte Fakten zu bearbeiten.
@@ -197,7 +209,7 @@ oder stoppen Sie den konfliktverursachenden Service, statt persistierte Fakten z
 Der Start erstellt einen anwendungseigenen Standard-Workspace und dessen OWNER-Grant
 über die bestehende idempotente Workspace-API. Um ein bestehendes lokales Projekt zu verwenden,
 öffnen Sie **Workspace → Choose existing directory**, durchsuchen oder geben Sie dessen absoluten
-Pfad ein, und fügen Sie dann den Ordner hinzu. Der Service gewährt OWNER-Zugriff und behält bestehende Dateien bei. Neue Tasks starten im ausgewählten Projekt. New imports sind gemeinsame externe Verzeichnisse: unabhängige lokale Installationen können das gleiche Projekt importieren, ohne dessen Elternverzeichnis zu übertragen oder einen bestehenden globalen Storage-Marker zu ersetzen. Das Elternverzeichnis bleibt die gemeinsame Navigations- und Worktree-Layout-Grenze innerhalb jeder Installation. Sie können auch einen leeren Workspace erstellen.
+Pfad ein, und fügen Sie dann den Ordner hinzu. Der Service gewährt OWNER-Zugriff und behält bestehende Dateien bei. Neue Tasks starten im ausgewählten Projekt. Neue Importe sind gemeinsame externe Verzeichnisse: unabhängige lokale Installationen können das gleiche Projekt importieren, ohne dessen Elternverzeichnis zu übertragen oder einen bestehenden globalen Storage-Marker zu ersetzen. Das Elternverzeichnis bleibt die gemeinsame Navigations- und Worktree-Layout-Grenze innerhalb jeder Installation. Sie können auch einen leeren Workspace erstellen.
 
 Das Startverzeichnis (oder über die Befehlszeile übergebene `--workspace`-Verzeichnisse)
 bleibt nur für lokale Sessions verfügbar und wird niemals automatisch in den Managed-Speicher importiert;
@@ -209,8 +221,7 @@ Die lokale Session-History verwendet weiterhin den gewöhnlichen Qwen-Speicher. 
 vom Managed-Datenverzeichnis und ist in einem rein Managed-Backup nicht enthalten.
 
 Bewahren Sie das vollständige Datenverzeichnis zusammen auf, einschließlich `state.json`,
-`database/`, `runtime/`, `worker-home/` und `workspaces/`. Setzeln oder stornieren Sie
-aktive Arbeit, schließen Sie deren Sessions, und stoppen Sie dann die Anwendung vor einem
+`database/`, `runtime/`, `worker-home/` und `workspaces/`. Schließen Sie aktive Arbeiten ab oder brechen Sie sie ab, schließen Sie deren Sessions, und stoppen Sie dann die Anwendung vor einem
 Dateisystem-Backup. Langlebige Original-Worker können einen Control-Plane-Exit überdauern;
 bestätigen Sie, dass alle Workspace-Writer gestoppt haben. Ein unbekannter Ausführungszustand benötigt
 die bestehende Original-Owner-Recovery-Prozedur vor einem Offline-Backup.
@@ -221,7 +232,7 @@ ersetzt beschädigte Credentials. Service-Diagnosen befinden sich in `logs/`.
 
 macOS unterstützt native Worker und Same-Boot-Durable-Adoption. Trusted-Whole-Host-Reboot-Recovery
 bleibt im lokalen Launcher deaktiviert. Unbekannte Tool-Outcomes
-behalten die bestehenden Original-Owner-Recovery-Regeln und werden nie blind replayed.
+behalten die bestehenden Original-Owner-Recovery-Regeln und werden nie blind abgespielt.
 Dieser Modus fügt keinen automatischen Login-Time-Start hinzu und verhindert keinen Laptop-Schlaf.
 
 ## Eine Distribution bauen

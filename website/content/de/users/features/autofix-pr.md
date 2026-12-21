@@ -105,4 +105,4 @@ Dateien liegen unter `.qwen/tmp/` im Haupt-Worktree des Clones:
 | `autofix-pr-<n>-fix-snapshot.json`       | der Snapshot, von dem der letzte Hintergrund-Fix ausgegangen ist    |
 | `autofix-pr-<n>-*.log`, `*.md`, `*.json` | CI-Logs, Fix-Briefe und Antwortpläne |
 
-Das Design steht in [`docs/design/2026-10-21-autofix-pr-command.md`](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-21-autofix-pr-command.md).
+Das Design steht in [`docs/design/2026-10-21-autofix-pr-command.md`](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-10-21-autofix-pr-command.md), erweitert durch [`docs/design/2026-11-28-autofix-pr-audit-and-resolve.md`](https://github.com/QwenLM/qwen-code/blob/main/docs/design/2026-11-28-autofix-pr-audit-and-resolve.md).

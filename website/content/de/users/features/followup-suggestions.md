@@ -31,14 +31,15 @@ Auf dem Desktop drücken Sie `Tab` oder `Rechtspfeil` oder klicken auf den vorge
 
 Die Tastaturvervollständigung erfordert einen sichtbaren Hinweis, einen Cursor am Ende des Entwurfs und keine Auswahl. Auf Touch-Geräten bewegt der Rechtspfeil der Bearbeitungszeile den Cursor, sobald der Vorschlag durch Tippen ausgeblendet wird, anstatt den Entwurf zu vervollständigen.
 
-Wenn die WebShell eine PR- oder Task-Aktion priorisiert, blendet sie sowohl die Inline-Vorhersage als auch die Liste der Modellvorschläge aus. Sie können eine ausgeblendete Vorhersage nicht mit einem Tastenkürzel annehmen.
+Nutzen Sie die Task-Toolbar über dem Composer, um PR-Details, lokale Konflikte oder fehlgeschlagene Subtasks zu öffnen. Verwenden Sie die linken und rechten Pfeiltasten, um zwischen Tasks und Verknüpfungen zu wechseln. Das Verwerfen von Statusvorschlägen lässt Ihre Tasks und Inline-Vorschläge verfügbar. PR-Prompts und Subtask-Zusammenfassungen bleiben unter der Antwort und füllen einen bearbeitbaren Entwurf. Während Statusaktionen verfügbar sind, bleibt die Rangliste der Modellvorschläge verborgen.
 
 ## Anklickbare Follow-up-Chips
 
 In der WebShell setzen Sie `ui.followupSuggestionCount` auf `2` oder `3`, um eine anklickbare Liste von Follow-up-Optionen direkt unter der letzten Assistant-Antwort anzuzeigen, anstelle des einzelnen Inline-Hinweises, sortiert nach Wahrscheinlichkeit:
 
-- Ein Klick auf einen Chip reicht diesen Follow-up sofort ein, während vorhandener Entwurfstext und Anhänge unverändert bleiben.
-- Um zuerst den vollständigen Prompt zu prüfen, verwenden Sie das Bearbeitungselement neben dem Chip. Sie können den Text ändern und separat absenden oder abbrechen, ohne Ihren Entwurf zu ändern. Bei PR-Kurzbefehlen zeigt der Editor die Anweisungen hinter der kurzen Bezeichnung an.
+- Wählen Sie einen Vorschlag aus, um den vollständigen Text in den Composer einzufügen. Sie können ihn auch fokussieren und `Enter` oder `Space` drücken. Auf Touch-Geräten öffnet das Auswählen eines Vorschlags den Composer, falls er eingeklappt ist.
+- Wenn Sie bereits einen Entwurf haben, beginnt der Vorschlag in einer neuen Zeile danach. Ihr vorhandener Text, Tags und Anhänge bleiben bestehen. Prüfen Sie den kombinierten Entwurf vor dem Absenden. Vorschläge lassen den Shell-Modus und Entwürfe, die mit `!` oder `/` beginnen, unverändert.
+- PR-Verknüpfungen unter einer Antwort füllen die vollständigen Anweisungen einschließlich der PR-URL aus. In den separaten PR-Header-Details sendet das Auswählen des Labels weiterhin den Prompt, und der Stift öffnet eine Vorschau.
 - Chips ersetzen den Inline-Ghost-Text-Hinweis (und auf Touch-Geräten den einzelnen antippbaren Einfüge-Chip) für diesen Turn – ein Turn erzeugt entweder das eine oder das andere, niemals beides.
 - Tippen blendet die Liste nicht aus. Wenn Sie innerhalb von 30 Minuten nach dem ersten Erscheinen der Liste zur Session zurückkehren oder die Seite im selben Tab neu laden, kann die WebShell eine zwischengespeicherte Liste ohne erneuten Modellaufruf wiederherstellen. Sie müssen weiterhin denselben Server, dieselben Anmeldedaten und denselben Workspace verwenden, und die Liste muss weiterhin zur zuletzt abgeschlossenen Foreground-Antwort passen. Verwendete oder verworfene Listen kehren nicht zurück. Nur von Ihnen gesendete Prompts erscheinen im Prompt-Verlauf.
 - Jeder Chip ist 2–80 Zeichen lang ohne Wortanzahl-Limit; Slash- (`/`) und Shell- (`!`) Befehle werden niemals als anklickbare Chips ausgegeben, sodass ein einzelner Klick keinen Befehl automatisch ausführen kann.
@@ -63,7 +64,7 @@ Das interaktive CLI und der Daemon entscheiden dies getrennt voneinander, und si
 
 Beide Seiten erfordern alle folgenden Bedingungen:
 
-- Mindestens 2 Modell-Turns haben im Gespräch stattgefunden
+- Das Modell hat mindestens einmal geantwortet, auch wenn die erste Antwort nur Text enthält
 - Der Genehmigungsmodus ist nicht auf `plan` gesetzt
 - Die Funktion ist aktiviert (standardmäßig aktiviert – setzen Sie `ui.enableFollowupSuggestions` auf `false`, um sie zu deaktivieren)
 
@@ -150,8 +151,8 @@ Das schnelle Modell wird auch in der `/about`-Ausgabe unter „Fast Model“ ang
 Vorschläge durchlaufen Qualitätsfilter, um sicherzustellen, dass sie nützlich sind:
 
 - Müssen 2–12 Wörter (CJK: 2–30 Zeichen) und insgesamt unter 100 Zeichen lang sein. Thai-, Lao-, Khmer- und Myanmar-Text ohne Leerzeichen wird stattdessen durch Wörterbuch-basierte Wortsegmentierung gezählt (bis zu 12 Wörter), und Tibetan- und Dzongkha-Text ohne Leerzeichen wird durch Silbensegmentierung gezählt (bis zu 20 Silben). Bei Node-Builds ohne vollständiges ICU werden diese Segmentfenster durch Zeichengrenzen ersetzt (60 Zeichen für Thai, Lao, Khmer und Myanmar; 80 Zeichen für Tibetan und Dzongkha)
-- Dürfen nicht bewertend sein („sieht gut aus“, „danke“)
-- Dürfen keine KI-Stimme verwenden („Lassen Sie mich…“, „Ich werde…“)
+- Werden über Prompts angewiesen, bewertende Phrasen („sieht gut aus“, „danke“) über alle Sprachen hinweg zu vermeiden; der deterministische Filter lehnt gängige englische bewertende Phrasen ab
+- Werden über Prompts angewiesen, KI-Stimme („Lassen Sie mich…“, „Ich werde…“) über alle Sprachen hinweg zu vermeiden; der deterministische Filter lehnt gängige englische KI-Stimme-Präfixe ab
 - Dürfen keine mehreren Sätze sein oder Formatierungen enthalten (Markdown, Zeilenumbrüche)
 - Dürfen keine Metakommentare sein („nichts vorzuschlagen“, „Stille“)
 - Dürfen keine Fehlermeldungen oder vorangestellten Bezeichnungen sein („Vorschlag: …“)

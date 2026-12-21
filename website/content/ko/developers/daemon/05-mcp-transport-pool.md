@@ -290,15 +290,17 @@ W77 레이스(`cb206da36`): `createUnpooledConnection`은 `client.connect()` / `
 
 ## 핑거프린트 및 `canonicalOAuth` 정규화
 
-풀 키는 `mcp-pool-key.ts`의 `fingerprint(cfg)`에서 옵니다. 해시는 모든 트랜스포트 정의 필드를 포함합니다.
+풀 키는 `mcp-pool-key.ts`의 `fingerprint(cfg)`에서 옵니다. 해시는 모든 트랜스포트 정의 및 공유 도구 스냅샷 필드를 포함합니다.
 
-> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth`
+> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth, appResourceMaxBytes, appResourceTimeoutMs`
 
-세션별 필터링 및 메타데이터 필드(`includeTools`, `excludeTools`, `trust`, `description`, `extensionName`, `discoveryTimeoutMs`)는 제외되므로, 필터가 다른 세션도 하나의 엔트리를 공유할 수 있습니다.
+세션별 필터링 및 메타데이터 필드(`includeTools`, `excludeTools`, `trust`, `description`, `extensionName`, `discoveryTimeoutMs`)는 제외되므로, 필터가 다른 세션도 하나의 엔트리를 공유할 수 있습니다. 자동 협상 옵트인은 기본 프로세스의 연결 방식을 변경하므로 포함됩니다.
 
 OAuth 셀의 경우 `canonicalOAuth(o)`는 모든 `MCPOAuthConfig` 필드를 해시합니다: `clientId`, `clientSecret`, 정렬된 `scopes`, 정렬된 `audiences`, `authorizationUrl`, `tokenUrl`, `redirectUri`, `tokenParamName`, `registrationUrl`. 이것은 자격 증명 격리 계약입니다. `clientSecret`, `audiences`, `redirectUri`만 다른 두 세션 구성은 다른 핑거프린트를 가지며 하나의 엔트리를 공유할 수 없습니다. 기밀 클라이언트와 다중 audience 토큰 배포가 이것에 의존합니다.
 
 `scopes`와 `audiences`를 정렬하면 호출부 순서가 무의미해집니다. 명시적 `null`은 정규화되어 undefined 필드가 명시적 null과 동일하게 해시됩니다. 키에 `discoveryTimeoutMs`가 포함되지 않습니다. 같은 키지만 다른 타임아웃을 가진 동시 acquire 호출은 "선착순"이며, pre-F2 세션별 매니저 동작과 일치합니다.
+
+앱 리소스 제한은 이 제외의 예외입니다. 앱 리소스 제한은 발견 시 소비되고 세션별 재투영 없이 공유 도구 스냅샷에 저장되므로 키에 포함되어야 합니다. 그렇지 않으면 두 번째 세션이 첫 번째 세션의 제한을 조용히 재사용하게 됩니다. 같은 수명 주기를 가진(발견 시 소비되고 세션별로 재투영되지 않는) 미래의 필드는 트랜스포트 정의 필드가 아니더라도 키에 포함되어야 합니다. 둘 모두 강제된(클램프, 최소값, 기본값) 값으로 해시됩니다. 이는 `mcp-tool.ts`의 읽기 사이트에서 적용하는 정규화와 동일하며 `mcp-app-resource-limits.ts`를 통해 공유됩니다. 따라서 실효 정책이 바이트 단위로 동일한 구성은 하나의 엔트리를 공유합니다.
 
 `PoolEntry`는 `cfg: MCPServerConfig`를 비공개로 유지합니다. 외부 코드는 트랜스포트 패밀리를 알아야 할 때 `entry.transportKind` getter를 사용해야 합니다. 이를 통해 환경 변수, 헤더 인증, OAuth 필드가 실수로 소비자에게 유출되는 것을 방지합니다.
 

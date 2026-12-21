@@ -46,7 +46,7 @@ Registrieren Sie eine GitHub-OAuth-App mit dem Callback `https://qwen.example.co
 }
 ```
 
-Übergeben Sie `QWEN_GITHUB_CLIENT_SECRET` und ein separates, zufälliges `QWEN_SERVER_TOKEN` über einen Secret Manager. Der Loopback-Start-Check erfordert ein Token für einen Nicht-Loopback-`--allow-origin`, auch wenn `allowBearer: false` die Bearer-Anmeldung am primären Listener deaktiviert. Stoppen Sie den direkten Daemon, bevor Sie diesen starten:
+Übergeben Sie `QWEN_GITHUB_CLIENT_SECRET` über einen Secret Manager. Ein `QWEN_SERVER_TOKEN` ist nur erforderlich, wenn die Bearer-Anmeldung aktiviert bleibt (`allowBearer: true`); bei `allowBearer: false` meldet sich der Browser ausschließlich über OAuth an. Auch wenn `--allow-origin` ihn nicht wiederholt, vertraut der Daemon `publicOrigin` als Browser-Origin für OAuth-HTTP-Anfragen und WebSocket-Upgrades; die Angabe der exakten Browser-Origin in `--allow-origin` hält die konfigurierte Browser-Oberfläche explizit. Wenn der Host GitHub oder Ihren OIDC-Provider über einen HTTP-Proxy erreicht, setzen Sie `HTTPS_PROXY` oder `HTTP_PROXY` (und `NO_PROXY` für Ausschlüsse) in der Umgebung des Daemons; OAuth-Discovery-, Token-, JWKS- und Userinfo-Anfragen beachten diese. Stoppen Sie den direkten Daemon, bevor Sie diesen starten:
 
 ```sh
 qwen serve --hostname 127.0.0.1 --port 4170 --require-auth --allow-origin https://qwen.example.com --oauth-config "$HOME/qwen-oauth.json"
