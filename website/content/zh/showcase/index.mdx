@@ -2773,10 +2773,10 @@ export const showcaseItems = [
   // === PR 自动驾驶演示 ===
   {
     id: "autofix-pr-autopilot",
-    title: "PR 挂上自动驾驶",
+    title: "AI 替你自动跟进 PR",
     description: "检查挂了、评审来意见，AI 自动改好推上去；要你拍板的才来找你。",
     category: "编程开发",
-    features: ["GitHub", "Web Shell"],
+    features: ["GitHub", "Web Shell", "Agent 模式"],
     thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
     videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
     model: "qwen4-max",
@@ -2784,7 +2784,7 @@ export const showcaseItems = [
     steps: [
       { title: "把 PR 交给它", description: "输入 /autofix-pr 加 PR 编号，它开始盯着这个 PR。", command: "/autofix-pr 2" },
       { title: "它自己修、自己回", description: "检查失败、评审提意见，它改好验证后推上去，并在 PR 里回复。" },
-      { title: "监视页看清全局", description: "哪些能合并、哪些在修、哪些等你决定，一页看清。" },
+      { title: "PR 监视页看清全局", description: "哪些能合并、哪些在修、哪些等你决定，一页看清。" },
       { title: "大事你来拍板", description: "需要你决定的事，点进会话说句话，它接着办。" },
     ],
   },
