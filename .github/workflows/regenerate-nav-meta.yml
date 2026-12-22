@@ -51,17 +51,23 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Check installed Node.js
         run: |
           node --version
           node -e "if (Number(process.versions.node.split('.')[0]) !== 22) process.exit(1)"
 
+      - name: Install the website content parsers
+        working-directory: ./website
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Build the translator CLI
         working-directory: ./translator
         run: |
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm run build
 
       - name: Translate
@@ -77,6 +83,10 @@ jobs:
           set -euo pipefail
           if [ -z "${FILE// }" ]; then
             echo "::error::file is required; a bare \`meta\` run would rewrite every navigation file"
+            exit 1
+          fi
+          if [[ ! "$FILE" =~ ^([[:alnum:]_-]+/)*_meta\.ts$ || ! "$LANGS" =~ ^[a-zA-Z0-9\ -]+$ ]]; then
+            echo "::error::Expected a navigation path and space-separated locales."
             exit 1
           fi
           if [ ! -f "content/en/${FILE}" ]; then
@@ -122,7 +132,7 @@ jobs:
           LANGS: ${{ steps.translate.outputs.done }}
         run: |
           set -uo pipefail
-          node ../.github/scripts/check-nav-keys.mjs > key-report.txt || true
+          node ../.github/scripts/check-nav-keys.mjs > key-report.txt || exit 1
           if [ -s key-report.txt ]; then
             while IFS= read -r line; do echo "::error::${FILE}: ${line}"; done < key-report.txt
             echo "mismatch=true" >> "$GITHUB_OUTPUT"
@@ -133,6 +143,7 @@ jobs:
       - name: Open a PR with the result
         env:
           GH_TOKEN: ${{ secrets.TRANSLATION_BOT_PAT }}
+          PUSH_TOKEN: ${{ github.token }}
           FILE: ${{ inputs.file }}
           DONE: ${{ steps.translate.outputs.done }}
           FAILED: ${{ steps.translate.outputs.failed }}
@@ -151,7 +162,7 @@ jobs:
           fi
           branch="automation/nav-meta-${GITHUB_RUN_ID}"
           git commit -m "docs(nav): regenerate ${FILE} for ${DONE}"
-          git push origin "HEAD:${branch}"
+          GH_TOKEN="$PUSH_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:${branch}"
           # printf arguments rather than a multi-line literal: an unindented
           # continuation line would terminate the YAML block scalar above.
           report="$(cat website/key-report.txt 2>/dev/null || true)"

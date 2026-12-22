@@ -28,7 +28,7 @@
  *
  * Flags (all optional): --repo --branch --docs-path --content-dir
  *   --baseline --temp-dir --langs csv --limit N --manifest --model
- * Zero dependencies: node builtins + git CLI only.
+ * Only the PR check needs the website's content parsers.
  */
 import { execSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -70,6 +70,7 @@ const CONTENT_DIR = path.resolve(
   ROOT,
   flags["content-dir"] || "website/content"
 );
+rejectLink(path.join(path.dirname(CONTENT_DIR), "translation.config.json"));
 
 const OPTS = {
   repo: flags.repo || "https://github.com/QwenLM/qwen-code.git",
@@ -84,6 +85,61 @@ const OPTS = {
   limit: flags.limit ? parseInt(flags.limit, 10) : Infinity,
   model: flags.model || null,
 };
+
+function assertLocale(lang) {
+  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(lang) || lang === "en")
+    throw new Error(`Invalid translation locale: ${lang}`);
+}
+
+function assertRelative(rel) {
+  if (
+    /[\\\r\n\0]/.test(rel) ||
+    rel.split("/").some((part) => !part || part === "." || part === "..")
+  )
+    throw new Error(`Invalid relative path: ${rel}`);
+}
+
+assertRelative(OPTS.docsPath);
+OPTS.langs.forEach(assertLocale);
+if (flags.lang !== undefined) assertLocale(flags.lang);
+
+function rejectLink(file) {
+  if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink())
+    throw new Error(`Unexpected symlink: ${file}`);
+}
+
+// State files live outside content. Check before the missing-baseline
+// fallback can mask a linked file.
+function checkStatePaths() {
+  rejectLink(OPTS.tempDir);
+  rejectLink(OPTS.baseline);
+  const dir = path.dirname(OPTS.baseline);
+  const stateFile = /^(orchestrator-|translation-metrics\.json$|quarantine-unrepairable\.json$)/;
+  if (fs.existsSync(dir)) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() && stateFile.test(entry.name))
+        throw new Error(`Unexpected symlink: ${entry.name}`);
+    }
+  }
+  if (flags.manifest) {
+    rejectLink(manifestPath(flags.lang));
+    rejectLink(failedListPath(flags.lang));
+    rejectLink(metricsPath(flags.lang));
+  }
+}
+
+// Writes, including recovery and deletions, must not cross a link in a
+// checked-out locale or in one of its parent directories.
+function rejectContentLinks(dir) {
+  const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (!stat) return;
+  if (stat.isSymbolicLink()) throw new Error(`Content symlink: ${dir}`);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) throw new Error(`Content symlink: ${file}`);
+    if (entry.isDirectory()) rejectContentLinks(file);
+  }
+}
 
 function parseFlags(argv) {
   const positional = [];
@@ -243,26 +299,46 @@ function ensureUpstream() {
   }).trim();
 }
 
+function upstreamFile(file) {
+  const root = path.join(fs.realpathSync(OPTS.tempDir), OPTS.docsPath);
+  const resolved = fs.realpathSync(file);
+  if (!resolved.startsWith(root + path.sep) || !fs.lstatSync(file).isFile())
+    throw new Error(`Unsafe upstream file: ${file}`);
+  return resolved;
+}
+
 /** Map of "docs/<rel>" -> sha256(upstream content), mirroring sync.ts rules. */
 function upstreamDocs() {
   const docsDir = path.join(OPTS.tempDir, OPTS.docsPath);
   const out = new Map();
-  if (!fs.existsSync(docsDir)) return out;
+  const expected = path.join(fs.realpathSync(OPTS.tempDir), OPTS.docsPath);
+  if (fs.realpathSync(docsDir) !== expected)
+    throw new Error(`Invalid upstream docs root: ${docsDir}`);
   (function walk(dir, base) {
     for (const item of fs.readdirSync(dir)) {
       const full = path.join(dir, item);
       const rel = base ? `${base}/${item}` : item;
       if (isExcluded(rel)) continue; // internal docs: never index, mirror, or translate
-      const st = fs.statSync(full);
+      // Fail before the mirror can mistake a page replaced by a link for a deletion.
+      const st = fs.lstatSync(full);
+      if (st.isSymbolicLink()) throw new Error(`Upstream symlink: ${rel}`);
+      assertRelative(rel);
       if (st.isDirectory()) walk(full, rel);
-      else if (item.endsWith(".md"))
-        out.set(`${OPTS.docsPath}/${rel}`, sha256(fs.readFileSync(full)));
+      else if (item.endsWith(".md")) {
+        const hash = sha256(fs.readFileSync(upstreamFile(full)));
+        out.set(`${OPTS.docsPath}/${rel}`, hash);
+      }
     }
   })(docsDir, "");
   return out;
 }
 
-const relInContent = (f) => f.slice(OPTS.docsPath.length + 1);
+function relInContent(f) {
+  if (!f.startsWith(OPTS.docsPath + "/") || !/\.mdx?$/.test(f))
+    throw new Error(`Invalid document path: ${f}`);
+  assertRelative(f);
+  return f.slice(OPTS.docsPath.length + 1);
+}
 
 // ---------- baseline ----------
 
@@ -465,7 +541,7 @@ async function listNewPagesInNav(upstreamDocsDir) {
     const upstreamMeta = path.join(upstreamDocsDir, dir, "_meta.ts");
     if (fs.existsSync(upstreamMeta)) {
       const m = fs
-        .readFileSync(upstreamMeta, "utf8")
+        .readFileSync(upstreamFile(upstreamMeta), "utf8")
         .match(
           new RegExp(
             `^\\s*(['"]?)${escapeRe(key)}\\1\\s*:\\s*(['"])(.*?)\\2\\s*,?\\s*$`,
@@ -528,13 +604,14 @@ function mirrorAssets() {
       // site-maintained navigation. Everything else is an asset.
       if (/\.(md|mdx)$/.test(item)) continue;
       if (/^_meta\.(ts|tsx|js|jsx|mjs|cjs|json)$/.test(item)) continue;
-      const srcHash = sha256(fs.readFileSync(full));
+      const source = upstreamFile(full);
+      const srcHash = sha256(fs.readFileSync(source));
       for (const t of targets) {
         const dest = path.join(t, rel);
         if (fs.existsSync(dest) && sha256(fs.readFileSync(dest)) === srcHash)
           continue;
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.copyFileSync(full, dest);
+        fs.copyFileSync(source, dest);
         copied++;
       }
     }
@@ -546,12 +623,13 @@ async function cmdSyncEn() {
   const commit = ensureUpstream();
   const upstream = upstreamDocs();
   const base = loadBaseline();
+  Object.keys(base.files).forEach(relInContent);
   const enDir = path.join(OPTS.contentDir, "en");
   let copied = 0;
   for (const [f] of upstream) {
     // upstreamDocs() indexes .md only; assets are mirrored below.
     const dest = path.join(enDir, relInContent(f));
-    const srcPath = path.join(OPTS.tempDir, f);
+    const srcPath = upstreamFile(path.join(OPTS.tempDir, f));
     const normalized = linkExcludedPages(
       dropLocaleSwitcher(
         linkImagesOutsideDocs(
@@ -1842,9 +1920,9 @@ function cmdReport() {
   console.log(`[orch] report: wrote ${out}`);
 }
 
-function readFromHead(repoRel) {
+function readFromHead(repoRel, ref = "HEAD") {
   try {
-    return execSync(`git show HEAD:${q(repoRel)}`, {
+    return execSync(`git show ${ref}:${q(repoRel)}`, {
       cwd: ROOT,
       encoding: "utf8",
       maxBuffer: 1 << 28,
@@ -2033,9 +2111,11 @@ function cmdQuarantine() {
       .filter(Boolean);
     for (const entry of entries) {
       const slash = entry.indexOf("/");
-      if (slash < 0) continue;
       const lang = entry.slice(0, slash);
-      const rel = entry.slice(slash + 1);
+      assertLocale(lang);
+      if (listName !== `orchestrator-manifest-${lang}.failed.txt`)
+        throw new Error(`Unexpected locale in ${listName}: ${entry}`);
+      const rel = relInContent(`${OPTS.docsPath}/${entry.slice(slash + 1)}`);
       if (unwrittenFiles.has(rel)) {
         unwritten++;
         console.log(
@@ -2146,44 +2226,42 @@ function untranslatedProse(text) {
  * Run the structural gate over an explicit list of files, for use on a pull
  * request rather than inside a nightly run.
  *
- * The nightly already gates everything it writes, and its branches are
- * excluded by the workflow -- since #260 it knowingly keeps a translation that
- * still fails on fence count when that count is closer to the EN source, and
- * reporting that improvement here would turn its own PR red. Human-authored
- * PRs that touch `website/content` are gated by nothing else: blog posts,
- * showcase entries and hand-written translations reach `main` with no
- * structural verification at all. This is the same `structuralProblems()` the
- * nightly uses -- deliberately the same function, so the two cannot drift.
+ * Every branch gets the same content checks. Preserve the nightly's narrow
+ * fence-count exception (#260) by comparing the actual PR base.
  *
  * Only the files named are checked. The repository carries pre-existing gate
  * failures (#260), and a checker that reports those on an unrelated PR would
  * be turned off within a week.
  */
-function cmdCheck(files) {
-  const list = (files || "")
-    .split(/[,\n]/)
-    .map((f) => f.trim())
-    .filter(Boolean);
+async function cmdCheck(files) {
+  const list = files === "-"
+    ? fs.readFileSync(0, "utf8").split("\0").filter(Boolean)
+    : (files || "").split(/[,\n]/).map((f) => f.trim()).filter(Boolean);
   if (!list.length) {
     console.log("[orch] check: no files given, nothing to do");
     return;
   }
+  const { checkContentFile } = await import(
+    "../../website/scripts/check-content.mjs"
+  );
   let checked = 0;
   let bad = 0;
   for (const file of list) {
     const rel = file.replace(/^website\/content\//, "");
+    assertRelative(rel);
+    const target = path.join(OPTS.contentDir, rel);
+    checkContentFile(target);
+    checked++;
     const slash = rel.indexOf("/");
     if (slash < 0) continue;
     const lang = rel.slice(0, slash);
     const inLang = rel.slice(slash + 1);
     if (lang === "en") continue;
     if (!/\.mdx?$/.test(inLang)) continue;
-    const target = path.join(OPTS.contentDir, lang, inLang);
     const source = path.join(OPTS.contentDir, "en", inLang);
     // A page with no English counterpart is locale-only content, not a
     // translation: there is nothing to compare it against.
-    if (!fs.existsSync(target) || !fs.existsSync(source)) continue;
-    checked++;
+    if (!fs.existsSync(source)) continue;
     const en = fs.readFileSync(source, "utf8");
     const tg = fs.readFileSync(target, "utf8");
     const problems = structuralProblems(en, tg, lang);
@@ -2198,6 +2276,13 @@ function cmdCheck(files) {
       console.log(`WARN ${file}: ${copied.length} line(s) look untranslated`);
     }
     if (!problems.length) continue;
+    if (files === "-" && problems[0].startsWith("code fence mismatch")) {
+      const previous = readFromHead(file, "HEAD^1");
+      if (previous !== null && closerToSource(en, tg, previous, problems)) {
+        console.log(`[orch] ${file}: improved fence count versus the base`);
+        continue;
+      }
+    }
     bad++;
     for (const problem of problems)
       console.log(`::error file=${file}::${problem}`);
@@ -2331,6 +2416,10 @@ async function cmdPreflight() {
 
 // ---------- main ----------
 
+checkStatePaths();
+if (!["preflight", "report", "report-batch"].includes(cmd))
+  rejectContentLinks(OPTS.contentDir);
+
 switch (cmd) {
   case "detect":
     cmdDetect();
@@ -2360,7 +2449,7 @@ switch (cmd) {
     cmdQuarantine();
     break;
   case "check":
-    cmdCheck(flags.files);
+    await cmdCheck(flags.files);
     break;
   case "report-batch":
     cmdReportBatch();

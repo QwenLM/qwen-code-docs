@@ -2,154 +2,116 @@ name: Build and Deploy Qwen Code Docs Website
 
 on:
   push:
-    branches:
-      - main
-  # The 1.x preview docs live on the 1.x branch and are published under /1.x/.
-  # Pages serves a single artifact, so a push to 1.x cannot deploy on its own
-  # without replacing this site; its trigger-deploy.yml dispatches this
-  # workflow on main instead.
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "Rebuild the reviewed main and preview revisions"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only the newest deploy matters: a push that arrives while an older
-# build is still running makes that older build pure waste (~8min of
-# runner time). Cancel the stale one and let the new one finish.
+# A legacy dispatch from the 1.x branch has no inputs. It must neither
+# deploy a new preview nor cancel an in-progress main deployment.
 concurrency:
-  group: deploy-pages
+  group: deploy-pages-${{ github.event_name == 'workflow_dispatch' && !inputs.rebuild && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    if: github.ref == 'refs/heads/main'
-    # Temporary: the self-hosted qwen-docs pool cannot complete this job —
-    # three consecutive attempts (hz13-1, hz12-1, hz13-2) failed with no
-    # failing step and no uploaded log, and hz12-1 reports ENOSPC. Deploy
-    # from a GitHub-hosted runner until the pool is cleaned up, then revert
-    # to [self-hosted, linux, ARM64, qwen-docs].
+  preview:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.rebuild)
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+    env:
+      # Bump the preview in a reviewed main PR, together with its build code.
+      PREVIEW_SHA: 6f0ccdc60516acad88866caef24a95d55b77ea5a
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Full history is required: website/app/sitemap.ts derives every
-          # entry's lastModified from `git log`, so a shallow checkout would
-          # collapse those dates. blob:none keeps all commit/tree metadata
-          # (which is all `git log --name-only` needs) while skipping file
-          # contents, so history stays correct and the fetch stays cheap.
+          ref: ${{ env.PREVIEW_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Build the pinned 1.x preview
+        working-directory: website
+        run: |
+          test "$(git rev-parse HEAD)" = "$PREVIEW_SHA"
+          echo "Preview commit: $PREVIEW_SHA" >> "$GITHUB_STEP_SUMMARY"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          test -f out/index.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        with:
+          name: preview-${{ github.run_attempt }}
+          path: website/out
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: preview
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The sitemap derives lastModified from the full history.
           fetch-depth: 0
           filter: blob:none
-
-      - name: Set up Node.js
-        # The hosted image ships Node 24; the build is pinned to 22 to match
-        # what the self-hosted pool runs. Harmless once that pool is back.
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '22'
+          node-version: 22
+          package-manager-cache: false
 
-      - name: Check installed Node.js
-        run: |
-          node --version
-          node -e "if (Number(process.versions.node.split('.')[0]) !== 22) process.exit(1)"
-
-      # Persistent webpack cache (see scripts/clean-next.mjs): warm cache
-      # cuts the compile phase from ~4-5min to ~1min.
       - name: Cache Next.js build cache
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: website/.next/cache
           key: next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('website/package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('website/package-lock.json') }}-
 
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-        working-directory: ./website
-
       - name: Build website
-        run: npm run build
-        working-directory: ./website
+        working-directory: website
         env:
-          # Bound the heap while sharing the ECS host with other runners.
           NODE_OPTIONS: --max-old-space-size=12288
-
-      # ---- 1.x preview docs, published under /1.x/ ----
-      # main is rebuilt on every run as before. 1.x is cached by its HEAD sha,
-      # so a run triggered by main does not rebuild an unchanged 1.x, and a
-      # broken 1.x falls back to its last good build instead of blocking main.
-      - name: Resolve 1.x head
-        id: v1
         run: |
-          sha="$(git ls-remote origin refs/heads/1.x | cut -f1)"
-          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-          [ -n "$sha" ] || echo "::notice::No 1.x branch; deploying without /1.x/."
-
-      - name: Restore 1.x build
-        id: v1-cache
-        if: steps.v1.outputs.sha != ''
-        uses: actions/cache/restore@v5
-        with:
-          path: .deploy-1x/out
-          key: site-1x-${{ steps.v1.outputs.sha }}
-          restore-keys: |
-            site-1x-
-
-      - name: Checkout 1.x
-        if: steps.v1.outputs.sha != '' && steps.v1-cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.v1.outputs.sha }}
-          path: .deploy-1x/src
-
-      - name: Build 1.x
-        id: v1-build
-        if: steps.v1.outputs.sha != '' && steps.v1-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        working-directory: .deploy-1x/src/website
-        run: |
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm run build
-          rm -rf ../../out
-          mv out ../../out
+          # Refuse to overwrite a route owned by main.
+          mkdir out/1.x
 
-      - name: Save 1.x build
-        if: steps.v1-build.outcome == 'success'
-        uses: actions/cache/save@v5
+      - name: Add the preview built in this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          path: .deploy-1x/out
-          key: site-1x-${{ steps.v1.outputs.sha }}
+          artifact-ids: ${{ needs.preview.outputs.artifact }}
+          merge-multiple: true
+          path: website/out/1.x
 
-      - name: Add 1.x to the site
-        if: steps.v1.outputs.sha != ''
-        env:
-          BUILD_OUTCOME: ${{ steps.v1-build.outcome }}
-          SHA: ${{ steps.v1.outputs.sha }}
+      - name: Verify the combined site
         run: |
-          if [ "$BUILD_OUTCOME" = failure ]; then
-            echo "::warning title=1.x build failed::1.x@${SHA} did not build; deploying the previous 1.x build if one exists."
-          fi
-          if [ -e website/out/1.x ]; then
-            echo "::error::The main build already contains /1.x/; refusing to overwrite it."
-            exit 1
-          fi
-          if [ -d .deploy-1x/out ]; then
-            cp -R .deploy-1x/out website/out/1.x
-          else
-            echo "::warning::No 1.x build available; deploying without /1.x/."
-          fi
+          test -f website/out/1.x/index.html
+          test -z "$(find website/out -type l -print -quit)"
 
-      - name: Upload website artifact
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
-          path: ./website/out
+          path: website/out
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
