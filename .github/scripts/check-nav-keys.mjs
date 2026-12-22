@@ -7,15 +7,13 @@
 //
 // Run from website/. FILE is relative to content/en, LANGS is space-separated.
 import fs from "node:fs";
-import { createRequire } from "node:module";
+import { readNavigation } from "../../website/scripts/check-content.mjs";
 
-const require = createRequire(import.meta.url);
 const file = process.env.FILE;
 const langs = (process.env.LANGS || "").split(/\s+/).filter(Boolean);
 
 const routeKeys = (p) => {
-  const mod = require(p);
-  const obj = mod.default || mod;
+  const obj = readNavigation(p);
   return Object.keys(obj).filter((k) => {
     const v = obj[k];
       // A separator is not the only entry with nothing behind it: `menu` and

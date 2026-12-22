@@ -43,15 +43,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: read
-  # Needed by the failure-reporting job, which files/updates a tracking
-  # issue when a scheduled run fails.
-  issues: write
-  # Needed by the translation-output artifact upload on non-main dispatches;
-  # with an explicit permissions block, unlisted scopes are denied, so
-  # upload-artifact would 403 without this.
-  actions: write
+  contents: read
 
 # A manual dispatch overlapping the 20:00 UTC cron would duplicate the same
 # translation at double API spend. Serialize instead of cancelling: a
@@ -66,6 +58,11 @@ env:
 jobs:
   translate:
     name: Sync, translate & publish review branch
+    permissions:
+      contents: write
+      pull-requests: read
+      issues: write
+      actions: read
     runs-on: [self-hosted, linux, ARM64, qwen-docs]
     timeout-minutes: 360
     outputs:
@@ -100,13 +97,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history is required: website/app/sitemap.ts derives every
           # entry's lastModified from `git log`, so a shallow checkout would
           # collapse those dates. blob:none keeps all commit/tree metadata
           # (which is all `git log --name-only` needs) while skipping file
           # contents, so history stays correct and the fetch stays cheap.
+          persist-credentials: false
           fetch-depth: 0
           filter: blob:none
 
@@ -127,7 +125,7 @@ jobs:
               -f head="$GITHUB_REPOSITORY_OWNER:$branch" -f base=main -f state=all -f per_page=1 \
               --jq '.[0] | select(. != null) | [.head.sha, (if .merged_at then "merged" else .state end)] | @tsv')"
             if [[ "$pr" == "$sha"$'\t'merged ]]; then
-              git push origin --delete "$branch"
+              git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin --delete "$branch"
               # Legacy: runs before the PR is opened automatically announced
               # the branch with an issue instead. No new ones are created, but
               # the last of them must still be closed when its PR merges.
@@ -297,7 +295,7 @@ jobs:
 
       - name: Save verified batch for publication retries
         if: steps.prepare.outputs.publish == 'true' && !steps.restore.outputs.source
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: translation-checkpoint
           path: ${{ runner.temp }}/translation.patch
@@ -333,7 +331,7 @@ jobs:
         if: steps.prepare.outputs.publish == 'true'
         working-directory: ./website
         run: |
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm test
 
       # Generated content is never pushed to main directly (#201). A unique
@@ -360,6 +358,7 @@ jobs:
         if: steps.prepare.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.TRANSLATION_BOT_PAT }}
+          PUSH_TOKEN: ${{ github.token }}
           ORPHAN: ${{ steps.pending.outputs.orphan }}
           ORPHAN_SHA: ${{ steps.pending.outputs.orphan_sha }}
           VERIFIED_TREE: ${{ steps.prepare.outputs.tree }}
@@ -389,7 +388,7 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "docs(i18n): daily incremental translation sync"
             branch="automation/daily-translation-${GITHUB_RUN_ID}"
-            git push origin "HEAD:${branch}"
+            GH_TOKEN="$PUSH_TOKEN" git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:${branch}"
           fi
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           body="$(printf '%s\n' \
@@ -415,7 +414,7 @@ jobs:
       - name: Upload translation metrics
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: translation-metrics
           # quarantine-unrepairable.json carries the per-file reasons for
@@ -450,7 +449,7 @@ jobs:
       # pushed a review branch, so there is nothing to preserve locally.
       - name: Upload translations that cannot be committed
         if: always() && steps.detect.outputs.changed == 'true' && (github.ref != 'refs/heads/main' || failure())
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: translation-output
           # translation-changelog.json is deliberately not listed: the
@@ -464,6 +463,8 @@ jobs:
 
   report-failure:
     name: Report scheduled failure
+    permissions:
+      issues: write
     runs-on: [self-hosted, linux, ARM64, qwen-docs]
     needs: translate
     # Scheduled failures are otherwise invisible:
