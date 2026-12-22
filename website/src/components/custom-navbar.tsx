@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import cn from "clsx";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { GitHubIcon, DiscordIcon } from "nextra/icons";
 import { Button } from "nextra/components";
-import { FileText, Star, BookOpen, Newspaper } from "lucide-react";
+import { FileText, BookOpen, Newspaper } from "lucide-react";
+import { getProjectStars } from "./github-star-link";
 import { ThemeToggle } from "./theme-toggle";
 import { getBasePath } from "@/lib/blog-utils";
 import { getLocaleFromPathname } from "@/lib/locale-path";
@@ -29,48 +30,6 @@ const defaultGitHubIcon = (
   <GitHubIcon height='24' aria-label='Project repository' />
 );
 const defaultChatIcon = <DiscordIcon width='24' />;
-
-// 获取GitHub仓库stars数量
-const useGitHubStars = (repoUrl?: string) => {
-  const [stars, setStars] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!repoUrl) return;
-
-    const getRepoInfo = (url: string) => {
-      const match = url.match(/github\.com\/([^\/]+)\/([^\/]+)/);
-      if (match) {
-        return { owner: match[1], repo: match[2] };
-      }
-      return null;
-    };
-
-    const fetchStars = async () => {
-      const repoInfo = getRepoInfo(repoUrl);
-      if (!repoInfo) return;
-
-      setLoading(true);
-      try {
-        const response = await fetch(
-          `https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setStars(data.stargazers_count);
-        }
-      } catch (error) {
-        console.error("Failed to fetch GitHub stars:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStars();
-  }, [repoUrl]);
-
-  return { stars, loading };
-};
 
 // 获取用户语言的函数
 const getUserLanguage = (): string => {
@@ -108,7 +67,7 @@ export const CustomNavbar: React.FC<NavbarProps> = ({
   className,
   align = "right",
 }) => {
-  const { stars, loading } = useGitHubStars(projectLink);
+  const stars = getProjectStars(projectLink);
   // 计算 logo 的对齐方式
   const logoAlignClass =
     align === "left" ? "max-md:me-auto" : "max-md:me-0 md:me-auto";
@@ -267,7 +226,7 @@ export const CustomNavbar: React.FC<NavbarProps> = ({
               {projectIcon}
               {stars !== null && (
                 <div className='flex items-center gap-1 text-xs'>
-                  <span>{stars.toLocaleString()}</span>
+                  <span>{stars}</span>
                 </div>
               )}
             </a>
