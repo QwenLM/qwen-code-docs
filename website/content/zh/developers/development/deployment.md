@@ -121,3 +121,18 @@ Qwen Code 项目是一个 monorepo，它将核心包发布到 NPM 注册表：
 独立归档默认以经典 Node.js 风味发布。将 `OPENTUI_PREVIEW_RELEASE_ENABLED` 仓库变量设置为 `true` 会额外构建 bun/OpenTUI 预览风味，其归档带有 `-opentui-preview` 后缀，启动器将 `QWEN_TUI_RENDERER` 默认设置为 `opentui`。不设置该变量则保持该风味关闭。
 
 该变量仅决定新发布的构建内容。将发布镜像到阿里云 OSS 的工作流程不会读取该变量：该工作流可以对任意标签重新触发，而在该风味存在之前创建的标签没有预览归档可供验证，因此它从发布实际包含的归档中推导出风味。
+
+**Bun AOT 预览风味（可选加入）**
+
+Bun AOT 预览是一个独立的可选加入评估通道（`qwen-code-<target>-bun-aot-preview.tar.gz`）。维护者通过手动 `.github/workflows/bun-aot-preview-release.yml` 工作流发布 Linux x64 归档（该工作流默认为 `dry_run: true`，否则创建隔离的 `bun-aot-preview-v<version>` GitHub **草稿**预发布版本，`--latest=false`；只有当该确切归档通过 #21268 资格检查后才将草稿提升为公开版本），因此该风味永远不会触发或替换默认的 npm 包、经典 Node.js 独立归档、OpenTUI 预览构建或阿里云 OSS 镜像。使用 `scripts/installation/install-bun-aot-preview.sh` 并排安装归档（默认安装到 `~/.qwen-aot-preview`，不修改 `PATH` 或 shell 配置文件）。
+
+- **支持的平台与限制**：Linux x64（需要 glibc；musl/非 glibc 会被拒绝）是主要预览目标；macOS arm64 用于本地资格验证，直到签名和公证通过验证；Windows 在 Bun PTY 支持启用之前继续使用 Node.js。强制的 ACP V8 堆内存限制需要 Node.js CLI。
+
+**更新与回滚**
+
+AOT 安装会跳过自动 npm 更新发现。使用同一工具进行更新和回滚预览。两种工具分别保存独立的备份，因此切换工具可能恢复更早的构建或找不到备份。在同一目录中一次只能运行一个操作。
+
+- **安装脚本** — 运行 `scripts/installation/install-bun-aot-preview.sh --tag <tag> --dir <dir>`（例如 `--tag bun-aot-preview-v0.30.8`）或 `--archive <file> --sha256 <digest> --dir <dir>` 进行升级。要恢复 `<dir>/qwen-code.previous`，运行 `scripts/installation/install-bun-aot-preview.sh --rollback --dir <dir>`。
+- **CLI** — 当有匹配的预览版本可用时，运行 `<dir>/qwen-code/bin/qwen update --target-version <version>`。要恢复 `<dir>/qwen-code.old`，以交互方式启动 `<dir>/qwen-code/bin/qwen` 并运行 `/doctor rollback`。
+
+要退出预览，返回使用你现有的 `qwen` 命令。如果移除预览，只需删除其安装目录和备份。仅当你将 `<dir>` 专用于预览时，才删除整个 `<dir>`。

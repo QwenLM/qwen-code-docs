@@ -39,9 +39,10 @@
 
 | Class                                 | HTTP | 원인                                                                                  | 해결 방법                                                                                                                                                                         |
 | ------------------------------------- | ---- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionNotFoundError`                | 404  | sessionId가 `byId`에 없음(`code: "session_not_found"`) 또는 세션이 종료 중(`code: "session_closing"`).                                                | `session_not_found`의 경우: 세션을 재생성하거나 attach; 세션이 회수되었을 수 있음. `session_closing`의 경우: 대기 후 재시도; 동시 close가 진행 중. DELETE 라우트는 `session_closing`을 멱등 성공으로 처리. |
+| `SessionNotFoundError`                | 404  | sessionId가 `byId`에 없음(`code: "session_not_found"`) 또는 세션이 종료 중(`code: "session_closing"`).                                                | `session_not_found`의 경우: 세션을 재생성하거나 attach; 세션이 회수되었을 수 있음. `session_closing`의 경우: 대기 후 재시도; 동시 close가 진행 중. 이는 세션이 종료되었다는 확인이 아닙니다.
 | `WorkspaceMismatchError`              | 400  | `POST /session` `cwd` ≠ 데몬의 `boundWorkspace`.                                      | `cwd`를 생략(바인딩된 값 사용)하거나 해당 `cwd`에 바인딩된 데몬으로 라우팅.                                                                                                       |
 | `SessionLimitExceededError`           | 503  | `byId.size >= maxSessions`.                                                           | 오래된 세션을 종료; `--max-sessions`를 증가.                                                                                                                                      |
+| `SystemOverloadedError`               | 503  | 호스트 코어당 부하 평균 >= 2이며 데몬 이벤트 루프 p99 >= 250ms로 확인되거나, 2초 간격 샘플 3개에서 p99 >= 1000ms 단독으로 발생; 모든 활성 신호가 각각의 종료 임계값 아래로 3회 연속 유지될 때만 해제되므로, 어떤 활성 신호라도 종료와 진입 임계값 사이에 있을 경우 거부는 계속됩니다. 샘플링 블랙아웃(첫 틱이 도착한 후 3회 간격 이상 틱 없음; 콜드 스타트는 실패 개방 상태 유지)도 두 신호가 모두 해제된 후 건강한 샘플 3개가 도착할 때까지 `observation_gap` 이유로 거부합니다. 새 자식 생성(create, 콜드 `load`/`resume`, 라이브 자식 `branch`, 독립형 create 포함)은 `code: "system_overloaded"`, `reason`, `loadRatio`, `eventLoopLagP99Ms` 및 `Retry-After: 15`로 거부되며, 웜 재연결, 체크포인트 브랜치, 프롬프트, 취소, 분리 및 상태는 게이트되지 않습니다. | 부하가 가라앉을 때까지 기다린 후 재시도; 실행 중인 세션은 계속 작동하지만 라이브 세션 브랜칭은 새 자식을 생성하므로 생성과 마찬가지로 거부됩니다(콜드 브랜치 소스는 503이 아닌 `session_not_found`로 응답; 웜 재연결 및 체크포인트 브랜치는 게이트되지 않음). `--no-load-admission`으로 옵트아웃하세요. |
 | `InvalidClientIdError`                | 400  | `X-Qwen-Client-Id`가 `[A-Za-z0-9._:-]{1,128}` 범위를 벗어남.                          | 클라이언트 ID를 정리.                                                                                                                                                             |
 | `InvalidSessionMetadataError`         | 400  | `displayName`이 256자를 초과하거나 제어 문자를 포함.                                   | 잘라내기 / 정리.                                                                                                                                                                  |
 | `InvalidSessionScopeError`            | 400  | 알 수 없는 `sessionScope` 값.                                                          | `'single'` 또는 `'thread'`를 사용.                                                                                                                                                |
@@ -95,7 +96,8 @@
 | `mcp_server_spawn_failed`  | MCP 서버 spawn 또는 재시작 실패.                                      |
 | `invalid_config`           | MCP 또는 데몬 설정이 유효하지 않음.                                   |
 | `prompt_deadline_exceeded` | 프롬프트 벽시계 기한이 만료.                                          |
-| `writer_idle_timeout`      | SSE writer가 유휴 타임아웃 전에 성공적인 쓰기를 하지 않음.            |
+| `writer_idle_timeout`      | SSE writer가 `drain`에서 정지됨(소비자가 읽기를 중단)하여 스톨 예산을 초과함. |
+|
 
 이것들은 사전 검사 셀의 `errorKind`를 통해 노출되어 클라이언트 UI가 구조화된 해결 방법을 렌더링합니다(원시 스택 트레이스가 아님).
 
@@ -105,8 +107,9 @@
 | ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `401`  | `{ error: 'Unauthorized' }`                  | 누락 / 잘못된 / 스킴 없는 bearer 토큰. `missing header` / `wrong scheme` / `wrong token`에 대해 동일하게 응답하여 프로빙으로 구별할 수 없음.   |
 | `401`  | `{ error: '...', code: 'token_required' }`   | 신뢰할 수 없는 토큰 없는 임베딩의 strict 라우트. 신뢰된 루프백 기본 요청은 통과됨. SDK가 토큰 설정 힌트를 렌더링.                                |
-| `403`  | `{ error: 'Request denied by CORS policy' }` | `allowOriginCors`(런타임) / `denyBrowserOriginCors`(부트스트랩)가 `Origin` 헤더가 포함된 요청을 거부.                                        |
-| `403`  | `{ error: 'Invalid Host header' }`           | `hostAllowlist`가 `Host` 헤더를 거부(DNS rebinding 방어).                                                                                     |
+| `403`  | `{ error: 'Request denied by CORS policy', code: 'cors_origin_denied' }` | `allowOriginCors`(런타임)가 `Origin`이 있는 요청을 거부했으며, `null`이 아닌 origin은 `Access-Control-Allow-Origin: <origin>`도 받아 간단한 cross-origin 요청이 거부를 읽을 수 있음. |
+| `403`  | `{ error: 'Request denied by CORS policy' }`                             | `Origin: null` 또는 부트스트랩 `denyBrowserOriginCors` wall이 CORS 헤더 없이 `Origin`이 있는 요청을 거부함.                                                                    |
+| `403`  | `{ error: 'Invalid Host header' }`                                       | `hostAllowlist`가 `Host` 헤더를 거부(DNS rebinding 방어).                                                                                                                        |
 
 전체 인증 모델은 [`12-auth-security.md`](./12-auth-security.md)를 참조.
 

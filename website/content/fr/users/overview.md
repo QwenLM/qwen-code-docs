@@ -57,7 +57,7 @@ Vous serez invité à vous connecter lors de la première utilisation. C'est tou
 
 > [!note]
 >
-> **Nouvelle extension VS Code (Beta)** : Vous préférez une interface graphique ? Notre nouvelle **extension VS Code** offre une expérience IDE native facile à utiliser sans nécessiter de familiarité avec le terminal. Il suffit de l'installer depuis le marketplace et de commencer à coder avec Qwen Code directement dans votre barre latérale. Téléchargez et installez [Qwen Code Companion](https://marketplace.visualstudio.com/items?itemName=qwenlm.qwen-code-vscode-ide-companion) dès maintenant.
+> **Nouvelle extension VS Code (Beta)** : Vous préférez une interface graphique ? Notre nouvelle **extension VS Code** offre une expérience IDE native facile à utiliser sans avoir besoin de connaître le terminal. Il suffit de l'installer depuis le marketplace et de commencer à coder avec Qwen Code directement dans votre barre latérale. Téléchargez et installez [Qwen Code Companion](https://marketplace.visualstudio.com/items?itemName=qwenlm.qwen-code-vscode-ide-companion) dès maintenant.
 
 ## Ce que Qwen Code fait pour vous
 

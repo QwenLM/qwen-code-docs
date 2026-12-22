@@ -118,7 +118,8 @@ plus die normalisierte `Host`-Autorität ab — Forwarded-Header werden nie kons
 und bearer-authentifiziert die Übereinstimmung vor dem Löschen von `Origin`, so dass die eingebauten
 WebShell-Same-Origin-HTTP-Mutationen kein `--allow-origin` benötigen. Sein Pre-Auth-
 Prädikat (`web-shell-preauth.ts`) befreit die Shell-Endpunkte (`/`, `//`,
-`/assets*`, `/mcp-app-sandbox`, exakte `/session/:id`-Dokument-Navigationen) von
+`/assets*`, `/manifest.webmanifest`, `/sw.js`, `/mcp-app-sandbox`, exakte
+`/session/:id`, `/plugins`, `/channels`, `/channel-events`, `/live`, `/scheduled-tasks`, `/pr-watches`, `/goals`, `/artifacts` und `/settings` Dokument-Navigationen) von
 der Credential-Prüfung, weil Browser-Module-Script-Fetches `Origin`
 ohne `Authorization` mitführen. WebSocket-Upgrades und TLS-Front-Proxy-`https`-Origins
 sind nicht abgedeckt: das Upgrade-Gate behält seine eigene CSWSH-Policy (Loopback-Origin,
@@ -159,7 +160,14 @@ dem Listener hinzugefügt/entfernt):
 
 - Passende `Origin`-Werte erhalten `Access-Control-Allow-Origin`,
   `Access-Control-Allow-Headers` und `Access-Control-Allow-Methods`; `OPTIONS`-Preflight gibt `204` zurück.
-- Nicht passende `Origin`-Werte erhalten denselben deterministischen `403 { error: 'Request denied by CORS policy' }` wie im Deny-Modus.
+- Nicht übereinstimmende `Origin`-Werte erhalten
+  `403 { error: 'Request denied by CORS policy', code: 'cors_origin_denied' }`.
+  Die Runtime-Mauer antwortet bei diesem konstanten Pre-Auth-Body mit
+  `Access-Control-Allow-Origin: <rejected origin>` (und `Vary: Origin`),
+  so dass einfache Cross-Origin-Anfragen die Ablehnung lesen können;
+  `Origin: null` und die Bootstrap-`denyBrowserOriginCors`-Mauer behalten
+  den nackten Body ohne `Access-Control-*`-Header, und Preflight-Ablehnungen
+  bleiben für Skripte undurchsichtig gemäß CORS-Spezifikation.
 - `--allow-origin '*'` erfordert einen Bearer-Token; bei Loopback-Binds verweigert der Boot, wenn keiner konfiguriert ist, während bei Nicht-Loopback-Binds der generierte ephemere Token die Bedingung erfüllt (die Verweigerung ist nur auf Loopback).
 - Ohne Token sind HTTP(S)-`--allow-origin`-Werte auf Loopback-Hosts bei Loopback-Binds beschränkt; bei Nicht-Loopback-Binds erfüllt der generierte Token dieselbe Bedingung. Eine Nicht-Loopback-Browser-Origin authentifiziert sich mit dem Bearer auf jeder API-Route, da sie sonst die volle Operator-API ausüben könnte, einschließlich Code-Ausführung als Daemon-Benutzer; die Pre-Auth-Ausnahmen sind die WebShell-Dokument-/Asset-Routes und die MCP-App-Sandbox (`/`, `/assets*`, `/mcp-app-sandbox`, exakte `/session/:id`-Navigationen), sowie der Channel-Webhook-Eingang, der vor `bearerAuth` zweigt und sich mit seinem eigenen `x-qwen-webhook-secret` statt dem Bearer authentifiziert, und — nur bei Loopback-Binds — `/health` (anderweitig Bearer-geschützt).
 - Explizite Browser-Erweiterungs-Origin behalten ihren tokenlosen lokalen Automatisierungspfad. Startup-Logs zeigen an, dass jedes tokenlose erlaubte Browser-Origin volle Operator-Autorität erhält.
@@ -341,5 +349,5 @@ sequenceDiagram
 - `packages/cli/src/serve/loopback-binds.ts`
 - `packages/cli/src/serve/auth/device-flow.ts`
 - `packages/cli/src/serve/auth/qwen-device-flow-provider.ts`
-- Benutzerseitiges Bedrohungsmodell: [`../../users/qwen-serve.md`](../../users/qwen-serve.md).
+- Benutzerseitiges Bedrohungsmodell: [`../../users/qwen-serve-security.md`](../../users/qwen-serve-security.md#default-deployment-threat-model).
 - Wire-Referenz: [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md).

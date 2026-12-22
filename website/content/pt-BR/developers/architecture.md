@@ -89,7 +89,7 @@ exigir um daemon HTTP. Consulte o
 | `packages/web-templates`                                                                                     | Templates web empacotados como strings de JavaScript e CSS incorporáveis.                                                                                                                     |
 | `packages/audio-capture`                                                                                     | Captura nativa de microfone para entrada por voz.                                                                                                                                            |
 | `packages/channels`                                                                                          | O runtime de canal compartilhado e adaptadores de plataforma para serviços de mensagens.                                                                                                     |
-| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension`, `packages/zed-extension` | Superfícies de produto e editor que adaptam o Qwen Code aos seus ambientes host.                                                                                                             |
+| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension` | Superfícies de produto e editor que adaptam o Qwen Code aos seus ambientes host.                                                                                                             |
 | `packages/sdk-java`, `packages/sdk-python`                                                                   | Clientes programáticos específicos de linguagem.                                                                                                                                              |
 | `packages/cua-driver`, `packages/mobile-mcp`                                                                 | Integrações de uso do computador e dispositivos móveis expostas através de boundaries compatíveis com MCP.                                                                                    |
 | `integration-tests`                                                                                          | Cobertura end-to-end para CLI, interativo, SDK, sandbox, hook e comportamento de terminal.                                                                                                   |
@@ -99,6 +99,11 @@ exigir um daemon HTTP. Consulte o
 A maior parte do código vive em workspaces npm sob `packages/`. Um pacote deve
 depender de outro pacote através de suas exportações públicas declaradas, e não
 por um caminho relativo na árvore de código-fonte desse pacote.
+
+O [Zed](../users/integration-zed.md) inicia a CLI diretamente via ACP. O
+[ACP Registry](https://github.com/agentclientprotocol/registry/tree/main/qwen-code)
+rastreia releases estáveis do npm automaticamente. Envie alterações nos argumentos
+de inicialização, descrição ou ícone para o registry.
 
 ## Limites dos pacotes
 
@@ -144,7 +149,7 @@ Suas principais responsabilidades são:
 
 A bridge pode usar um processo filho real `qwen --acp` em produção ou um canal
 em memória em testes. Consulte o
-[README do `@qwen-code/acp-bridge`](../../packages/acp-bridge/README.md) para
+[README do `@qwen-code/acp-bridge`](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md) para
 seus pontos de entrada públicos.
 
 ### Adaptadores SDK e UI
@@ -229,8 +234,8 @@ permanece o dono da execução ativa do agente.
 
 - [Documentação de desenvolvedor do daemon](./daemon/00-index.md)
 - [Protocolo HTTP do `qwen serve`](./qwen-serve-protocol.md)
-- [SDK TypeScript](../../packages/sdk-typescript/README.md)
-- [Bridge ACP](../../packages/acp-bridge/README.md)
+- [SDK TypeScript](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [Bridge ACP](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [Guia do desenvolvedor de plugin de canal](./channel-plugins.md)
 - [Desenvolvimento de ferramentas](./tools/introduction.md)
 - [Testes de integração](./development/integration-tests.md)

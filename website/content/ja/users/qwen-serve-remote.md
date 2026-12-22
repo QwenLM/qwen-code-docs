@@ -26,7 +26,7 @@
 - `/` およびすべてのパスを `http://127.0.0.1:4170` にプロキシします。アップストリームの `Host` を `127.0.0.1:4170` に設定します。ブラウザの `Origin`、Cookie、クエリ文字列を保持します。Cookie や OAuth コールバックパラメーターをログに記録しないでください。
 - WebSocket アップグレードを転送し、Server-Sent Events (SSE) のレスポンスバッファリングを無効にします。レスポンスをキャッシュしないでください。`--allow-origin` にはブラウザの origin をパスや末尾のスラッシュなしで正確に使用します。
 
-GitHub OAuth アプリをコールバック URL `https://qwen.example.com/auth/oauth/callback/github` で登録します。以下をプロジェクト外の `$HOME/qwen-oauth.json` として保存します。クライアント ID と**数値の GitHub ユーザー ID** を置き換えてください。OIDC については [built-in OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc) を参照してください。
+GitHub OAuth アプリをコールバック URL `https://qwen.example.com/auth/oauth/callback/github` で登録します。以下をプロジェクト外の `$HOME/qwen-oauth.json` として保存します。クライアント ID と**数値の GitHub ユーザー ID** を置き換えてください。OIDC や DingTalk については [built-in OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc--dingtalk) を参照してください。
 
 ```json
 {

@@ -104,7 +104,7 @@ Utilisez ces ancres pour passer de la documentation au code le plus récent de l
 
 - **Clients daemon des SDK Java / Python** - seul le SDK TypeScript fournit un client daemon aujourd'hui. La doc 13 est spécifique à TypeScript.
 - **Détails du produit Web UI** - la couche de transcription partagée et les points d'entrée du daemon pour la Web UI sont couverts ici, mais la disposition de l'UI produit est suivie dans `docs/developers/daemon-ui/` et les notes de conception des adaptateurs.
-- **Extension Zed (`packages/zed-extension/`)** - elle lance `qwen --acp` directement sur stdio et contourne le daemon.
+- **[Zed](../../users/integration-zed.md)** - l'agent ACP Registry et une commande `qwen --acp` personnalisée communiquent via stdio et contournent le daemon.
 - **Hébergement expérimental in-process** - `--no-http-bridge` retombe encore sur le http-bridge aujourd'hui ; un mode serve in-process stable nécessiterait une nouvelle documentation lors de sa sortie.
 
 ## Couverture actuelle du mode daemon

@@ -195,6 +195,38 @@ summarize @myserver:file:///docs/spec.md and list the open questions
 
 输入 `@myserver:` 会显示该服务器 resource 的自动补全列表；继续输入进行过滤，不区分大小写地匹配 resource URI 或其友好名称/标题。你不必记住 URI——在输入冒号之前，输入部分服务器名称也会建议暴露 resource 的匹配服务器，因此你可以选择一个并直接深入其 resource 列表。提交时，会读取引用的 resource 并将其内容追加到你的消息中（文本内联，二进制 blob 作为附件）；`@server:uri` 引用会保留在 prompt 中，以便模型知道它正在查看什么。`server` 前缀必须匹配已配置的 MCP 服务器——否则该 token 将被视为普通文件路径，因此现有的 `@path/to/file` 引用不受影响。在不受信任的文件夹中，resource 读取会被禁用。
 
+## MCP 服务器事件（实验性功能）
+
+MCP 服务器可以提供**事件**：当某些事情发生变化时（例如新 issue 或构建完成）发送的消息。借助此功能，模型可以订阅事件类型，后续事件会唤醒会话以便其做出响应，而无需轮询。
+
+此功能默认关闭，仅适用于交互终端 UI。要启用它，请设置 `experimental.mcpEvents` 并重启 Qwen Code：
+
+```json
+{
+  "experimental": { "mcpEvents": true },
+  "mcpServers": {
+    "tracker": {
+      "httpUrl": "https://tracker.example.com/mcp",
+      "versionNegotiation": "auto"
+    }
+  }
+}
+```
+
+事件需要服务器支持 `io.modelcontextprotocol/events` 扩展，并使用 2026-07-28 协议连接。对于 Stdio 和 `httpUrl` 服务器，这意味着需要 `"versionNegotiation": "auto"`（参见[自动协议协商](#自动协议协商)）。
+
+工作原理：
+
+- 用自然语言描述你的需求，例如"当出现带有 bug 标签的新 issue 时告诉我"。模型会使用 `mcp_events` 工具查找服务器的事件类型，并通过 `subscribe_mcp_event` 进行订阅。
+- **每个订阅都需要你的审批。** 对话框会显示服务器、事件类型、参数和用途。没有权限规则或审批模式可以跳过它，也没有"始终允许"选项。在 YOLO 模式和 plan 模式下订阅会被拒绝，切换到 YOLO 模式会停止所有正在运行的订阅，因为事件会在无人审核的情况下启动轮次。
+- 当事件到达时，会话会收到一条包含未读事件数量的简短通知。通知本身不包含来自服务器的数据。然后模型使用 `mcp_events` 读取事件，其中事件被标记为不受信任的数据，并在当前审批模式的权限下进行处理。
+- 订阅是一个后台任务。它会与其他后台任务一起列出，标记为 `[mcp events]`，你或模型可以在那里停止它（模型使用 `task_stop`）。它也会在可选超时时间到期后、达到 100 条通知后、或会话结束时停止。恢复会话时不会恢复订阅。
+- 当与服务器的连接断开时，订阅会等待并在服务器重新连接后从上次位置继续。如果服务器无法重放错过的事件，下一条通知会说明可能错过了事件。
+
+限制：每个会话最多 8 个订阅，每个订阅最多 200 条未读事件或 256 KiB。当该缓冲区已满时，Qwen Code 会停止从服务器接收事件，直到模型读取。一次读取最多返回 50 条事件或 32 KiB。
+
+子代理无法订阅或读取事件。
+
 ## 渐进式可用性与发现超时
 
 在 UI 已经可交互之后，Qwen Code 会在后台发现 MCP 服务器。即使你的某个 MCP 服务器需要几秒钟（或永远不响应），你也会在几百毫秒内看到 CLI 的第一个提示，并且模型的 tool 列表会在每个服务器完成发现握手后的大约一帧（~16 毫秒）内更新。
@@ -229,9 +261,9 @@ summarize @myserver:file:///docs/spec.md and list the open questions
 
 现有的 `timeout` 字段是 **tool-call** 超时（用于每个 `tools/call` 请求，默认 10 分钟），不受 `discoveryTimeoutMs` 影响——长时间运行的工具调用不是启动问题。
 
-### 自动 stdio 协商
+### 自动协议协商
 
-Stdio 服务器默认使用单进程旧版初始化流程。要连接到仅支持现代协议的 stdio 服务器，请启用自动协议协商：
+Stdio 和 HTTP（`httpUrl`）服务器默认使用旧版初始化流程。要连接到仅支持 2026-07-28 协议的服务器，或通过该协议接收其工具变更，请启用自动协议协商：
 
 ```jsonc
 {
@@ -245,7 +277,11 @@ Stdio 服务器默认使用单进程旧版初始化流程。要连接到仅支�
 }
 ```
 
-自动协商会在启动会话进程之前运行一个短期存在的已配置服务器副本，最多可占用五秒的发现预算。对于具有非幂等启动副作用、单所有者锁或 PID 文件、或初始化握手缓慢的服务器，请保留默认的旧版策略。
+对于 stdio 服务器，自动协商会在启动会话进程之前运行一个短期存在的已配置服务器副本，最多可占用五秒的发现预算。对于具有非幂等启动副作用、单所有者锁或 PID 文件、或初始化握手缓慢的 stdio 服务器，请保留默认的旧版策略。
+
+对于 HTTP 服务器，Qwen Code 首先询问服务器使用哪种协议。如果服务器返回错误页面、中断请求或响应时间超过发现预算的一半（默认 2.5 秒，上限五秒），Qwen Code 会回退到旧版握手。如果在 2026-07-28 探测期间 SDK 拒绝混合版本列表（`-32022`），重试需要双方都支持的旧版本。HTTP 401 和 403 不会触发回退。SSE（`url`）使用旧版握手。如果同时设置了 `httpUrl` 和 `url`，Qwen Code 会使用 `httpUrl` 并可以进行协商。
+
+在 2026-07-28 连接上，Qwen Code 会在变更流结束时尝试重新打开。如果服务器明确拒绝，Qwen Code 会记录警告并保持服务器连接。在重新打开流时连续三次传输失败后，Qwen Code 会将服务器标记为已断开连接。
 
 ### 当服务器更改其工具时
 
@@ -450,7 +486,7 @@ OAuth 令牌会自动：
 | `env`                  | object                       | 服务器进程的环境变量。值可以使用 `$VAR_NAME` 或 `${VAR_NAME}` 语法引用环境变量                                                                                                                                |
 | `cwd`                  | string                       | Stdio 传输的工作目录                                                                                                                                                                                                                             |
 | `timeout`              | number<br>(default: 600,000) | 请求超时时间（毫秒）（默认值：600,000 毫秒 = 10 分钟）                                                                                                                                                                                                 |
-| `versionNegotiation`   | `"auto" \| "legacy"`<br>(default: `"legacy"`) | 对于 Stdio 服务器，`"auto"` 会在一次性的兄弟进程上进行协议协商。默认值 `"legacy"` 仅启动会话进程。                                                                                                               |
+| `versionNegotiation`   | `"auto" \| "legacy"`<br>(default: `"legacy"`) | `"auto"` 在连接前会对一次性的 stdio 进程或 Streamable HTTP 服务器（`httpUrl`）进行探测。SSE（`url`）使用旧版握手。`httpUrl` 优先于 `url`。默认值 `"legacy"` 跳过协商。 |
 | `trust`                | boolean<br>(default: false)  | 当为 `true` 时，在受信任的工作区中绕过该服务器的工具调用确认（默认值：`false`）                                                                                                                                                           |
 | `includeTools`         | array                        | 从此 MCP 服务器包含的工具名称列表。指定后，仅此处的工具将从该服务器可用（白名单行为）。如果未指定，默认启用服务器的所有工具。                                       |
 | `excludeTools`         | array                        | 从此 MCP 服务器排除的工具名称列表。此处列出的工具将对模型不可用，即使它们由服务器暴露。<br>注意：`excludeTools` 优先于 `includeTools` - 如果工具同时存在于两个列表中，它将被排除。 |

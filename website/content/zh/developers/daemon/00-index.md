@@ -104,7 +104,7 @@
 
 - **Java / Python SDK daemon 客户端** - 目前只有 TypeScript SDK 提供 daemon 客户端。文档 13 仅针对 TypeScript。
 - **Web UI 产品细节** - 此处涵盖了共享记录层和 Web UI daemon 入口点，但产品 UI 布局在 `docs/developers/daemon-ui/` 和适配器设计说明中跟踪。
-- **Zed 扩展（`packages/zed-extension/`）** - 它直接通过 stdio 启动 `qwen --acp`，绕过 daemon。
+- [**Zed**](../../users/integration-zed.md) - ACP Registry agent 和自定义 `qwen --acp` 命令均通过 stdio 通信并绕过 daemon。
 - **实验性进程内托管** - `--no-http-bridge` 目前仍回退到 http-bridge；稳定的进程内 serve 模式在落地时需要新文档。
 
 ## 当前 daemon 模式覆盖范围
@@ -150,10 +150,10 @@
 
 ### 历史或已弃用的接口
 
-| 接口                                               | 状态                                                                                                           |
+| 功能模块                                           | 状态                                                                                                           |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `docs/developers/daemon-client-adapters/tui.md`    | 旧版 `DaemonTuiAdapter` 技术预研的历史草案；当前共享 UI transcript 架构见文档 14。                               |
-| `packages/cli/src/ui/daemon/daemon-tui-adapter.ts` | 旧版实验性 adapter 仍保留在代码库中。新的共享 UI 工作应优先使用 SDK `daemon/ui/*`。                                |
+| `docs/developers/daemon-client-adapters/tui.md`    | 旧版 `DaemonTuiAdapter` 探索的历史草案；当前共享 UI transcript 架构见文档 14。                               |
+| `packages/cli/src/ui/daemon/daemon-tui-adapter.ts` | 旧版实验性适配器仍保留在代码树中。新的共享 UI 工作应优先使用 SDK `daemon/ui/*`。                                |
 | `--no-http-bridge`                                 | 为兼容起见予以接受，但会回退到 http-bridge 并在 stderr 打印提示。                                                 |
 
 ### 前向兼容性

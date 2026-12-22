@@ -104,7 +104,7 @@ Verwende diese Anker, wenn du von der Dokumentation in den neuesten `main`-Code 
 
 - **Java / Python SDK Daemon-Clients** - Heute liefert nur das TypeScript SDK einen Daemon-Client aus. Doc 13 ist rein auf TypeScript ausgerichtet.
 - **Web-UI-Produktdetails** - Der gemeinsame Transkript-Layer und die Web-UI-Daemon-Entry-Points werden hier behandelt, aber das Produkt-UI-Layout wird in `docs/developers/daemon-ui/` und den Adapter-Design-Notizen verfolgt.
-- **Zed-Erweiterung (`packages/zed-extension/`)** - Sie startet `qwen --acp` direkt über stdio und umgeht den Daemon.
+- **[Zed](../../users/integration-zed.md)** - Sowohl der ACP-Registry-Agent als auch ein benutzerdefinierter `qwen --acp`-Befehl kommunizieren über stdio und umgehen den Daemon.
 - **Experimentelles In-Process-Hosting** - `--no-http-bridge` fällt heute noch auf die HTTP-Bridge zurück; ein stabiler In-Process-Serve-Modus würde neue Docs erfordern, sobald er verfügbar ist.
 
 ## Aktuelle Abdeckung des Daemon-Modus
@@ -149,8 +149,8 @@ Verwende diese Anker, wenn du von der Dokumentation in den neuesten `main`-Code 
 
 ### Historische oder veraltete Oberflächen
 
-| Oberfläche | Status |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Oberfläche | Status | Primäre Dokumentation |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `docs/developers/daemon-client-adapters/tui.md`    | Historischer Entwurf für den alten `DaemonTuiAdapter`-Spike; die aktuelle gemeinsame UI-Transkript-Architektur befindet sich in Doc 14. |
 | `packages/cli/src/ui/daemon/daemon-tui-adapter.ts` | Experimenteller Legacy-Adapter ist noch im Tree vorhanden. Neue Arbeiten am gemeinsamen UI sollten SDK `daemon/ui/*` bevorzugen.                 |
 | `--no-http-bridge`                                 | Wird aus Kompatibilitätsgründen akzeptiert, fällt aber auf http-bridge zurück und gibt eine Meldung auf stderr aus.                                    |

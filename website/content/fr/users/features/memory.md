@@ -203,6 +203,14 @@ Vous pouvez également les configurer dans `~/.qwen/settings.json` (s'applique �
 }
 ```
 
+### Traitement lent des prompts avec llama.cpp ou Ollama
+
+Certaines configurations de llama.cpp et Ollama exécutant des modèles hybrides ou récurrents ne peuvent reprendre le traitement des prompts qu'à partir de checkpoints sauvegardés. Si le premier token modifié est antérieur à tous les checkpoints utilisables, le serveur peut retraiter l'intégralité du prompt au lieu des seuls nouveaux tokens.
+
+Dans Qwen Code 0.25.1, le catalogue plat `MEMORY.md` a été déplacé à la fin de chaque requête de chat principale, même entre les appels d'outils dans le même tour. Un catalogue volumineux pouvait placer le premier token modifié avant les checkpoints sauvegardés, comme observé dans [#14203](https://github.com/QwenLM/qwen-code/issues/14203). Les versions plus récentes maintiennent un catalogue inchangé en place lors des continuations d'outils normales, il ne se déplace donc plus à chaque étape. D'autres modifications du prompt, telles que la compaction de contexte, peuvent toujours limiter la réutilisation du cache.
+
+Si les logs de votre serveur signalent de manière répétée `forcing full prompt re-processing`, commencez par mettre à jour Qwen Code. Pour vérifier si le catalogue est en cause, définissez `memory.enableManagedAutoMemory` à `false` dans `settings.json`, redémarrez Qwen Code (ou le démon `qwen serve`), et comparez les logs du serveur pour le même modèle et le même prompt multi-étapes dans une nouvelle session. Cela désactive l'enregistrement automatique et omet le catalogue des nouvelles requêtes sans supprimer les notes enregistrées ni affecter `QWEN.md`. Cela ne garantit pas la réutilisation du cache.
+
 ### Rappel structuré (opt-in)
 
 Par défaut, Qwen lit la mémoire comme un index `MEMORY.md` plat. Le protocole structuré remplace cela par un arbre de mémoire hiérarchique, injecte uniquement le sous-arbre pertinent à votre demande actuelle, et donne à Qwen un outil `search_memory` pour extraire les entrées complètes à la demande — ce qui coûte moins de tokens une fois qu'une collection de mémoire dépasse une poignée de fichiers.

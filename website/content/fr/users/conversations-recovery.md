@@ -22,6 +22,19 @@ Ces règles s'appliquent aux bails de writer de session. Les enregistrements glo
 - Une identité de boot ou d'espace de noms de processus étrangère ou absente n'est pas une preuve de mort. Un PID absent dans votre espace de noms ne prouve pas qu'un writer étranger s'est terminé.
 - Les enregistrements malformés, l'identité de transcription incertaine et les revendications de transition résiduelles sont en fail closed. Le temps écoulé seul n'autorise jamais la prise de contrôle.
 
+## Suppression Desktop legacy
+
+Si un ancien Qwen Code Desktop a laissé un sceau après la suppression de messages, rouvrez d'abord la conversation d'origine dans l'application mise à jour. Un sceau correspondant peut être repris normalement. Si vous avez continué à chatter dans l'ancienne version et obtenez `session_transcript_changed`, utilisez cette procédure offline restreinte.
+
+1. Arrêtez et vérifiez tous les writers comme décrit ci-dessous. Utilisez le CLI mis à jour dans le projet d'origine avec le même profil utilisateur et répertoire runtime.
+2. Exécutez `qwen sessions recover-writer <sessionId>` avec l'UUID complet de la session. Cela prévisualise uniquement le fichier, le décalage d'octets, le nombre d'enregistrements ajoutés et le digest. Vérifiez que c'est le bon fichier et que vous reconnaissez **tous** les ajouts. L'ancien sceau ne couvre que le préfixe. Gardez ce contenu privé.
+3. Seulement si les ajouts sont attendus et que tous les writers restent arrêtés, exécutez
+   `qwen sessions recover-writer <sessionId> --writers-stopped --accept-append <digest>`
+   en utilisant le digest de cette prévisualisation. Un fichier modifié nécessite une nouvelle vérification. La commande sauvegarde la transcription et déplace le sceau vers le répertoire privé affiché, en préservant la transcription et l'ID de session d'origine.
+4. Rouvrez uniquement cette conversation et vérifiez le dernier tour. Conservez la sauvegarde jusqu'à confirmation de la continuité. Si la commande refuse la récupération, suivez la procédure opérateur. Ne supprimez jamais une revendication ni ne substituez un autre ID de session.
+
+Ce chemin couvre uniquement un writer ACP mort local vérifié, un préfixe de suppression intact et des ajouts de même session complets dans une transcription jusqu'à 64 MiB.
+
 ## Récupération par l'opérateur d'un verrou résiduel
 
 1. Identifiez la session et le stockage affectés exacts à partir des diagnostics locaux. Préservez le log de défaillance et une sauvegarde privée de ses artifacts de transcription et de verrou. Notez quels binaires et hôtes peuvent accéder à ce stockage.

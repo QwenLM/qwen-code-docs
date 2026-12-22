@@ -17,7 +17,7 @@ Ce document décrit chaque couche et les invariants explicites que le chemin de 
 
 - Refuser de démarrer dans des configurations dangereuses.
 - Filtrer les requêtes API normales via le bearer lorsqu'il est configuré, sous réserve de l'exemption loopback `/health` ; garder l'entrée webhook de canal derrière sa porte de secret partagé indépendante, et garder les vérifications Host loopback et Origin navigateur devant les routes authentifiées et exemptées.
-- Fournir une porte de mutation par route que les routes Wave 4 peuvent adopter.
+- Fournir une porte de mutation par route que les routes Wave 4 adoptent (opt-in).
 - Héberger le registre de flux d'appareil qui pilote les flux OAuth des fournisseurs visibles via les événements SSE.
 
 ## Architecture
@@ -90,7 +90,7 @@ flowchart LR
 
 `mutationGate` est une fabrique de middleware par route (`createMutationGate` retourne `mutate()`) ; les routes appellent `mutate()` ou `mutate({strict: true})` au moment de l'enregistrement. Ce n'est pas un middleware global `app.use()`. La journalisation d'accès et la capture de trace-id entrant sont enregistrées avant le mur d'origine et la vérification d'identité same-origin, donc ces court-circuits 403/401 sont journalisés comme tout autre rejet et la ligne de log rejoint toujours l'identifiant de trace de l'appelant ; les deux précèdent aussi `bearerAuth`, donc les rejets 401 sont toujours journalisés. La liste blanche Host loopback est enregistrée avant la route de santé pré-auth afin que la défense DNS-rebinding la couvre. `/health` pré-auth se trouve sous le mur d'origine (les sondes cross-origin correspondantes portent les en-têtes CORS) ; la journalisation d'accès exempte `GET /health` et `POST */heartbeat` par chemin avant d'attacher son logger de fin, donc les sondes `GET /health` et `POST */heartbeat` de chemin exact restent non journalisées à toute position de montage et les rejets du mur sur ces chemins exempts sont également non journalisés (`HEAD /health` et `GET /health/` sont journalisés comme toute requête). La limitation de débit API normale s'exécute après `bearerAuth` et avant `express.json()`, ainsi seules les requêtes authentifiées comptent et les gros corps sont rejetés avant analyse quand une limite est dépassée. L'entrée webhook de canal bifurque avant l'authentification bearer et applique sa propre vérification de secret partagé, sa vérification de débit de niveau mutation, et son analyseur de 1 MiB.
 
-La surface same-origin comprend deux middlewares dans `server/self-origin.ts`, montés séparément : la suppression de `Origin` loopback-only est installée avant la journalisation d'accès (elle supprime uniquement un `Origin` correspondant, ne rejette jamais), et `installRemoteSelfOriginMiddleware` s'exécute immédiatement avant `allowOriginCors` sur un écouteur principal non-loopback avec un jeton configuré. Le distant fait correspondre un `Origin` canonique avec le schéma de socket direct plus l'autorité `Host` normalisée — les en-têtes forwardés ne sont jamais consultés — et authentifie par bearer la correspondance avant de supprimer `Origin`, ainsi les mutations HTTP same-origin du Web Shell intégré n'ont pas besoin de `--allow-origin`. Son prédicat pré-auth (`web-shell-preauth.ts`) exempte les points d'entrée du shell (`/`, `//`, `/assets*`, `/mcp-app-sandbox`, navigations de document `/session/:id` exactes) de la vérification d'identité car les fetches de module-script navigateur portent `Origin` sans `Authorization`. Les upgrades WebSocket et les origines `https` de proxy frontal TLS ne sont pas couvertes : la porte d'upgrade garde sa propre politique CSWSH (origine loopback, entrée `--allow-origin`, ou l'origine propre de l'écouteur Local Control), et l'origine `https` d'un proxy ne peut jamais correspondre au schéma du socket brut.
+La surface same-origin comprend deux middlewares dans `server/self-origin.ts`, montés séparément : la suppression de `Origin` loopback-only est installée avant la journalisation d'accès (elle supprime uniquement un `Origin` correspondant, ne rejette jamais), et `installRemoteSelfOriginMiddleware` s'exécute immédiatement avant `allowOriginCors` sur un écouteur principal non-loopback avec un jeton configuré. Le distant fait correspondre un `Origin` canonique avec le schéma de socket direct plus l'autorité `Host` normalisée — les en-têtes forwardés ne sont jamais consultés — et authentifie par bearer la correspondance avant de supprimer `Origin`, ainsi les mutations HTTP same-origin du Web Shell intégré n'ont pas besoin de `--allow-origin`. Son prédicat pré-auth (`web-shell-preauth.ts`) exempte les points d'entrée du shell (`/`, `//`, `/assets*`, `/manifest.webmanifest`, `/sw.js`, `/mcp-app-sandbox`, exact `/session/:id`, `/plugins`, `/channels`, `/channel-events`, `/live`, `/scheduled-tasks`, `/pr-watches`, `/goals`, `/artifacts`, et `/settings` document navigations) de la vérification d'identité car les fetches de module-script navigateur portent `Origin` sans `Authorization`. Les upgrades WebSocket et les origines `https` de proxy frontal TLS ne sont pas couvertes : la porte d'upgrade garde sa propre politique CSWSH (origine loopback, entrée `--allow-origin`, ou l'origine propre de l'écouteur Local Control), et l'origine `https` d'un proxy ne peut jamais correspondre au schéma du socket brut.
 
 ### `bearerAuth`
 
@@ -127,8 +127,13 @@ ajoutée/supprimée avec l'écouteur) :
 - Les valeurs `Origin` correspondantes reçoivent `Access-Control-Allow-Origin`,
   `Access-Control-Allow-Headers`, et `Access-Control-Allow-Methods` ; le pré-vol `OPTIONS`
   retourne `204`.
-- Les valeurs `Origin` non correspondantes reçoivent le même
-  `403 { error: 'Request denied by CORS policy' }` déterministe qu'en mode refus.
+- Les valeurs `Origin` non correspondantes reçoivent
+  `403 { error: 'Request denied by CORS policy', code: 'cors_origin_denied' }`.
+  Le mur runtime renvoie `Access-Control-Allow-Origin: <rejected origin>` (avec
+  `Vary: Origin`) sur ce corps pré-auth constant afin que les requêtes cross-origin simples
+  puissent lire le refus ; `Origin: null` et le mur bootstrap `denyBrowserOriginCors`
+  conservent le corps nu sans aucun en-tête `Access-Control-*`, et les rejets preflight
+  restent opaques pour les scripts selon la spécification CORS.
 - `--allow-origin '*'` nécessite un jeton bearer ; sur les liaisons loopback le démarrage refuse lorsqu'aucun n'est configuré, tandis que sur les liaisons non-loopback le jeton éphémère généré satisfait la garde (le refus est loopback-only).
 - Sans jeton, les valeurs HTTP(S) `--allow-origin` sont limitées aux hôtes loopback sur les liaisons loopback ; sur les liaisons non-loopback le jeton généré satisfait la même garde. Une origine navigateur non-loopback s'authentifie avec le bearer sur chaque route API car elle pourrait autrement exercer l'API opérateur complète, y compris l'exécution de code en tant qu'utilisateur du démon ; les exceptions pré-auth sont les routes de documents/assets du Web Shell et le MCP App sandbox (`/`, `/assets*`, `/mcp-app-sandbox`, navigations `/session/:id` exactes), plus l'entrée webhook de canal, qui bifurque avant `bearerAuth` et s'authentifie avec son propre `x-qwen-webhook-secret` au lieu du bearer, et — sur les liaisons loopback uniquement — `/health` (protégé par bearer ailleurs).
 - Les origines explicites d'extensions de navigateur conservent leur chemin d'automatisation locale sans jeton. Les logs de démarrage indiquent que toute origine navigateur autorisée sans jeton reçoit l'autorité opérateur complète.
@@ -333,5 +338,5 @@ sequenceDiagram
 - `packages/cli/src/serve/loopback-binds.ts`
 - `packages/cli/src/serve/auth/device-flow.ts`
 - `packages/cli/src/serve/auth/qwen-device-flow-provider.ts`
-- Modèle de menace pour l'utilisateur : [`../../users/qwen-serve.md`](../../users/qwen-serve.md).
+- Modèle de menace pour l'utilisateur : [`../../users/qwen-serve-security.md`](../../users/qwen-serve-security.md#default-deployment-threat-model).
 - Référence filaire : [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md).

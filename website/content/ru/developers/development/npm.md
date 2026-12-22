@@ -83,11 +83,9 @@ npm install -g @qwen-code/qwen-code@nightly
 
 Если какой-либо шаг workflow релиза завершается неудачей, автоматически создаётся новый issue в репозитории с метками `bug` и меткой сбоя, специфичной для типа (например, `nightly-failure`, `preview-failure`). Issue будет содержать ссылку на неудачный запуск workflow для упрощения отладки.
 
-### Когда релиз находится в очереди
+### Когда релиз ожидает в очереди
 
-При `ECS_RELEASE_HOST_RUNNER_ENABLED=true` сборочные стадии релиза экспортируют рендерер для отдельной OSS-задачи на x64 runner'е `ecs-qwen-release-host`. Подготовьте этот пул и подтвердите роль `production-release` Aliyun OIDC перед включением. Hosted-издатель проверяет финальный манифест рендерера в OSS перед публикацией в npm. При отключённом пуле hosted-задача сама собирает и загружает рендерер.
-
-`Publish Release` выполняется на GitHub-hosted runner и не может быть перенесён в пулы ECS: [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) поддерживает только облачные runner'ы, поэтому self-hosted издатель не сможет пройти аутентификацию и не сможет публиковать provenance. macOS- и Windows-этапы `audio-capture-prebuilds.yml` также выполняются на hosted runner'ах, поскольку они собираются против нативных тулчейнов; только Linux-этапы используют `ecs-qwen-release-host`.
+`Publish Release` выполняется на GitHub-hosted runner и не может быть перенесён в пулы ECS: [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) поддерживает только облачные hosted runner'ы, поэтому self-hosted издатель не сможет пройти аутентификацию и не будет публиковать provenance. Hosted-издатель также собирает и загружает export renderer в Aliyun OSS перед публикацией в npm. `audio-capture-prebuilds.yml` и downstream-задачи `production-release` для публикации и синхронизации с OSS также выполняются на GitHub-hosted runner'ах.
 
 Hosted concurrency распределяется на весь аккаунт и используется совместно с автоматизацией PR review, autofix и triage, поэтому эти hosted шаги встают в очередь за этим трафиком. Шаг в очереди — это не провалившийся релиз: GitHub ещё не назначил для него runner, его лог всё ещё пуст, и `timeout-minutes` начинает отсчитываться только после запуска. 2026-11-01 публикация ожидала runner 2ч33м, а затем завершилась за 5м37с, в то время как nightly вокруг неё были отправлены через 3–4с после завершения сборки. Отдавайте предпочтение nightly или запускайте вне пиковых часов рабочего дня Asia/Shanghai, если ручной релиз чувствителен ко времени.
 

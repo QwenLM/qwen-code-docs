@@ -121,3 +121,18 @@ Docker ベースの実行方法は、`qwen-code-sandbox` コンテナイメー�
 スタンドアロンアーカイブは、デフォルトでクラシック Node.js フレーバーで提供されます。リポジトリ変数 `OPENTUI_PREVIEW_RELEASE_ENABLED` を `true` に設定すると、bun/OpenTUI プレビューフレーバーもビルドされます。このフレーバーのアーカイブには `-opentui-preview` サフィックスが付き、ランチャーは `QWEN_TUI_RENDERER` のデフォルトを `opentui` に設定します。この変数を未設定のままにすると、そのフレーバーは無効になります。
 
 この変数は、新しいリリースで何をビルドするかだけを決定します。リリースを Aliyun OSS にミラーリングするワークフローはこれを読み取りません。そのワークフローは任意のタグに対して再ディスパッチでき、フレーバーが存在する前にカットされたタグには検証するプレビューアーカイブがないため、そのリリースが実際に出荷したアーカイブからフレーバーを導出します。
+
+**Bun AOT プレビューフレーバー（オプトイン）**
+
+Bun AOT プレビューは別のオプトイン評価チャネル（`qwen-code-<target>-bun-aot-preview.tar.gz`）です。メンテナーは手動の `.github/workflows/bun-aot-preview-release.yml` ワークフローを通じて Linux x64 アーカイブをステージングします（デフォルトは `dry_run: true` で、それ以外の場合は隔離された `bun-aot-preview-v<version>` GitHub **ドラフト**プレリリースを `--latest=false` で作成します。該当アーカイブの #21268 検証チェックにパスした後にのみドラフトを公開に昇格させます）。これにより、このフレーバーがデフォルトの npm パッケージ、クラシック Node.js スタンドアロンアーカイブ、OpenTUI プレビュービルド、または Aliyun OSS ミラーリングをトリガーしたり置き換えたりすることはありません。`scripts/installation/install-bun-aot-preview.sh` を使用してサイドバイサイドでインストールします（デフォルトは `~/.qwen-aot-preview` で、`PATH` やシェルプロファイルは編集しません）。
+
+- **サポートされるプラットフォームと制限事項**: Linux x64（glibc が必要。musl/非 glibc は拒否）が主要なプレビューターゲットです。macOS arm64 は署名と公証の検証が完了するまでローカル検証用です。Windows は Bun PTY サポートが有効になるまで Node.js のままです。強制される ACP V8 ヒープ制限により Node.js CLI が必要です。
+
+**更新とロールバック**
+
+AOT インストールは自動 npm 更新検出をスキップします。プレビューの更新とロールバックには同じツールを使用します。2 つのツールは別々のバックアップを保存するため、ツールを切り替えると古いビルドが復元されるか、バックアップが見つからない場合があります。同じディレクトリでは 1 度に 1 つの操作のみ実行してください。
+
+- **インストーラー** — `scripts/installation/install-bun-aot-preview.sh --tag <tag> --dir <dir>`（例: `--tag bun-aot-preview-v0.30.8`）または `--archive <file> --sha256 <digest> --dir <dir>` を再度実行してアップグレードします。`<dir>/qwen-code.previous` を復元するには、`scripts/installation/install-bun-aot-preview.sh --rollback --dir <dir>` を実行します。
+- **CLI** — 一致するプレビューリリースが利用可能な場合、`<dir>/qwen-code/bin/qwen update --target-version <version>` を実行します。`<dir>/qwen-code.old` を復元するには、`<dir>/qwen-code/bin/qwen` を対話的に起動し、`/doctor rollback` を実行します。
+
+オプトアウトするには、既存の `qwen` コマンドに戻ります。プレビューを削除する場合は、そのインストールとバックアップのみを削除します。`<dir>` 全体を削除するのは、プレビュー専用に使用していた場合のみです。

@@ -30,6 +30,7 @@ Web Shell（包括 Qwen Code Desktop）读取相同的 `general.language` 设置
 /language ui ru-RU    # 俄语
 /language ui de-DE    # 德语
 /language ui ja-JP    # 日语
+/language ui ko-KR    # 韩语
 /language ui pt-BR    # 葡萄牙语（巴西）
 /language ui fr-FR    # 法语
 /language ui ca-ES    # 加泰罗尼亚语
@@ -76,6 +77,7 @@ LLM 输出语言由位于 `~/.qwen/output-language.md` 的规则文件控制。�
 - 系统区域 `ru` 创建一条要求使用俄语回复的规则
 - 系统区域 `de` 创建一条要求使用德语回复的规则
 - 系统区域 `ja` 创建一条要求使用日语回复的规则
+- 系统区域 `ko` 创建一条要求使用韩语回复的规则
 - 系统区域 `pt` 创建一条要求使用葡萄牙语回复的规则
 - 系统区域 `fr` 创建一条要求使用法语回复的规则
 - 系统区域 `ca` 创建一条要求使用加泰罗尼亚语回复的规则
@@ -87,8 +89,8 @@ LLM 输出语言由位于 `~/.qwen/output-language.md` 的规则文件控制。�
 ```bash
 /language output Chinese    # 中文
 /language output English    # 英文
-/language output Japanese   # 日语
-/language output German     # 德语
+/language output Japanese
+/language output German
 ```
 
 任何语言名称都可以。LLM 将被指示使用该语言回复。
@@ -105,7 +107,7 @@ LLM 输出语言由位于 `~/.qwen/output-language.md` 的规则文件控制。�
 
 ## 显示翻译
 
-显示翻译不改变模型的语言，而是翻译您所阅读的内容。将 `general.displayLanguage` 设置为 `zh-CN`（简体中文）或 `en`（英文）后，已完成的回复和您展开的思考将以该语言显示。这在 Ink 和 OpenTUI 终端以及 Web Shell 中均可使用。
+显示翻译不改变模型的语言，而是翻译您所阅读的内容。将 `general.displayLanguage` 设置为 `zh-CN`（简体中文）、`en`（英文）或 `ru`（俄文）后，已完成的回复和您展开的思考将以该语言显示。这在 Ink 和 OpenTUI 终端以及 Web Shell 中均可使用。
 
 ```json
 {
