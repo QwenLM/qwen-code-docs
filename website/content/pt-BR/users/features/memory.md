@@ -121,7 +121,7 @@ Apenas o diretório `pinned/` de nível superior diretamente dentro de uma raiz 
 
 A extração automática é instruída a deixar os registros fixados e suas entradas de índice válidas inalterados, enquanto o Dream é instruído a pular `pinned/` durante a consolidação. A extração automática, o Dream em segundo plano e o comando slash `/dream` manual são executados através de workers com escopo que aplicam o limite de arquivos fixados em suas ferramentas de escrita e edição, incluindo caminhos que resolvem através de um symlink para `pinned/`. A exclusão por linha de comando também é bloqueada: apenas o worker Dream do projeto possui um shell, e sua política é somente leitura, enquanto a extração automática e o worker Dream de memória do usuário não possuem shell algum. Você ainda controla esses arquivos diretamente e pode removê-los com uma solicitação explícita de `/forget`.
 
-### Arquivamento e remoção de memória
+#### Arquivamento e remoção de memória
 
 O `MEMORY.md` é gerado a partir dos arquivos de tópico ativos em cada diretório de memória gerenciada, então excluir linhas apenas no `MEMORY.md` não sobreviverá à próxima reconstrução do índice. Para remover permanentemente memórias obsoletas e reconstruir o `MEMORY.md` em uma única etapa, execute `/forget <text>`.
 

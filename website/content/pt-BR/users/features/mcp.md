@@ -235,6 +235,38 @@ caso contrário, o token é tratado como um caminho de arquivo normal, então as
 referências `@path/to/file` existentes não são afetadas. A leitura de recursos é desativada em
 pastas não confiáveis.
 
+## Eventos de servidores MCP (experimental)
+
+Um servidor MCP pode oferecer **eventos**: mensagens que envia quando algo muda, por exemplo, uma nova issue ou um build concluído. Com este recurso, o modelo pode se inscrever em um tipo de evento e, posteriormente, os eventos ativam a sessão para que ela possa reagir sem polling.
+
+O recurso está desativado por padrão e funciona apenas na UI interativa do terminal. Para ativá-lo, defina `experimental.mcpEvents` e reinicie o Qwen Code:
+
+```json
+{
+  "experimental": { "mcpEvents": true },
+  "mcpServers": {
+    "tracker": {
+      "httpUrl": "https://tracker.example.com/mcp",
+      "versionNegotiation": "auto"
+    }
+  }
+}
+```
+
+Os eventos precisam de um servidor que suporte a extensão `io.modelcontextprotocol/events`, conectado com o protocolo 2026-07-28. Para servidores Stdio e `httpUrl`, isso significa `"versionNegotiation": "auto"` (veja [Negociação automática de protocolo](#negociação-automática-de-protocolo)).
+
+Como funciona:
+
+- Peça o que você quer em palavras simples, por exemplo "me avise quando uma nova issue com o label bug aparecer". O modelo consulta os tipos de evento do servidor com a ferramenta `mcp_events` e se inscreve com `subscribe_mcp_event`.
+- **Você aprova cada inscrição.** A caixa de diálogo mostra o servidor, o tipo de evento, os argumentos e o propósito. Nenhuma regra de permissão ou modo de aprovação a ignora, e não existe "sempre permitir". A inscrição é recusada no modo YOLO e no modo plan, e uma mudança para YOLO interrompe todas as inscrições em execução, porque um evento inicia um turno enquanto ninguém o revisa.
+- Quando os eventos chegam, a sessão recebe um aviso curto com o número de eventos não lidos. O aviso nunca contém dados do servidor. O modelo então lê os eventos com `mcp_events`, onde são marcados como dados não confiáveis, e trabalha com as permissões do modo de aprovação atual.
+- Uma inscrição é uma tarefa em segundo plano. Ela é listada com as outras tarefas em segundo plano, rotulada `[mcp events]`, e você ou o modelo podem pará-la lá (o modelo usa `task_stop`). Ela também para quando seu timeout opcional passa, após 100 avisos, ou quando a sessão termina. As inscrições não são restauradas quando você retoma uma sessão.
+- Quando a conexão com o servidor é perdida, a inscrição aguarda e continua de sua última posição após o servidor reconectar. Se o servidor não puder fazer replay do que foi perdido, o próximo aviso diz que eventos podem ter sido perdidos.
+
+Limites: 8 inscrições por sessão, e 200 eventos não lidos ou 256 KiB por inscrição. Quando esse buffer está cheio, o Qwen Code para de receber eventos do servidor até que o modelo os leia. Uma leitura retorna no máximo 50 eventos ou 32 KiB.
+
+Subagentes não podem se inscrever ou ler eventos.
+
 ## Disponibilidade progressiva e timeouts de descoberta
 
 O Qwen Code descobre os servidores MCP em segundo plano depois que a UI já está
@@ -285,10 +317,11 @@ requisição `tools/call`, padrão de 10 minutos) e não é afetado por
 `discoveryTimeoutMs` — uma invocação de ferramenta de longa duração não é uma
 patologia de inicialização.
 
-### Negociação automática de stdio
+### Negociação automática de protocolo
 
-Os servidores stdio usam o fluxo de inicialização legado de processo único por padrão. Para
-conectar a um servidor stdio moderno (apenas novo protocolo), ative a negociação automática de protocolo:
+Servidores Stdio e HTTP (`httpUrl`) usam o fluxo de inicialização legado por padrão.
+Para conectar a um servidor que fala apenas o protocolo 2026-07-28, ou para receber
+suas alterações de ferramentas nesse protocolo, ative a negociação automática de protocolo:
 
 ```jsonc
 {
@@ -302,11 +335,35 @@ conectar a um servidor stdio moderno (apenas novo protocolo), ative a negociaç�
 }
 ```
 
-A negociação automática executa uma cópia de curta duração do servidor configurado antes
-de iniciar o processo da sessão e pode usar até cinco segundos do orçamento de
-descoberta. Mantenha a política legado padrão para servidores com efeitos colaterais de
-inicialização não idempotentes, locks de proprietário único ou arquivos PID, ou handshakes
-lentos de inicialização.
+Para um servidor stdio, a negociação automática executa uma cópia de curta duração do
+servidor configurado antes de iniciar o processo da sessão e pode usar até cinco
+segundos do orçamento de descoberta. Mantenha a política legado padrão para servidores
+stdio com efeitos colaterais de inicialização não idempotentes, locks de proprietário
+único ou pidfiles, ou handshakes lentos de inicialização.
+
+Para um servidor HTTP, o Qwen Code primeiro pergunta ao servidor qual protocolo ele fala.
+O Qwen Code tenta o handshake legado se o servidor retornar uma página de erro,
+descartar a requisição ou levar mais da metade do orçamento de descoberta para responder
+(2,5 segundos por padrão, limitado a cinco segundos). Se o SDK rejeitar uma lista de
+versões mistas (`-32022`) durante o probe 2026-07-28, um retry requer uma versão
+legado que ambos suportem. HTTP 401 e 403 não acionam fallback.
+SSE (`url`) usa o handshake legado. Se você definir tanto `httpUrl` quanto `url`,
+o Qwen Code usa `httpUrl` e pode negociar.
+
+Em conexões 2026-07-28, o Qwen Code tenta reabrir o change stream quando
+ele termina. Se o servidor recusar explicitamente, o Qwen Code registra um aviso e mantém
+o servidor conectado. Após três falhas de transporte consecutivas ao
+reabrir o stream, o Qwen Code marca o servidor como desconectado.
+
+### Quando um servidor altera suas ferramentas
+
+Um servidor pode adicionar ou remover ferramentas enquanto está em execução, por exemplo, após você fazer login
+através de uma de suas ferramentas. Quando envia `notifications/tools/list_changed`,
+o Qwen Code lista suas ferramentas novamente e as atualiza sem reconectar; os
+filtros de `trust` e de ferramentas do servidor se aplicam como na inicialização. O modelo pode
+encontrar uma nova ferramenta com a pesquisa de ferramentas no mesmo turno, e na UI interativa
+o próximo prompt também diz ao modelo quais ferramentas MCP foram adicionadas ou removidas. Se
+listar as ferramentas novamente falhar, as ferramentas anteriores permanecem.
 
 ### Revertendo o MCP progressivo
 

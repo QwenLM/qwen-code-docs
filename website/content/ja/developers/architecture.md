@@ -74,7 +74,7 @@ flowchart TB
 | `packages/web-templates`                                                                                   | 埋め込み可能な JavaScript と CSS 文字列としてパッケージ化された Web テンプレート。                                                                                                                                 |
 | `packages/audio-capture`                                                                                   | 音声入力用のネイティブマイクキャプチャ。                                                                                                                                                       |
 | `packages/channels`                                                                                        | 共有チャネルランタイムとメッセージングサービス用のプラットフォームアダプター。                                                                                                                         |
-| `packages/desktop`、`packages/vscode-ide-companion`、`packages/chrome-extension`、`packages/zed-extension` | Qwen Code をホスト環境に適応させる製品およびエディターインターフェース。                                                                                                                     |
+| `packages/desktop`、`packages/vscode-ide-companion`、`packages/chrome-extension` | Qwen Code をホスト環境に適応させる製品およびエディターインターフェース。                                                                                                                     |
 | `packages/sdk-java`、`packages/sdk-python`                                                                 | 言語固有のプログラマティッククライアント。                                                                                                                                                          |
 | `packages/cua-driver`、`packages/mobile-mcp`                                                               | MCP 互換の境界を通じて公開されるコンピューター使用およびモバイルデバイス統合。                                                                                                           |
 | `integration-tests`                                                                                        | CLI、インタラクティブ、SDK、サンドボックス、フック、およびターミナル動作のエンドツーエンドカバレッジ。                                                                                                             |
@@ -82,6 +82,8 @@ flowchart TB
 | `scripts`                                                                                                  | ビルド、パッケージング、リリース、バリデーション、およびリポジトリメンテナンスの自動化。                                                                                                                    |
 
 ほとんどのコードは `packages/` 下の npm ワークスペースに存在します。パッケージは、そのパッケージのソースツリーへの相対パスではなく、宣言された公開エクスポートを通じて他のパッケージに依存する必要があります。
+
+[Zed](../users/integration-zed.md) は ACP 経由で CLI を直接起動します。[ACP Registry](https://github.com/agentclientprotocol/registry/tree/main/qwen-code) は安定版 npm リリースを自動的に追跡します。起動引数、説明、またはアイコンへの変更はレジストリに提出してください。
 
 ## パッケージ境界
 
@@ -112,7 +114,7 @@ flowchart TB
 - 有界セッションイベントストリームの公開。
 - ワークスペースファイルシステムインターフェースのホストへの提供。
 
-ブリッジは、本番環境では実際の `qwen --acp` 子プロセスを使用し、テストではインメモリチャネルを使用できます。公開エントリーポイントについては [`@qwen-code/acp-bridge` README](../../packages/acp-bridge/README.md) を参照してください。
+ブリッジは、本番環境では実際の `qwen --acp` 子プロセスを使用し、テストではインメモリチャネルを使用できます。公開エントリーポイントについては [`@qwen-code/acp-bridge` README](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md) を参照してください。
 
 ### SDK と UI アダプター
 
@@ -165,7 +167,7 @@ CLI は、ランタイムを構築する前に、コマンドライン引数、�
 
 - [デーモン開発者ドキュメント](./daemon/00-index.md)
 - [`qwen serve` HTTP プロトコル](./qwen-serve-protocol.md)
-- [TypeScript SDK](../../packages/sdk-typescript/README.md)
+- [TypeScript SDK](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
 - [ACP ブリッジ](../../packages/acp-bridge/README.md)
 - [チャネルプラグイン開発者ガイド](./channel-plugins.md)
 - [ツール開発](./tools/introduction.md)

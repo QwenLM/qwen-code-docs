@@ -30,6 +30,7 @@ Verwenden Sie den Befehl `/language ui`:
 /language ui ru-RU    # Russisch
 /language ui de-DE    # Deutsch
 /language ui ja-JP    # Japanisch
+/language ui ko-KR    # Koreanisch
 /language ui pt-BR    # Portugiesisch (Brasilien)
 /language ui fr-FR    # Französisch
 /language ui ca-ES    # Katalanisch
@@ -43,6 +44,7 @@ Aliase werden ebenfalls unterstützt:
 /language ui ru       # Russisch
 /language ui de       # Deutsch
 /language ui ja       # Japanisch
+/language ui ko       # Koreanisch
 /language ui pt       # Portugiesisch
 /language ui fr       # Französisch
 /language ui ca       # Katalanisch
@@ -105,7 +107,7 @@ Jeder Sprachname funktioniert. Der LLM wird angewiesen, in dieser Sprache zu ant
 
 ## Anzeigeübersetzung
 
-Die Anzeigeübersetzung lässt die Sprache des Modells unverändert und übersetzt, was Sie lesen. Mit `general.displayLanguage` auf `zh-CN` (Vereinfachtes Chinesisch) oder `en` (Englisch) werden fertige Antworten und geöffnete Gedanken in dieser Sprache angezeigt. Dies funktioniert in den Ink- und OpenTUI-Terminals sowie in der Web Shell.
+Die Anzeigeübersetzung lässt die Sprache des Modells unverändert und übersetzt, was Sie lesen. Mit `general.displayLanguage` auf `zh-CN` (Vereinfachtes Chinesisch), `en` (Englisch) oder `ru` (Russisch) werden fertige Antworten und geöffnete Gedanken in dieser Sprache angezeigt. Dies funktioniert in den Ink- und OpenTUI-Terminals sowie in der Web Shell.
 
 ```json
 {

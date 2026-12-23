@@ -28,6 +28,8 @@ qwen
 dê-me uma visão geral desta base de código
 ```
 
+Quando o Qwen Code usa ferramentas para explorar o repositório, o indicador de carregamento permanece visível enquanto ele prepara a próxima ferramenta, inclusive enquanto os hooks `PreToolUse` são executados. Se uma ferramenta precisar de aprovação, responda ao prompt de confirmação para continuar.
+
 **4. Aprofunde-se em componentes específicos**
 
 ```
@@ -318,14 +320,14 @@ Isso fornece uma listagem de diretório com informações sobre arquivos.
 Mostre-me os dados de @github: repos/owner/repo/issues
 ```
 
-Isso busca dados de servidores MCP conectados usando o formato @servidor: recurso. Veja [MCP](./features/mcp) para detalhes.
+Isso busca dados de servidores MCP conectados usando o formato @server: resource. Veja [MCP](./features/mcp) para detalhes.
 
 > [!tip]
 >
 > - Os caminhos de arquivo podem ser relativos ou absolutos
 > - Referências a arquivos com @ adicionam `QWEN.md` no diretório do arquivo e diretórios pais ao contexto
 > - Referências a diretórios mostram listagens de arquivos, não conteúdos
-> - Você pode referenciar vários arquivos em uma única mensagem (por exemplo, "`@file1.js` e `@file2.js`")
+> - Você pode referenciar vários arquivos em uma única mensagem (por exemplo, "`@file 1.js` e `@file 2.js`")
 
 ## Retomar conversas anteriores
 

@@ -26,7 +26,7 @@
 - Проксируйте `/` и все пути на `http://127.0.0.1:4170`. Установите upstream `Host` в `127.0.0.1:4170`. Сохраняйте `Origin`, cookies и строки запроса браузера. Не логируйте cookies и параметры callback OAuth.
 - Перенаправляйте обновления WebSocket и отключите буферизацию ответов для Server-Sent Events (SSE). Не кэшируйте ответы. Используйте точный origin браузера для `--allow-origin`, без пути и завершающего слэша.
 
-Зарегистрируйте GitHub OAuth-приложение с callback `https://qwen.example.com/auth/oauth/callback/github`. Сохраните следующее как `$HOME/qwen-oauth.json` вне проекта. Замените client ID и **ваш числовой GitHub user ID**. Для OIDC см. [встроенный OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc).
+Зарегистрируйте GitHub OAuth-приложение с callback `https://qwen.example.com/auth/oauth/callback/github`. Сохраните следующее как `$HOME/qwen-oauth.json` вне проекта. Замените client ID и **ваш числовой GitHub user ID**. Для OIDC или DingTalk см. [встроенный OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc--dingtalk).
 
 ```json
 {

@@ -1,17 +1,17 @@
 # 데몬 개발자 문서
 
-**qwen-code 데몬 모드**에 대한 개발자 대상 기술 문서입니다: `qwen serve` HTTP 데몬, `@qwen-code/acp-bridge` 패키지, 워크스페이스 범위 MCP 트랜스포트 풀, 멀티 클라이언트 권한 중재, 타입화된 데몬 이벤트 스키마 v1, TypeScript SDK 데몬 클라이언트, 그리고 데몬에 연결하는 어댑터를 다룹니다.
+**qwen-code 데몬 모드**의 개발자 대상 기술 문서입니다: `qwen serve` HTTP 데몬, `@qwen-code/acp-bridge` 패키지, 워크스페이스 범위 MCP 트랜스포트 풀, 멀티 클라이언트 권한 중재, 타입화된 데몬 이벤트 스키마 v1, TypeScript SDK 데몬 클라이언트, 그리고 데몬에 연결하는 어댑터를 다룹니다.
 
-기존 문서를 대체하기보다 보완합니다:
+기존 문서를 대체하지 않고 보완합니다:
 
-| 기존 문서                                                                              | 대상               | 신뢰할 수 있는 출처                                    |
-| -------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------ |
-| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                               | 운영자             | 사용자 퀵스타트 및 다른 데몬 사용자 페이지에 대한 링크                     |
-| [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                               | 프로토콜 구현자   | HTTP 라우트 카탈로그, 요청/응답 형태, 오류 코드        |
-| [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md)   | SDK 사용자         | 엔드투엔드 TypeScript 워크스루                       |
-| [`../daemon-client-adapters/`](../daemon-client-adapters/)                             | 어댑터 작성자      | 레거시 클라이언트 어댑터 설계 문서                     |
-| [`14-cli-tui-adapter.md`](./14-cli-tui-adapter.md)                                    | 어댑터 작성자      | 클라이언트 어댑터 설계 노트                            |
-| [`../../design/f2-mcp-transport-pool.md`](https://github.com/QwenLM/qwen-code/blob/main/docs/design/f2-mcp-transport-pool.md)       | F2 유지관리자     | 워크스페이스 MCP 트랜스포트 풀 설계 v2.2               |
+| 기존 문서                                                                              | 대상                     | 신뢰 출처                                                |
+| -------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                               | 운영자                   | 사용자 퀵스타트 및 다른 데몬 사용자 페이지 링크          |
+| [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                               | 프로토콜 구현자          | HTTP 라우트 카탈로그, 요청/���답 형태, 오류 코드          |
+| [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md)   | SDK 사용자               | 엔드투엔드 TypeScript 워크스루                           |
+| [`../daemon-client-adapters/`](../daemon-client-adapters/)                             | 어댑터 작성자            | 레거시 클라이언트 어댑터 설계 문서                       |
+| [`14-cli-tui-adapter.md`](./14-cli-tui-adapter.md)                                     | 어댑터 작성자            | 클라이언트 어댑터 설계 노트                              |
+| [`../../design/f2-mcp-transport-pool.md`](https://github.com/QwenLM/qwen-code/blob/main/docs/design/f2-mcp-transport-pool.md)     | F2 유지관리자            | 워크스페이스 MCP 트랜스포트 풀 설계 v2.2                 |
 
 **데몬을 시작하고 사용**하려면 먼저 `qwen-serve.md`를 읽으세요. **와이어 포맷에 대해 클라이언트를 구축**하려면 `qwen-serve-protocol.md`를 읽으세요. **데몬 내부를 이해, 확장 또는 디버그**하려면 이 문서 세트를 읽으세요.
 
@@ -104,7 +104,7 @@
 
 - **Java / Python SDK 데몬 클라이언트** - 현재 TypeScript SDK만 데몬 클라이언트를 제공합니다. 문서 13은 TypeScript 전용입니다.
 - **Web UI 제품 세부정보** - 공유 트랜스크립트 레이어와 웹 UI 데몬 진입점은 여기서 다루지만, 제품 UI 레이아웃은 `docs/developers/daemon-ui/`와 어댑터 설계 노트에서 추적됩니다.
-- **Zed extension (`packages/zed-extension/`)** - `qwen --acp`를 stdio를 통해 직접 실행하여 데몬을 우회합니다.
+- **[Zed](../../users/integration-zed.md)** - ACP Registry 에이전트와 커스텀 `qwen --acp` 명령 모두 stdio를 통해 통신하며 데몬을 우회합니다.
 - **실험적 인프로세스 호스팅** - `--no-http-bridge`는 여전히 http-bridge로 폴백합니다. 안정적인 인프로세스 serve 모드는 도착 시 새 문서가 필요합니다.
 
 ## 현재 데몬 모드 커버리지
@@ -152,7 +152,7 @@
 
 | 표면                                               | 상태                                                                                                          |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `docs/developers/daemon-client-adapters/tui.md`    | 이전 `DaemonTuiAdapter` 스파이크의 초안입니다. 현재 공유 UI 트랜스크립트 아키텍처는 문서 14에 있습니다.         |
+| `docs/developers/daemon-client-adapters/tui.md`    | 이전 `DaemonTuiAdapter` 스파이크의 역사적 초안입니다. 현재 공유 UI 트랜스크립트 아키텍처는 문서 14에 있습니다. |
 | `packages/cli/src/ui/daemon/daemon-tui-adapter.ts` | 레거시 실험적 어댑터가 아직 트리에 남아 있습니다. 새 공유 UI 작업은 SDK `daemon/ui/*`를 선호해야 합니다.        |
 | `--no-http-bridge`                                 | 호환성을 위해 허용되지만 http-bridge로 폴백하며 stderr에 출력합니다.                                           |
 

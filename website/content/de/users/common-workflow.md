@@ -28,6 +28,8 @@ qwen
 give me an overview of this codebase
 ```
 
+Wenn Qwen Code Tools verwendet, um das Repository zu erkunden, bleibt der Ladeindikator sichtbar, während es das nächste Tool vorbereitet, einschließlich während `PreToolUse`-Hooks ausgeführt werden. Wenn ein Tool eine Genehmigung erfordert, antworten Sie auf die Bestätigungsabfrage, um fortzufahren.
+
 **4. Tauchen Sie tiefer in spezifische Komponenten ein**
 
 ```

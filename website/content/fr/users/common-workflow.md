@@ -28,6 +28,8 @@ qwen
 donne-moi un aperçu de cette base de code
 ```
 
+Lorsque Qwen Code utilise des outils pour explorer le dépôt, l'indicateur de chargement reste visible pendant qu'il prépare le prochain outil, y compris pendant l'exécution des hooks `PreToolUse`. Si un outil nécessite une approbation, répondez à l'invite de confirmation pour continuer.
+
 **4. Approfondissez des composants spécifiques**
 
 ```

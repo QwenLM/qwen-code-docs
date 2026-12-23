@@ -1,6 +1,3 @@
----
-title: MCP 서버
----
 
 # MCP 서버와 Qwen Code
 
@@ -65,7 +62,7 @@ MCP 서버는 `settings.json` 파일에서 두 가지 주요 방식으로 구성
 
 - **`mcp.serverCommand`** (string): MCP 서버를 시작하는 전역 명령어입니다.
 - **`mcp.allowed`** (string 배열): 허용할 MCP 서버 이름 목록입니다. 이 값이 설정되면 이 목록(`mcpServers` 객체의 키와 일치하는)의 서버에만 연결됩니다.
-- **`mcp.excluded`** (string 배열): 제외할 MCP 서버 이름 목록입니다. 이 목록의 서버에는 연결되지 않습니다.
+- **`mcp.excluded`** (string 배열): MCP 서버 이름과 glob 패턴의 거부 목록입니다. `*`는 임의의 문자 시퀀스와 매칭되고 `?`는 한 문자와 매칭됩니다. safe 및 bare 모드 외부에서는, 내장된 첫 번째 파티션 `channel_loop` 런타임 서버가 `mcp.excluded` glob 와일드카드에서 면제됩니다. `mcp.excluded`에 정확한 `"channel_loop"` 항목을 추가하여 비활성화합니다. safe 및 bare 모드는 설정의 `mcp.excluded`를 건너뜁니다. 해당 모드에서는 `--disable-mcp-server channel_loop`를 사용합니다.
 
 **예시:**
 
@@ -120,7 +117,7 @@ MCP 서버는 `settings.json` 파일에서 두 가지 주요 방식으로 구성
 - **`env`** (object): 서버 프로세스를 위한 환경 변수. 값은 `$VAR_NAME` 또는 `${VAR_NAME}` 구문을 사용하여 환경 변수를 참조할 수 있습니다.
 - **`cwd`** (string): Stdio 전송을 위한 작업 디렉터리
 - **`timeout`** (number): 밀리초 단위의 요청 타임아웃 (기본값: 600,000ms = 10분)
-- **`versionNegotiation`** (`"auto" | "legacy"`, 기본값: `"legacy"`): Stdio 서버의 경우, `"auto"`는 일회용 형제 프로세스에서 `server/discover` 프로브를 활성화합니다.
+- **`versionNegotiation`** (`"auto" | "legacy"`, 기본값: `"legacy"`): Stdio 서버의 경우, `"auto"`는 일회용 형제 프로세스에서 `server/discover` 프로브를 활성화합니다. Streamable HTTP(`httpUrl`) 서버의 경우, `"auto"`는 먼저 프로브를 전송하고, 서버가 복구 가능한 JSON-RPC 오류, 401 또는 403이 아닌 HTTP 오류, 사용 불가능한 응답으로 답변하거나, 프로브가 타임아웃되거나 연결이 끊어지면 `initialize`로 폴백합니다. HTTP 401과 403은 폴백을 트리거하지 않습니다. SDK는 레거시 전용 버전 목록을 직접 처리합니다. `2026-07-28` 프로브에 대해 혼합 목록을 `-32022`로 거부하면, Qwen Code는 서버가 SDK가 지원하는 레거시 버전을 나열하는 경우에만 새 전송에서 재시도합니다. SSE 및 TCP 서버는 항상 `initialize`를 사용합니다.
 - **`trust`** (boolean): `true`일 때, 신뢰할 수 있는 워크스페이스에서 이 서버에 대한 도구 호출 확인을 건너뜁니다 (기본값: `false`)
 - **`includeTools`** (string[]): 이 MCP 서버에서 포함할 도구 이름 목록입니다. 지정되면 이 목록에 있는 도구만 이 서버에서 사용할 수 있습니다(허용 목록 동작). 지정되지 않으면 서버의 모든 도구가 기본적으로 활성화됩니다.
 - **`excludeTools`** (string[]): 이 MCP 서버에서 제외할 도구 이름 목록입니다. 여기에 나열된 도구는 서버에서 노출되더라도 모델에서 사용할 수 없습니다. **참고:** `excludeTools`는 `includeTools`보다 우선합니다. 도구가 두 목록 모두에 있으면 제외됩니다.
@@ -550,6 +547,8 @@ Discovery State: COMPLETED
 
 ## 상태 모니터링 및 문제 해결
 
+HTTP MCP 전송은 다른 엔드포인트로 자격 증명이 전달되는 것을 방지하기 위해 다른 오리진(스킴, 호스트 또는 포트)으로의 리디렉트를 거부합니다. 연결에서 리디렉트가 따르지 않았다고 보고되면, 최종 MCP 엔드포인트를 직접 구성하고 자격 증명을 제공하기 전에 신뢰할 수 있는지 확인합니다. 일반 MCP 연결은 동일 오리진 리디렉트를 따를 수 있습니다. 자격 증명이 필요한 Agent Plugin 연결은 동일 오리진 내에서도 리디렉트를 거부합니다.
+
 ### 연결 상태
 
 MCP 통합은 여러 상태를 추적합니다:
@@ -639,7 +638,7 @@ MCP 통합은 여러 상태를 추적합니다:
 
 ### 스키마 호환성
 
-- **스키마 준수 모드:** 기본적으로 (`schemaCompliance: "auto"`), 도구 스키마는 ...
+- **스키마 준수 모드:** 기본적으로 (`schemaCompliance: "auto"`), 도구 스키마는 있는 그대로 전달됩니다. `settings.json`에 `"model": { "generationConfig": { "schemaCompliance": "openapi_30" } }`를 설정하여 모델을 Strict OpenAPI 3.0 형식으로 변환합니다.
 
 - **OpenAPI 3.0 변환:** `openapi_30` 모드가 활성화되면, 시스템이 다음을 처리합니다:
   - Nullable 유형: `["string", "null"]` -> `type: "string", nullable: true`
@@ -714,10 +713,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const server = new McpServer({
-  name: 'prompt-server',
-  version: '1.0.0',
-});
+const server = new McpServer(
+  {
+    name: 'prompt-server',
+    version: '1.0.0',
+  },
+  { maxToolInputElements: 100_000 },
+);
 
 server.registerPrompt(
   'poem-writer',

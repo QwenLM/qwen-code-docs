@@ -377,16 +377,17 @@ Ersetzen Sie `${FIRECRAWL_API_KEY}` durch Ihren tatsächlichen API-Schlüssel od
 
 ### SerpApi
 
-Der offizielle gehostete MCP-Server von SerpApi, der strukturierte Echtzeit-Suchergebnisse von Google, Baidu, Bing und anderen Suchmaschinen über ein einzelnes Tool bereitstellt. Suchanfragen und ihre Parameter werden an SerpApi gesendet.
+Der offizielle gehostete MCP-Server von SerpApi, der strukturierte Echtzeit-Suchergebnisse von Google, Bing, Baidu und anderen Suchmaschinen sowie Seitenextraktion, Website-Mapping und Crawling bietet. Suchanfragen, ihre Parameter und die URLs, die Sie zum Lesen anfordern, werden an SerpApi gesendet.
 
 - **Dokumentation:** https://serpapi.com/integrations/mcp
-- **Kosten:** Bezahlt (kostenloser Plan verfügbar)
+- **Kosten:** Kostenpflichtig (kostenloser Plan verfügbar)
 - **API-Schlüssel erhalten:** https://serpapi.com/manage-api-key
-- **Am besten geeignet für:** Strukturierte Ergebnisse aus einer breiten Auswahl an Suchmaschinen
+- **Am besten geeignet für:** Strukturierte Ergebnisse aus einer breiten Auswahl an Suchmaschinen und Webseitenextraktion
 
 #### Verfügbare Tools
 
-- `search` — Websuche, optionale Rückgabe der Ergebnisse als Markdown
+- `search` — Websuche, optional Ergebnisse als Markdown
+- `extract` — Eine einzelne Webseite extrahieren, die URLs einer Website mappen oder mehrere Seiten crawlen und extrahieren
 
 #### Einrichtung
 
@@ -414,7 +415,326 @@ qwen mcp add serpapi \
 }
 ```
 
-Ersetzen Sie `${SERPAPI_API_KEY}` durch Ihren tatsächlichen API-Schlüssel oder setzen Sie ihn als Umgebungsvariable. Der Schlüssel wird nur für Suchen benötigt. Ohne gültigen API-Schlüssel verbindet sich der Server weiterhin und listet seine Tools auf, aber `search` gibt einen Fehler zurück.
+Ersetzen Sie `${SERPAPI_API_KEY}` durch Ihren tatsächlichen API-Schlüssel oder setzen Sie ihn als Umgebungsvariable. Ohne gültigen API-Schlüssel verbindet sich der Server weiterhin und listet seine Tools auf, aber `search` und `extract` geben einen Fehler zurück.
+
+---
+
+### You.com
+
+Der gehostete MCP-Server von You.com. Das kostenlose Profil (`?profile=free`) funktioniert ohne API-Key oder Konto und bietet Websuche sowie Agent/MCP-Discovery. Suchanfragen werden an You.com gesendet. Mit einem API-Key werden auch die URLs, die Sie zum Lesen anfordern, an You.com gesendet.
+
+- **Dokumentation:** https://you.com/docs/agents/mcp-server
+- **Kosten:** Kostenloses Profil: 100 Suchen pro Tag pro IP, kein API-Key. Ein API-Key bietet höhere Limits pro Konto und fügt das `you-contents`-Tool hinzu
+- **API-Key erhalten:** Nicht nötig für das kostenlose Profil. Für den Server mit Key: https://you.com/platform
+- **Am besten geeignet für:** MCP-Websuche ohne Einrichtung bei Anbietern testen, die das integrierte Tool nicht unterstützen können (OpenRouter, DeepSeek, lokale Modelle)
+
+#### Verfügbare Tools
+
+- `you-search`: Websuche mit gerankten Ergebnissen inklusive URLs und Snippets
+- `you-discover`: Findet KI-Agenten, MCP-Server und Skills (nur Suche, installiert nichts)
+
+Mit einem API-Key bietet der Server (`https://api.you.com/mcp`, kein Profil) auch `you-contents` zum Lesen von Seiteninhalten und `you-balance` zum Prüfen Ihres Kontoguthabens.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP, kein Key)**
+
+```bash
+qwen mcp add you -t http "https://api.you.com/mcp?profile=free"
+```
+
+**Methode 2: `settings.json` (Remote MCP, kein Key)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp?profile=free"
+    }
+  }
+}
+```
+
+**Methode 3: `settings.json` (Remote MCP, mit Key)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${YDC_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${YDC_API_KEY}` durch Ihren tatsächlichen You.com-API-Schlüssel oder setzen Sie ihn als Umgebungsvariable.
+
+---
+
+### SpecStream
+
+Ein gehosteter MCP-Server von SpecStream mit Websuche, Seitenlesen und mehrstufiger Recherche. Suchanfragen, die URLs, die Sie zum Lesen anfordern, und Recherche-Fragen werden an SpecStream gesendet.
+
+- **Dokumentation:** https://specstream.ai/docs/mcp
+- **Kosten:** Kostenpflichtig (Bezahlung pro Aufruf aus einem Prepaid-Guthaben; neue Konten erhalten $10 Guthaben)
+- **API-Key erhalten:** https://specstream.ai/workspace (Agents & API)
+- **Am besten geeignet für:** Websuche mit Quell-URL und Veröffentlichungsdatum pro Ergebnis sowie Lesen von Seiten oder PDFs als Markdown
+
+#### Verfügbare Tools
+
+- `search_web` — Websuche
+- `read_pages` — Bis zu 20 Seiten oder Dokumente als Markdown oder Text lesen
+- `research_price`, `start_research`, `get_research` — Preis, Start und Lesen eines mehrstufigen Rechercheberichts
+
+Der Server bietet auch Tools für Listen und Monitore, die in einem SpecStream-Konto gespeichert sind.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP)**
+
+```bash
+qwen mcp add specstream \
+  -t http \
+  "https://api.specstream.ai/mcp" \
+  -H "Authorization: Bearer ${SPECSTREAM_API_KEY}"
+```
+
+**Methode 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "specstream": {
+      "httpUrl": "https://api.specstream.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPECSTREAM_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${SPECSTREAM_API_KEY}` durch Ihren tatsächlichen API-Schlüssel oder setzen Sie ihn als Umgebungsvariable.
+
+---
+
+### SearchApi
+
+Der gehostete MCP-Server von SearchApi, mit Echtzeit-Suchergebnissen als strukturiertes JSON von Google (Web, Maps, Shopping, Flights, Hotels, News, Scholar, Trends), Amazon, YouTube, Reddit, GitHub und anderen Seiten. Suchanfragen und ihre Parameter werden an SearchApi gesendet.
+
+- **Dokumentation:** https://www.searchapi.io/integrations/mcp
+- **Kosten:** Kostenpflichtig (neue Konten erhalten 100 kostenlose Anfragen)
+- **API-Key erhalten:** https://www.searchapi.io/mcp_integrations (nach der Registrierung unter https://www.searchapi.io eine Integration erstellen und deren MCP-Token kopieren; der reguläre SearchApi-API-Key wird hier nicht akzeptiert)
+- **Am besten geeignet für:** Strukturierte Ergebnisse aus Google-Vertikalen und standortspezifischen Suchen (Shopping, Reisen, Video, Foren, Code), wobei die Tool-Menge pro Integration gewählt wird
+
+#### Verfügbare Tools
+
+Tools kommen in Bundles, die Sie beim Erstellen der Integration auswählen, daher hängen die angezeigten Tools des Servers von dieser Wahl ab. Bundles umfassen:
+
+- Web Search — Google- und Seznam-Websuche sowie Auflösen von Googles Weiterleitungslinks
+- News Search — Google News, DuckDuckGo News, Naver News und Baidu News
+- Google Maps, Google Travel, Google Shopping, Google Scholar und Google Trends — die passenden Google-Dienste
+- YouTube, Reddit, GitHub, Hacker News und Wikipedia — Suche, sowie Video-Transkripte, Posts und Kommentare, Repositories und Artikel
+- Amazon, Walmart, eBay und andere Shopping-Seiten — Produktsuche und -details
+
+Die Dokumentationsseite listet jedes Bundle und Tool auf.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP)**
+
+```bash
+qwen mcp add searchapi \
+  -t http \
+  "https://www.searchapi.io/mcp" \
+  -H "X-MCP-Token: ${SEARCHAPI_MCP_TOKEN}"
+```
+
+**Methode 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "searchapi": {
+      "httpUrl": "https://www.searchapi.io/mcp",
+      "headers": {
+        "X-MCP-Token": "${SEARCHAPI_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${SEARCHAPI_MCP_TOKEN}` durch das MCP-Token Ihrer Integration oder setzen Sie ihn als Umgebungsvariable. Das Token kommt in den `X-MCP-Token`-Header, nicht in `Authorization`, das SearchApi für OAuth reserviert.
+
+---
+
+### Sofya
+
+Ein gehosteter MCP-Server von Sofya mit Websuche, Seitenlesen, Fragenbeantwortung über eine Seite und mehrstufiger Recherche. Suchergebnisse stammen aus Sofyas eigenem Index. Suchanfragen, die URLs, die Sie zum Lesen anfordern, und Recherche-Fragen werden an Sofya gesendet.
+
+- **Dokumentation:** https://sofya.co/docs
+- **Kosten:** Kostenpflichtig (Prepaid-Credits, Abrechnung pro Aufruf)
+- **API-Key erhalten:** https://sofya.co/dashboard
+- **Am besten geeignet für:** Websuche mit Domain- und Datumsfiltern sowie Lesen von Seiten oder Dokumenten (PDF, Word, Tabellenkalkulationen) als Markdown
+
+#### Verfügbare Tools
+
+- `search`: Web- oder Nachrichtensuche, optional mit Rückgabe des Seitentexts jedes Ergebnisses
+- `fetch`: Seiten oder Dokumente als Markdown lesen
+- `extract`: Eine spezifische Antwort aus einer Seite holen
+- `research`: Mehrstufige Recherche, die einen Bericht mit Zitaten zurückgibt
+
+Der Server bietet auch `get_balance` und `buy_credits` für die Credits des Kontos.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP)**
+
+```bash
+qwen mcp add sofya \
+  -t http \
+  "https://mcp.sofya.co/mcp" \
+  -H "Authorization: Bearer ${SOFYA_API_KEY}"
+```
+
+**Methode 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "sofya": {
+      "httpUrl": "https://mcp.sofya.co/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SOFYA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${SOFYA_API_KEY}` durch Ihren tatsächlichen API-Schlüssel oder setzen Sie ihn als Umgebungsvariable.
+
+---
+
+### TinyFish
+
+Der gehostete MCP-Server von TinyFish, mit Websuche, Seitenlesen als Markdown, HTML oder JSON und einem Web-Agenten, der eine Aufgabe auf einer Website in einem echten Browser ausführt. Suchanfragen, die URLs, die Sie zum Lesen anfordern, und die Aufgaben, die Sie dem Web-Agenten geben, werden an TinyFish gesendet.
+
+- **Dokumentation:** https://docs.tinyfish.ai/mcp-integration
+- **Kosten:** Siehe https://www.tinyfish.ai/pricing
+- **API-Key erhalten:** https://agent.tinyfish.ai/api-keys
+- **Am besten geeignet für:** Suchen und anschließendes Lesen der Ergebnisseiten mit einem Server, einschließlich Seiten, die ihren Text nur mit JavaScript rendern, und Website-Aufgaben, die Klicks oder Formulare benötigen
+
+#### Verfügbare Tools
+
+- `search` — Websuche mit gerankten Ergebnissen (Titel, URL, Snippet), mit optionalen Standort-, Sprach-, Domain- und Datumsfiltern
+- `fetch_content` — Bis zu 10 URLs gleichzeitig als Markdown, HTML oder JSON lesen
+- `run_web_automation` — Ein Ziel auf einer Website in einem echten Browser ausführen (Navigieren, Klicken, Formulare ausfüllen) und das Ergebnis zurückgeben
+
+Der Server bietet auch Tools für Rechercheberichte, Datensätze, Seitenmonitore und Browser-Sessions in einem TinyFish-Konto.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP)**
+
+```bash
+qwen mcp add tinyfish \
+  -t http \
+  "https://agent.tinyfish.ai/mcp" \
+  -H "X-API-Key: ${TINYFISH_API_KEY}"
+```
+
+**Methode 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "tinyfish": {
+      "httpUrl": "https://agent.tinyfish.ai/mcp",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${TINYFISH_API_KEY}` durch Ihren TinyFish-API-Schlüssel oder setzen Sie ihn als Umgebungsvariable. Der Schlüssel kommt in den `X-API-Key`-Header.
+
+---
+
+### Parallel
+
+Ein gehosteter MCP-Server von Parallel mit Websuche, Seitenlesen, Recherche, evidenzbasierten Entscheidungen, Bildersuche und vertikaler Suche. Suchziele und -anfragen, die URLs, die Sie zum Lesen anfordern, sowie Recherche-, Entscheidungs-, Bild- oder Vertikalsucheingaben werden an Parallel gesendet. Siehe Parallels [Datenschutzrichtlinie](https://parallel.ai/privacy-policy) und [Nutzungsbedingungen](https://parallel.ai/terms-of-service) für Details zur Datenverarbeitung.
+
+- **Dokumentation:** https://docs.parallel.ai/integrations/mcp
+- **Kosten:** Kostenlos ohne API-Key bei niedrigeren Rate-Limits; ein API-Key fügt `web_research` und höhere Limits hinzu (siehe [Parallel-Preise](https://parallel.ai/pricing))
+- **API-Key erhalten:** https://platform.parallel.ai
+- **Am besten geeignet für:** Websuche und Seitenlesen ohne API-Key, mit optionaler Recherche und höheren Limits für authentifizierte Nutzer
+
+#### Verfügbare Tools
+
+- `web_search` — Das Web durchsuchen und relevante Ausschnitte zurückgeben
+- `web_fetch` — Spezifische URLs als relevante Ausschnitte oder volles Markdown lesen
+- `web_decisions` — Typisierte Fragen aus aktuellen Web-Evidenzen beantworten
+- `image_search` — Bilder und ihre Quellseiten finden (`fast`-Modus ohne Key)
+- `find_verticals`, `search_vertical` — Unterstützte Vertikalen entdecken und durchsuchen
+
+Mit einem API-Key bietet der Server auch `web_research` (eine Frage recherchieren und eine Antwort mit Zitaten zurückgeben) und `advanced`-Modus für `image_search`. Der Server bietet auch `send_feedback` zum Melden von Tool-Problemen.
+
+#### Einrichtung
+
+**Methode 1: CLI-Befehl (Remote MCP, kein Key)**
+
+```bash
+qwen mcp add parallel -t http "https://mcp.parallel.ai/mcp"
+```
+
+**Methode 2: `settings.json` (Remote MCP, kein Key)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp"
+    }
+  }
+}
+```
+
+**Methode 3: CLI-Befehl (Remote MCP, mit Key)**
+
+```bash
+qwen mcp add parallel \
+  -t http \
+  "https://mcp.parallel.ai/mcp" \
+  -H "Authorization: Bearer ${PARALLEL_API_KEY}"
+```
+
+**Methode 4: `settings.json` (Remote MCP, mit Key)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Ersetzen Sie `${PARALLEL_API_KEY}` durch Ihren tatsächlichen API-Schlüssel oder setzen Sie ihn als Umgebungsvariable.
+Ohne API-Key verwenden Sie Methode 1 oder Methode 2 und lassen den `Authorization`-Header weg; das Senden eines nicht gesetzten `${PARALLEL_API_KEY}`-Headers gibt HTTP 401 zurück.
+
+---
+
 
 ---
 

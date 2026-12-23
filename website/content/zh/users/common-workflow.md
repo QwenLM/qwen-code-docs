@@ -28,6 +28,8 @@ qwen
 give me an overview of this codebase
 ```
 
+当 Qwen Code 使用工具探索仓库时，加载指示器在准备下一个工具期间保持可见，包括 `PreToolUse` hook 运行期间。如果工具需要审批，请响应确认提示以继续。
+
 **4. 深入探索特定组件**
 
 ```

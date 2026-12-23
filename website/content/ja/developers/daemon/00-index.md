@@ -104,7 +104,7 @@
 
 - **Java / Python SDK daemon クライアント** - 現在、daemon クライアントを出荷しているのは TypeScript SDK のみです。ドキュメント 13 は TypeScript のみ対象です。
 - **Web UI 製品の詳細** - 共有トランスクリプトレイヤーと Web UI daemon のエントリーポイントはここで説明されていますが、製品 UI のレイアウトは `docs/developers/daemon-ui/` とアダプター設計メモで追跡されています。
-- **Zed 拡張機能 (`packages/zed-extension/`)** - stdio 経由で直接 `qwen --acp` を起動し、daemon をバイパスします。
+- **[Zed](../../users/integration-zed.md)** - ACP Registry agent とカスタムの `qwen --acp` コマンドの両方が stdio 経由で通信し、daemon をバイパスします。
 - **実験的なプロセス内ホスティング** - `--no-http-bridge` は現在でも http-bridge にフォールバックします。安定したプロセス内 serve モードは、実装された際に新しいドキュメントが必要になります。
 
 ## 現在の daemon mode のカバレッジ

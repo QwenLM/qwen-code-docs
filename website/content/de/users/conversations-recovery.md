@@ -61,6 +61,41 @@ Kompatibilitätsprüfung.
   Transition-Claims fail-closed. Verstrichene Zeit allein autorisiert
   niemals eine Übernahme.
 
+## Legacy-Desktop-Löschung
+
+Wenn ein älterer Qwen Code Desktop nach dem Löschen von Nachrichten ein
+Siegel hinterlassen hat, öffnen Sie zuerst die ursprüngliche Conversation
+in der aktualisierten App. Ein passendes Siegel kann normal übernommen
+werden. Wenn Sie in der alten Version weitergechattet haben und
+`session_transcript_changed` erhalten, verwenden Sie dieses schmale
+Offline-Verfahren.
+
+1. Stoppen und verifizieren Sie alle Writer wie unten beschrieben.
+   Verwenden Sie die aktualisierte CLI im ursprünglichen Projekt mit
+   demselben Benutzerprofil und Runtime-Verzeichnis.
+2. Führen Sie `qwen sessions recover-writer <sessionId>` mit der
+   vollständigen Session-UUID aus. Dies zeigt nur eine Vorschau der
+   Datei, des Byte-Offsets, der Anzahl angehängter Datensätze und des
+   Digests. Prüfen Sie, dass es die richtige Datei ist und dass Sie
+   **alle** Ergänzungen erkennen. Das alte Siegel deckt nur das Präfix
+   ab. Halten Sie dieses Material privat.
+3. Nur wenn die Ergänzungen erwartet sind und alle Writer gestoppt
+   bleiben, führen Sie
+   `qwen sessions recover-writer <sessionId> --writers-stopped --accept-append <digest>`
+   mit dem Digest aus dieser Vorschau aus. Eine geänderte Datei
+   erfordert eine neue Prüfung. Der Befehl sichert das Transkript und
+   verschiebt das Siegel in das gedruckte private Verzeichnis, wobei
+   das ursprüngliche Transkript und die Session-ID erhalten bleiben.
+4. Öffnen Sie nur diese Conversation erneut und verifizieren Sie den
+   letzten Turn. Behalten Sie das Backup, bis die Kontinuität bestätigt
+   ist. Wenn der Befehl die Recovery verweigert, folgen Sie dem
+   Operator-Verfahren. Löschen Sie niemals einen Claim oder ersetzen
+   Sie eine andere Session-ID.
+
+Dieser Pfad deckt nur einen verifizierten lokalen toten ACP-Writer, ein
+intaktes Lösch-Präfix und vollständige Same-Session-Anhänge in einem
+Transkript bis 64 MiB ab.
+
 ## Operator-Recovery für einen verbleibenden Lock
 
 1. Identifizieren Sie die exakt betroffene Session und den Speicher aus der

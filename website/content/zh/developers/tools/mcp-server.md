@@ -61,7 +61,7 @@ Qwen Code 使用 `settings.json` 文件中的 `mcpServers` 配置来定位并连
 
 - **`mcp.serverCommand`** (字符串)：启动 MCP 服务器的全局命令。
 - **`mcp.allowed`** (字符串数组)：允许连接的 MCP 服务器名称列表。如果设置了此项，则只会连接此列表中的服务器（与 `mcpServers` 对象中的键匹配）。
-- **`mcp.excluded`** (字符串数组)：要排除的 MCP 服务器名称列表。此列表中的服务器将不会被连接。
+- **`mcp.excluded`** (字符串数组)：MCP 服务器名称和 glob 模式的拒绝列表。`*` 匹配任意字符序列，`?` 匹配单个字符。在 safe 模式和 bare 模式之外，内置的第一方 `channel_loop` 运行时服务器不受 `mcp.excluded` glob 通配符的约束。将确切的 `"channel_loop"` 条目添加到 `mcp.excluded` 以禁用它。Safe 模式和 bare 模式会跳过 settings 中的 `mcp.excluded`。在这些模式下请使用 `--disable-mcp-server channel_loop`。
 
 **示例：**
 
@@ -116,7 +116,7 @@ Qwen Code 使用 `settings.json` 文件中的 `mcpServers` 配置来定位并连
 - **`env`** (对象)：服务器进程的环境变量。值可以使用 `$VAR_NAME` 或 `${VAR_NAME}` 语法引用环境变量
 - **`cwd`** (字符串)：Stdio 传输的工作目录
 - **`timeout`** (数字)：请求超时时间（毫秒，默认 600,000 毫秒 = 10 分钟）
-- **`versionNegotiation`** (`"auto" | "legacy"`，默认 `"legacy"`)：对于 Stdio 服务器，`"auto"` 会在一次性的兄弟进程上启用 `server/discover` 探测。
+- **`versionNegotiation`** (`"auto" | "legacy"`，默认 `"legacy"`)：对于 Stdio 服务器，`"auto"` 会在一次性的兄弟进程上启用 `server/discover` 探测。对于 Streamable HTTP（`httpUrl`）服务器，`"auto"` 会先发送探测，当服务器以可恢复的 JSON-RPC 错误、401 或 403 以外的 HTTP 错误、不可用的回复进行响应时，或者当探测超时或断开连接时，回退到 `initialize`。HTTP 401 和 403 不会触发回退。SDK 自行处理仅包含 legacy 版本的版本列表。如果它以 `-32022` 拒绝 `2026-07-28` 探测的混合列表，仅当服务器列出了 SDK 支持的 legacy 版本时，Qwen Code 才会在新传输上重试。SSE 和 TCP 服务器始终使用 `initialize`。
 - **`trust`** (布尔值)：为 `true` 时，在 trusted workspace 中绕过此服务器的工具调用确认（默认 `false`）
 - **`includeTools`** (字符串数组)：从此 MCP 服务器中包含的工具名称列表。指定后，只有此处列出的工具才可从此服务器使用（白名单行为）。如果未指定，则默认启用该服务器的所有工具。
 - **`excludeTools`** (字符串数组)：从此 MCP 服务器中排除的工具名称列表。即使服务器暴露了这些工具，它们也不会对模型可用。**注意：** `excludeTools` 优先于 `includeTools`——如果一个工具同时出现在两个列表中，它将被排除。
@@ -546,6 +546,8 @@ MCP 工具被发现后，Qwen 模型可像内置工具一样使用。模型将�
 
 ## 状态监控与故障排除
 
+HTTP MCP 传输会拒绝指向不同源（协议、主机或端口）的重定向，以避免将凭据转发到其他端点。如果连接报告重定向未被跟随，请直接配置最终的 MCP 端点，并在提供凭据之前验证它是受信任的。普通 MCP 连接可以跟随同源重定向。Credentialed Agent Plugin 连接即使在同一个源内也会拒绝重定向。
+
 ### 连接状态
 
 MCP 集成会跟踪以下几种状态：
@@ -709,10 +711,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const server = new McpServer({
-  name: 'prompt-server',
-  version: '1.0.0',
-});
+const server = new McpServer(
+  {
+    name: 'prompt-server',
+    version: '1.0.0',
+  },
+  { maxToolInputElements: 100_000 },
+);
 
 server.registerPrompt(
   'poem-writer',
