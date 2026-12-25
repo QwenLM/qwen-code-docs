@@ -72,25 +72,7 @@ import { Callout } from 'nextra/components'
 
 ![동영상 모델을 설정하고 Web Shell에서 생성된 동영상 산출물을 미리보기](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
 
-### 세션 내보내기·가져오기: 다른 컴퓨터에서도 이어서 작업하기
-
-**세션을 묶어 내보내고 다른 컴퓨터에서 이어갑니다.** 세션 메뉴에서 ‘작업 내보내기’를 누르면 대화 기록과 모델 설정을 ZIP으로 묶습니다. 옮길 워크스페이스에서 ‘작업 가져오기’로 미리 보고 확인하면 바로 대화를 이어갈 수 있습니다. 관련 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)
-
-**필요하면 워크스페이스 파일도 함께 담습니다.** 기본값은 대화 기록만 내보냅니다. 전체 맥락이 필요하면 워크스페이스 등록 파일과 로컬 웹 미리보기를 함께 묶도록 선택하세요. 관련 PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084)
-
-**가져올 때 파일을 안전하게 복원합니다.** 파일 복원은 기본값 꺼짐이며 필요할 때 켭니다. 기존 ID를 유지하면 원래 경로에 복원하고, 새 ID를 발급하면 별도 디렉터리에 저장해 기존 파일을 덮어쓰지 않습니다. 관련 PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079)
-
-현재 로컬 워크스페이스만 지원하며 클라우드 관리형 세션과 SSH 원격 워크스페이스는 아직 지원하지 않습니다. 가져오기를 실행해도 원본 파일은 삭제되지 않습니다.
-
-이렇게 써 보세요
-
-- 컴퓨터를 바꾸거나 OS를 재설치하기 전에 세션을 내보냈다가 새 환경에서 가져와 바로 이어서 작업하세요.
-- 문제를 추적하던 세션과 관련 파일을 동료에게 보내면 동료가 가져와 맥락을 그대로 재현할 수 있습니다.
-- 백업만 필요하다면 대화 기록만 가볍게 내보내세요.
-
-![세션 작업을 내보내고 대상 워크스페이스에서 가져와 대화 이어가기](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
-
-### Web Shell: Markdown 드래그 주석과 더 편해진 멀티태스킹
+### Web Shell: Markdown 드래그 주석, 멀티태스킹 관리, 세션 내보내기
 
 **Markdown 미리보기에서 문장을 드래그해 질문하고 주석을 답니다.** 문서에서 텍스트를 선택하면 바로 질문하거나 빠른 버튼으로 수정을 요청할 수 있습니다. 버튼은 설정 → 화면에서 직접 편집합니다. 여러 곳에 주석을 달아 둔 뒤 Qwen Code에 한꺼번에 보내 수정할 수도 있습니다. 관련 PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145)
 
@@ -98,7 +80,9 @@ import { Callout } from 'nextra/components'
 
 **이벤트 받은편지함 어시스턴트가 처리 방안을 제안합니다.** 입구에 미처리 배지를 추가했고 나중에 처리하기와 조건부 알림을 지원합니다. 어시스턴트가 쌓인 PR과 세션 알림을 묶어 분류하고, 병합된 세션 보관이나 수정 배정 같은 방안을 제안합니다. 확인 후 일괄 실행하고 건별로 되돌릴 수 있으며, 승인이나 질문은 여전히 직접 처리합니다. 관련 PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979) 등
 
-![Web Shell 업데이트: Markdown 드래그 주석, 세션 개요, 이벤트 받은편지함 어시스턴트](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+**세션을 내보내고 가져와 다른 컴퓨터에서도 이어서 대화합니다.** 세션 메뉴의 ‘작업 내보내기’로 대화와 관련 파일을 ZIP으로 묶고, 다른 컴퓨터에서 가져오면 바로 이어서 대화할 수 있으며 현재 로컬 워크스페이스만 지원합니다. 관련 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084) 등
+
+![Web Shell 업데이트: Markdown 드래그 주석, 멀티태스킹 관리, 세션 내보내기](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
 
 ## 📊 그 밖의 새 기능
 

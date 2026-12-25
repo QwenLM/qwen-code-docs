@@ -72,25 +72,7 @@ Qwen Code 本期覆盖 v0.30.6 ～ v0.31.1，共 5 个正式版。
 
 ![配置视频模型并在 Web Shell 中查看与预览生成的视频产物](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
 
-### 会话导出与导入：换台电脑，接着上次的聊
-
-**打包导出，换台电脑接着聊。** 在会话菜单点「导出任务」，可将聊天记录和模型设置打包成 ZIP；在目标工作区点「导入任务」预览确认后，就能接着聊。详见 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)
-
-**按需带上工作区文件。** 默认只导出聊天记录；需要完整上下文时，可勾选打包工作区登记文件和本地网页预览。详见 PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084)
-
-**导入时安全还原文件。** 文件还原默认关闭，按需开启。保留原编号会按原路径还原；生成新编号会放进独立目录，避免覆盖现有文件。详见 PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079)
-
-目前仅支持本地工作区，云端托管会话和 SSH 远程工作区暂不支持；导入不会删除源文件。
-
-你能用它做什么：
-
-- 换电脑或重装系统前导出会话，新电脑导入直接接着干。
-- 把排查问题的会话连同文件发给同事，对方导入就能复现上下文。
-- 只需留备份时，单独导出聊天记录即可。
-
-![导出会话任务并在目标工作区导入继续对话](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
-
-### Web Shell：支持 Markdown 划词批注，多任务跟进更省心
+### Web Shell：Markdown 划词批注、多任务管理与会话导出
 
 **Markdown 预览划词提问与批注。** 选中文档文字就能直接提问，或用快捷按钮发起修改，按钮可在设置→界面自定义；也可以先在多处做批注，再一次性发给 Qwen Code 一起改。详见 PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114)、[#22145](https://github.com/QwenLM/qwen-code/pull/22145)
 
@@ -98,7 +80,9 @@ Qwen Code 本期覆盖 v0.30.6 ～ v0.31.1，共 5 个正式版。
 
 **事件收件箱助手自动给出处理建议。** 入口新增待处理角标，支持稍后处理与条件唤醒；助手会把积压的 PR 和会话通知合并归类，给出处理建议（如归档已合并会话、派发修复），确认后批量执行且可逐条撤销，审批、提问等仍由人工处理。详见 PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175)、[#21979](https://github.com/QwenLM/qwen-code/pull/21979) 等
 
-![Web Shell 升级：Markdown 划词批注、会话总览与事件收件箱助手](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+**会话导出与导入，换台电脑接着聊。** 在会话菜单点「导出任务」把对话和相关文件打包成 ZIP，在另一台电脑导入就能继续聊，目前仅支持本地工作区。详见 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)、[#22084](https://github.com/QwenLM/qwen-code/pull/22084) 等
+
+![Web Shell 升级：Markdown 划词批注、多任务管理与会话导出](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
 
 ## 📊 更多新功能
 

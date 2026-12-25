@@ -72,25 +72,7 @@ Quelques exemples :
 
 ![Configuration du modèle vidéo et prévisualisation des artefacts vidéo générés dans le Web Shell](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
 
-### Export et import de sessions : changez de machine et reprenez là où vous en étiez
-
-**Exportez en ZIP et continuez sur un autre ordinateur.** Dans le menu de session, cliquez sur « Exporter la tâche » pour regrouper l’historique et la configuration du modèle dans un fichier ZIP. Dans le workspace cible, cliquez sur « Importer la tâche », vérifiez l’aperçu et reprenez la conversation. Voir PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)
-
-**Embarquez les fichiers du workspace si besoin.** Par défaut, seul l’historique est exporté. Pour conserver tout le contexte, cochez l’inclusion des fichiers enregistrés du workspace et de l’aperçu web local. Voir PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084)
-
-**Restaurez les fichiers sans risque à l’import.** La restauration des fichiers est désactivée par défaut. Si vous l’activez : conserver l’identifiant d’origine restaure les fichiers à leur emplacement initial ; générer un nouvel identifiant les place dans un dossier séparé pour ne rien écraser. Voir PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079)
-
-Fonctionne uniquement avec les workspaces locaux pour le moment (sessions hébergées dans le cloud et workspaces SSH distants non pris en charge). L’import ne supprime jamais les fichiers source.
-
-Quelques exemples :
-
-- Exportez vos sessions avant de changer d’ordinateur ou de réinstaller votre système, puis réimportez-les pour reprendre aussitôt.
-- Partagez une session de débogage avec ses fichiers à un collègue pour qu’il reproduise exactement le même contexte.
-- Pour une simple sauvegarde, exportez uniquement l’historique du chat.
-
-![Export d’une session et import dans le workspace cible pour poursuivre la conversation](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
-
-### Web Shell : annotations dans le Markdown et suivi multi-tâches simplifié
+### Web Shell : annotations Markdown, suivi multi-tâches et export de sessions
 
 **Surlignez du Markdown pour poser une question ou annoter.** Sélectionnez un passage dans l’aperçu Markdown pour poser une question ou lancer une modification via les boutons rapides (personnalisables dans Paramètres → Interface). Vous pouvez aussi poser plusieurs annotations puis tout envoyer à Qwen Code en une seule fois. Voir PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145)
 
@@ -98,7 +80,9 @@ Quelques exemples :
 
 **L’assistant de boîte de réception propose quoi faire.** Un badge indique désormais les éléments en attente, avec mise en attente et réveil conditionnel. L’assistant regroupe les notifications de PR et de sessions accumulées et suggère des actions (archiver une session fusionnée, lancer un correctif, etc.). Validez pour exécuter par lot, avec annulation possible élément par élément ; les approbations et questions restent entre vos mains. Voir PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979), etc.
 
-![Améliorations du Web Shell : annotations Markdown, vue d’ensemble des sessions et assistant de boîte de réception](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+**Exportez et importez des sessions pour reprendre sur un autre ordinateur.** Cliquez sur « Exporter la tâche » dans le menu de session pour regrouper la conversation et ses fichiers dans un ZIP, puis importez-le sur une autre machine pour continuer ; pris en charge uniquement pour les workspaces locaux. Voir PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084), etc.
+
+![Améliorations du Web Shell : annotations Markdown, suivi multi-tâches et export de sessions](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
 
 ## 📊 Autres nouvelles fonctionnalités
 

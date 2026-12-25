@@ -72,25 +72,7 @@ Was du damit machst:
 
 ![Videomodell-Konfiguration und Videovorschau unter Artefakte in der Web Shell](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
 
-### Session-Export & -Import: Auf einem anderen Rechner nahtlos weitermachen
-
-**Exportiere Sessions als Paket und mach woanders weiter.** Über „Aufgabe exportieren“ im Session-Menü packst du Chatverlauf und Modelleinstellungen in eine ZIP-Datei. Im Ziel-Workspace wählst du „Aufgabe importieren“, prüfst die Vorschau und machst genau dort weiter. Siehe PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)
-
-**Nimm Workspace-Dateien bei Bedarf mit.** Standardmäßig wird nur der Chatverlauf exportiert. Brauchst du den vollen Kontext, schließe registrierte Workspace-Dateien und lokale Webvorschauen mit ein. Siehe PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084)
-
-**Stelle Dateien beim Import sicher wieder her.** Die Dateiwiederherstellung ist standardmäßig aus und lässt sich bei Bedarf aktivieren. Behältst du die ursprüngliche ID, landen Dateien am alten Pfad; mit einer neuen ID gehen sie in ein eigenes Verzeichnis, damit nichts überschrieben wird. Siehe PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079)
-
-Aktuell gilt das nur für lokale Workspaces; Cloud-Sessions und SSH-Remote-Workspaces werden noch nicht unterstützt. Beim Import werden keine Quelldateien gelöscht.
-
-Was du damit machst:
-
-- Exportiere Sessions vor einem Rechnerwechsel oder einer Neuinstallation und arbeite auf dem neuen Gerät direkt weiter.
-- Gib eine Debugging-Session samt Dateien an Kolleginnen oder Kollegen weiter, damit sie den Kontext sofort nachstellen können.
-- Exportiere für reine Backups nur den Chatverlauf.
-
-![Session-Aufgabe exportieren und im Ziel-Workspace zum Weiterarbeiten importieren](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
-
-### Web Shell: Markdown-Textstellen kommentieren und mehrere Aufgaben im Griff behalten
+### Web Shell: Markdown-Anmerkungen, Multi-Task-Steuerung und Session-Export
 
 **Markiere Text in der Markdown-Vorschau für Fragen und Anmerkungen.** Wähle eine Stelle im Dokument aus, um direkt nachzufragen oder per Schnellaktion Änderungen anzustoßen – die Buttons passt du unter Einstellungen → Oberfläche an. Oder sammle erst mehrere Anmerkungen und schicke sie gesammelt an Qwen Code. Siehe PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145)
 
@@ -98,7 +80,9 @@ Was du damit machst:
 
 **Der Assistent im Ereignis-Posteingang schlägt nächste Schritte vor.** Der Eingang zeigt jetzt ein Badge für offene Einträge und unterstützt „Später“ sowie bedingtes Aufwecken. Der Assistent bündelt aufgelaufene PR- und Session-Benachrichtigungen und schlägt Aktionen vor (z. B. gemergte Sessions archivieren oder Korrekturen anstoßen). Nach deiner Bestätigung führt er sie im Stapel aus – jede Aktion lässt sich einzeln rückgängig machen. Freigaben und Rückfragen bleiben bei dir. Siehe PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979) u. a.
 
-![Web-Shell-Upgrade: Markdown-Anmerkungen, Session-Übersicht und Assistent im Ereignis-Posteingang](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+**Sessions exportieren und auf einem anderen Rechner weitermachen.** Über „Aufgabe exportieren“ im Session-Menü packst du Chatverlauf und zugehörige Dateien in eine ZIP-Datei und importierst sie auf einem anderen Rechner zum Weiterarbeiten; aktuell nur für lokale Workspaces. Siehe PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084) u. a.
+
+![Web-Shell-Upgrade: Markdown-Anmerkungen, Multi-Task-Steuerung und Session-Export](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
 
 ## 📊 Weitere Funktionen
 

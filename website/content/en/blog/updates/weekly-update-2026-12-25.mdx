@@ -72,25 +72,7 @@ What can you do with it?
 
 ![Configure a video model and preview generated video artifacts in Web Shell](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
 
-### Session export and import: switch machines and pick up where you left off
-
-**Export a session as a ZIP and resume on another machine.** Click “Export task” in the session menu to bundle the chat history and model settings into a ZIP. In the target workspace, click “Import task”, review the preview, and pick up the conversation. See PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715).
-
-**Include workspace files when you need them.** Export includes chat history only by default. Check the option to bundle registered workspace files and local web previews when you need full context. See PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084).
-
-**Restore files safely on import.** File restoration is off by default. Turn it on when needed: keeping the original ID restores files to their original paths, while generating a new ID places them in a separate directory so existing files aren’t overwritten. See PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079).
-
-Currently supported for local workspaces only (cloud-hosted sessions and SSH remote workspaces aren’t supported yet). Importing never deletes source files.
-
-What can you do with it?
-
-- Export sessions before switching laptops or reinstalling your OS, then import and continue.
-- Share a debugging session and its files with a teammate so they can reproduce the exact context.
-- Export chat history alone when you just want a lightweight backup.
-
-![Export a session task and import it into another workspace to continue chatting](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
-
-### Web Shell: Markdown inline annotations and easier multi-task tracking
+### Web Shell: Markdown inline annotations, multi-task tracking, and session export
 
 **Select text in Markdown preview to ask or annotate.** Highlight any text to ask a question or trigger quick-edit buttons (customizable under Settings → Interface). You can also add multiple annotations across a document and send them to Qwen Code in one batch. See PRs [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145).
 
@@ -98,7 +80,9 @@ What can you do with it?
 
 **Get suggested actions from the Event Inbox assistant.** The inbox entry now shows a pending badge and supports snooze and conditional wake-ups. The assistant groups backlogged PR and session notifications and suggests actions (like archiving merged sessions or dispatching fixes). Confirm to run in bulk — with per-item undo — while approvals and questions stay with you. See PRs [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979), and more.
 
-![Web Shell updates: Markdown text annotations, Session Overview, and Event Inbox assistant](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+**Export and import sessions to pick up on another machine.** Click “Export task” in the session menu to bundle a conversation and related files into a ZIP, then import it on another machine to continue; currently supported for local workspaces only. See PRs [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084), and more.
+
+![Web Shell updates: Markdown inline annotations, multi-task tracking, and session export](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
 
 ## 📊 More Features
 
