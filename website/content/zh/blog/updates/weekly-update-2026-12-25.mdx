@@ -1,0 +1,164 @@
+---
+title: "Qwen Code 周报：会话可以导出迁移，PR 讨论与改动边聊边看"
+date: "2026-12-25"
+description: "本期覆盖 v0.30.6 ～ v0.31.1（共 5 个正式版）。会话可以导出成文件、在另一台电脑导入接着聊；PR 的讨论和逐文件改动可以在聊天右侧查看；Web Shell 还能直接跑终端命令、集中跟进多个会话。"
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i1/O1CN01jSZi9owMLRK2jBZY_!!6000000003081-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 周报：会话可以导出迁移，PR 讨论与改动边聊边看"
+  date="2026-12-25"
+  author="Qwen Team"
+/>
+
+Qwen Code 本期覆盖 v0.30.6 ～ v0.31.1，共 5 个正式版（v0.30.7 未发布，版本号跳过）。
+
+**会话可以导出，换台电脑接着聊。** 把正在做的会话打包成文件，到另一台电脑导入，就能从上次停下的地方继续，还可以选择是否带上工作区里的相关文件。
+
+**PR 的讨论和改动，在聊天右侧就能看。** 点聊天里的 PR 链接，右侧会打开面板，完整讨论、逐文件改动、谁要求修改都看得清楚，要改的评论可以直接引用进对话。
+
+**Web Shell 里可以直接跑终端命令、集中跟进多个会话。** 输入框新增「运行命令」，命令结果以卡片显示；原来的实时监控墙并入会话总览，多个会话的进度和阻塞一处看清。
+
+## ✨ 新增特性
+
+### 会话导出与导入：换台电脑，接着上次的聊
+
+**把会话导出成文件，在另一台电脑导入接着聊。** 在会话菜单点「导出任务」，会把聊天记录和模型设置等打包成一个 ZIP 文件下载；在目标工作区菜单点「导入任务」，预览后即可导入，可以选择生成新的会话编号。导入完成后，会话会在所选工作区里打开，接着之前的内容继续。详见 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715)、[#21713](https://github.com/QwenLM/qwen-code/pull/21713)
+
+**导出时可以选择带上哪些文件。** 默认只导出聊天记录。需要时，可以勾选把登记在工作区里的文件、以及已保存的本地网页预览一起打包，方便对方拿到完整上下文。详见 PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084)、[#22077](https://github.com/QwenLM/qwen-code/pull/22077)
+
+**导入时把文件还原到选定的工作区。** 还原文件默认关闭，需要时再开启。保留原编号导入时，文件按原来的相对路径还原；生成新编号时，文件会放进一个独立目录，避免覆盖现有内容。还原的文件会出现在对应回合旁边，没有包含进来的文件则显示为不可用的卡片。详见 PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079)
+
+导出导入目前面向受信任的本地工作区，托管会话和 SSH 工作区暂不支持；导入不会删除来源文件，单条失败可以单独重试。原有的可读版导出（HTML、Markdown）仍然保留。
+
+你能用它做什么：
+
+- 换电脑或重装系统前，把正在做的会话导出，到新机器导入后接着干。
+- 把排查问题的会话连同相关文件打包发给同事，对方导入后能看到完整上下文。
+- 只想留个备份时，导出聊天记录即可，不必带上工作区文件。
+
+### PR 审查：讨论和改动在聊天右侧就能看
+
+**在聊天右侧打开 PR，看完整讨论。** 点聊天里的 PR 链接，桌面端会在右侧停靠一个面板、手机端以抽屉打开。面板里有摘要和改动两个标签，讨论按时间完整展开，每条评论都能「加入对话」引用进输入框（不会自动发送），也可以就地回复。详见 PR [#21477](https://github.com/QwenLM/qwen-code/pull/21477)
+
+**逐文件看改动。** 在「改动」标签里按需加载文件列表并搜索，点开单个文件就能看到它的差异对比，不用整页加载。详见 PR [#21660](https://github.com/QwenLM/qwen-code/pull/21660)
+
+**已看文件的标记与 GitHub 双向同步。** 在面板里把某个文件标为已看，会同步到 GitHub 上的对应状态；在 GitHub 那边标了已看，这里也会更新，两边进度一致。详见 PR [#21916](https://github.com/QwenLM/qwen-code/pull/21916)
+
+**看清谁要求修改、哪些讨论没解决。** 面板会显示是谁提出了修改请求、哪些未解决的讨论分别由谁发起，接手时心里有数。详见 PR [#21923](https://github.com/QwenLM/qwen-code/pull/21923)
+
+**点会话的 PR 徽章，打开维护者决策台。** 决策台在原位展开，集中显示权限、合并门禁、审批、阻塞评审、未解决讨论、自动化报告和沙箱验证结论，可以就地评审、合并、更新分支、重跑失败的检查等。详见 PR [#21433](https://github.com/QwenLM/qwen-code/pull/21433)、[#21073](https://github.com/QwenLM/qwen-code/pull/21073)
+
+按住 Cmd/Ctrl 点链接仍会在浏览器打开；托管模式和只读会话记录保留外部链接跳转。
+
+你能用它做什么：
+
+- 评审同事的 PR 时，不用切到 GitHub，在聊天右侧读完讨论、逐文件看改动，把要改的评论引用进对话交给 Qwen Code 处理。
+- 自己的 PR 收到修改请求时，先看是谁、哪条讨论没解决，再决定怎么改。
+- 合并前在决策台确认审批和检查都齐了，再就地合并。
+
+### Web Shell：聊天里直接跑命令，多个会话集中跟进
+
+**在聊天里直接跑终端命令。** 输入框的加号菜单新增「运行命令」（快捷键 `!`），进入终端模式跑命令。结果是一张结构化卡片，带实时输出、状态和工作目录，可以折叠、停止或展开全部；命令还能排队，带 `!` 标记、可逐条删除或编辑，输入框为空时会显示最近用过的命令。详见 PR [#20556](https://github.com/QwenLM/qwen-code/pull/20556)、[#20555](https://github.com/QwenLM/qwen-code/pull/20555)、[#20566](https://github.com/QwenLM/qwen-code/pull/20566)
+
+**会话总览集中跟进多个会话。** 原来的「实时监控墙」并入会话总览，可以在列表和卡片视图之间切换；子会话按父级或堆叠分组，显示合并进度与阻塞，被上游卡住的会标「等待上游」。还可以按 PR 阻塞原因细分筛选、批量派发，或用 AI 分诊把待决策的会话分组。详见 PR [#20879](https://github.com/QwenLM/qwen-code/pull/20879)、[#21047](https://github.com/QwenLM/qwen-code/pull/21047)、[#21860](https://github.com/QwenLM/qwen-code/pull/21860)、[#21185](https://github.com/QwenLM/qwen-code/pull/21185)
+
+**在 Markdown 预览里选中文字提问或批注。** 在文档预览中选中一段文字，会弹出快捷操作（如删掉这段、深入解释、换个说法）和自定义输入，内容插入输入框；可以保存多条挂在原文位置的批注后批量插入。文档改动后，受影响的批注会标「过时」。快捷操作可在设置→界面里自定义。详见 PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114)、[#22145](https://github.com/QwenLM/qwen-code/pull/22145)
+
+**把会话拖进对话作引用，或拖到别的工作区。** 从侧栏把会话拖进输入框，会成为可移除的引用（分屏里也可以）；`@` 选择器支持跨工作区按标题或编号搜索会话；把会话拖到工作区标题上即可移动，父会话会带走未归档的子会话。详见 PR [#21677](https://github.com/QwenLM/qwen-code/pull/21677)、[#21698](https://github.com/QwenLM/qwen-code/pull/21698)、[#21732](https://github.com/QwenLM/qwen-code/pull/21732)
+
+**其他改进。** 给重要回合加书签，长对话里快速跳回（[#21025](https://github.com/QwenLM/qwen-code/pull/21025)）；新增跟随系统、浅色、深色与预设主题，可用 `/theme` 切换（[#21049](https://github.com/QwenLM/qwen-code/pull/21049)）；工具噪声模式可切换聊天里工具调用的显示详略，减少刷屏（[#21918](https://github.com/QwenLM/qwen-code/pull/21918)）；事件收件箱入口带待处理角标，支持稍后处理与条件唤醒（[#21154](https://github.com/QwenLM/qwen-code/pull/21154)、[#21980](https://github.com/QwenLM/qwen-code/pull/21980)）；直接在聊天标题处重命名会话，失焦即保存（[#21675](https://github.com/QwenLM/qwen-code/pull/21675)）。
+
+## 📊 更多新功能
+
+**实时网页预览可以点选元素来改。** 在 Web Shell 或桌面端的网页预览里开启「点选」，悬停会高亮元素，点击就把它的选择器和 HTML 片段插进输入框，让 Qwen Code 针对性修改；还能捕获页面控制台报错并一键发送到对话。仅对本机开发服务器可用，默认不开启。详见 PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425)
+
+**配置视频模型，生成并跟踪视频任务。** 在 CLI 和 Web Shell 设置里可以单独配置视频模型（独立于对话模型）。发起生成后在 `/tasks` 跟踪进度，生成失败和下载失败分开提示，下载失败可单独重试、不会重复计费；新增 `/artifacts` 跨会话浏览已生成的文件，Web Shell 里可直接预览视频。视频模型默认未配置。详见 PR [#21970](https://github.com/QwenLM/qwen-code/pull/21970)、[#21972](https://github.com/QwenLM/qwen-code/pull/21972)、[#21973](https://github.com/QwenLM/qwen-code/pull/21973)
+
+**事件收件箱助手能拟处理方案，确认后执行。** 收件箱助手从只读总结升级为能代拟方案的助手：先把积压的 PR 和会话事件去重归类，再提出有限的几种处理动作（如归档已合并的会话、按预设模板派发修复），你勾选确认后批量执行，并可逐条撤销。涉及审批、提问、待合并 PR 等情况仍只提示、由人处理。详见 PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175)、[#21979](https://github.com/QwenLM/qwen-code/pull/21979)
+
+**PR 自动修复新增严格模式与修复模型池。** 「监视并修复」可选严格模式：需配置代码目录之外的可信验证程序，经多轮独立审计和真实环境验证通过才标记可合并，未通过一律阻断。还可以配置修复专用的模型池（多渠道容灾、连续失败自动升档），不改动工作区默认模型；设置页新增 PR 自动化卡片，PR 监视列表支持确认后批量合并。详见 PR [#20969](https://github.com/QwenLM/qwen-code/pull/20969)、[#21428](https://github.com/QwenLM/qwen-code/pull/21428)、[#21430](https://github.com/QwenLM/qwen-code/pull/21430)、[#21429](https://github.com/QwenLM/qwen-code/pull/21429)
+
+**频道接入更多平台。** 频道新增 Teams、Telegram、QQ、微信、飞书、GitLab、钉钉等平台的接入，并支持扩展插件；本地可用 `qwen serve --managed --channel <名称|all>` 启用。详见 PR [#21597](https://github.com/QwenLM/qwen-code/pull/21597)、[#21668](https://github.com/QwenLM/qwen-code/pull/21668)
+
+**钉钉、微信登录与一键重登。** `qwen serve` 新增用钉钉账号登录（按用户白名单、可选组织白名单）和微信开放平台登录，登录状态跨重启保留；登录过期时可一键重新登录。详见 PR [#21517](https://github.com/QwenLM/qwen-code/pull/21517)、[#21855](https://github.com/QwenLM/qwen-code/pull/21855)、[#21002](https://github.com/QwenLM/qwen-code/pull/21002)
+
+**模型选择器显示渠道健康度。** 在设置→界面开启「显示模型健康度」后，选择器按速度或错误给出指标，并可按健康度排序；开启「显示模型渠道」还能区分同名但不同端点的模型、编辑本地别名、查看成功率与首字延迟。两项均默认关闭，不会主动探测。详见 PR [#20950](https://github.com/QwenLM/qwen-code/pull/20950)、[#20720](https://github.com/QwenLM/qwen-code/pull/20720)
+
+**Goal 阶段流程图（实验性）。** 开启 `experimental.goalStages`（默认关闭，需重启）后，多阶段长任务（Goal）的进度会持久化，跨上下文压缩和重启不丢失；Web Shell 在主对话里显示阶段依赖流程图，右侧提供概览、日志、图回放、成员四个标签，阶段等待确认时展示交付物并可「确认并继续」。详见 PR [#22110](https://github.com/QwenLM/qwen-code/pull/22110)、[#22115](https://github.com/QwenLM/qwen-code/pull/22115)
+
+## 👏 体验优化
+
+**界面与显示语言更多。** CLI 界面新增韩语、西班牙语，Web Shell 新增日语；显示翻译新增俄语、日语、韩语（只翻译显示内容，存储和复制仍为原文）；工作区可单独设置模型输出语言。详见 PR [#21735](https://github.com/QwenLM/qwen-code/pull/21735)、[#21744](https://github.com/QwenLM/qwen-code/pull/21744)、[#21776](https://github.com/QwenLM/qwen-code/pull/21776)、[#21774](https://github.com/QwenLM/qwen-code/pull/21774)、[#21772](https://github.com/QwenLM/qwen-code/pull/21772)、[#21775](https://github.com/QwenLM/qwen-code/pull/21775)、[#21966](https://github.com/QwenLM/qwen-code/pull/21966)
+
+**上下文压缩更好控制。** 设置→上下文以百分比显示自动压缩阈值（默认 85%）并可重置；点上下文用量圆环弹出详情，手动压缩会显示耗时、可取消，完成后给出释放了多少上下文；还可以设一个 token 数上限让大窗口提前压缩，摘要被拒后自动改用专用摘要恢复。详见 PR [#18904](https://github.com/QwenLM/qwen-code/pull/18904)、[#20565](https://github.com/QwenLM/qwen-code/pull/20565)、[#20570](https://github.com/QwenLM/qwen-code/pull/20570)、[#21131](https://github.com/QwenLM/qwen-code/pull/21131)
+
+**模型设置集中编辑。** 模型设置支持行内编辑、按工作区隔离和搜索，可以从选择器直接管理模型，辅助模型的设置改动即时同步。详见 PR [#21127](https://github.com/QwenLM/qwen-code/pull/21127)、[#21321](https://github.com/QwenLM/qwen-code/pull/21321)、[#21947](https://github.com/QwenLM/qwen-code/pull/21947)、[#21619](https://github.com/QwenLM/qwen-code/pull/21619)
+
+**后续建议更顺手。** 建议可以先预览、编辑再发送，重启后保留，改为紧凑条显示，还能逐条或整组关闭。详见 PR [#20984](https://github.com/QwenLM/qwen-code/pull/20984)、[#21124](https://github.com/QwenLM/qwen-code/pull/21124)、[#21140](https://github.com/QwenLM/qwen-code/pull/21140)、[#21591](https://github.com/QwenLM/qwen-code/pull/21591)、[#21850](https://github.com/QwenLM/qwen-code/pull/21850)
+
+**弱网启动与断流恢复。** 慢网下改用预压缩资源并显示加载提示；实时连接断开后自动重连，弱网不再轻易掉线。详见 PR [#21605](https://github.com/QwenLM/qwen-code/pull/21605)、[#21606](https://github.com/QwenLM/qwen-code/pull/21606)
+
+**桌面端首轮对话即可建项目。** 桌面端在第一句对话时就能新建或注册项目文件夹，不必先手动建好目录。详见 PR [#21726](https://github.com/QwenLM/qwen-code/pull/21726)
+
+**合并对话框预填标题描述。** 合并 PR 时，对话框会预填合并提交用的标题和描述，少一步手动整理。详见 PR [#21564](https://github.com/QwenLM/qwen-code/pull/21564)
+
+**关怀模式与字号。** 关怀模式的字号同步生效，150% 缩放下内容不再被裁切。详见 PR [#21109](https://github.com/QwenLM/qwen-code/pull/21109)、[#21111](https://github.com/QwenLM/qwen-code/pull/21111)
+
+## 🔧 重要修复
+
+| 修复 | 对你的影响 | PR |
+|------|-----------|----|
+| **AUTO 模式会悄悄读取工作区外的文件** | 读取、搜索、列目录等访问工作区及内置允许目录之外的路径时，改为需人工确认，非交互运行直接拒绝，避免误读密钥等敏感文件 | [#21673](https://github.com/QwenLM/qwen-code/pull/21673) |
+| **回退会话会撤销别的会话的改动** | `/rewind` 只撤销能在原位置唯一匹配的修改，无法安全恢复时默认取消并保留文件，仍可仅恢复对话 | [#21624](https://github.com/QwenLM/qwen-code/pull/21624) |
+| **Read 拒绝规则可被绕过** | `@` 引用、目录遍历、带路径或包装写法的命令现在都受 `Read(...)` 拒绝规则约束，被禁的文件不再进入上下文 | [#21787](https://github.com/QwenLM/qwen-code/pull/21787)、[#21882](https://github.com/QwenLM/qwen-code/pull/21882) |
+| **带重定向的命令被误判为只读** | 重定向隐藏了写入部分时不再当作只读放行，如 `cat <<EOF > file` 按写入处理，避免跳过确认 | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| **扩展自带的子代理可跳过工具确认** | 扩展子代理声明的 MCP 服务不再保留 `trust` 标志，工具调用回到正常确认流程 | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| **持续限流（429）时重试等待越拉越长** | 修复 v0.30.8 引入的问题，持续限流改为短间隔、有次数上限的重试，不再动辄等待数百秒 | [#21644](https://github.com/QwenLM/qwen-code/pull/21644) |
+| **模型反复空转浪费 token** | 连续多轮无新证据的工具调用或后台休眠轮询会先提醒、再自动压缩，仍不停则结束本轮并说明 | [#21388](https://github.com/QwenLM/qwen-code/pull/21388)、[#21476](https://github.com/QwenLM/qwen-code/pull/21476) |
+| **MCP 服务器上报进度后被误判离线** | 升级 MCP SDK 后，进度通知不再触发断连与重启，服务器状态得以保留 | [#21371](https://github.com/QwenLM/qwen-code/pull/21371) |
+| **用量看板重复统计** | 工作树会话和已归档会话不再被重复计入，用量与请求数回到与实际一致 | [#21094](https://github.com/QwenLM/qwen-code/pull/21094) |
+| **被拒的提问反复随后续请求发送** | 服务端明确拒绝（400）的输入保留可见、不再随后续请求发送，并可作为回退目标回填编辑 | [#20942](https://github.com/QwenLM/qwen-code/pull/20942) |
+| **已批准的 PR 开自动合并报错** | 必需检查都已过、只剩非必需检查在跑时，隐藏自动合并、保留立即合并，并给出清晰提示 | [#21541](https://github.com/QwenLM/qwen-code/pull/21541) |
+| **鉴权或代理环境下远程图片不显示** | 图片代理带上鉴权并遵循代理环境变量，PR 面板和对话里的远程截图正常加载 | [#21692](https://github.com/QwenLM/qwen-code/pull/21692) |
+| **Gemma 3/4 收不到图片** | Gemma 3（4B 及以上）和 Gemma 4 被识别为支持图片，附图真正发送而非替换成占位文本 | [#18137](https://github.com/QwenLM/qwen-code/pull/18137) |
+
+## 👥 贡献者
+
+| 贡献者 | 贡献内容 | 参考 PR 链接 |
+|--------|---------|-------------|
+| **[@Shizoqua](https://github.com/Shizoqua)** | 修正多处模型能力识别：Gemma 3/4 接收图片、Gemini 输出上限、量化模型上下文窗口，并避免把含 401/403 的端口号误判为 MCP 鉴权错误 | [#18137](https://github.com/QwenLM/qwen-code/pull/18137)、[#18630](https://github.com/QwenLM/qwen-code/pull/18630)、[#21666](https://github.com/QwenLM/qwen-code/pull/21666)、[#16559](https://github.com/QwenLM/qwen-code/pull/16559)、[#21779](https://github.com/QwenLM/qwen-code/pull/21779) |
+| **[@Barzabel](https://github.com/Barzabel)** | 把自动压缩阈值做成设置项，保留响应处理中的恢复信息，并补充被拒工作流的结构文档 | [#18904](https://github.com/QwenLM/qwen-code/pull/18904)、[#18045](https://github.com/QwenLM/qwen-code/pull/18045)、[#18029](https://github.com/QwenLM/qwen-code/pull/18029) |
+| **[@duya-aaa](https://github.com/duya-aaa)** | 补充最近会话侧栏的文档配图，并完善提示时间更新与会话翻页的测试 | [#20201](https://github.com/QwenLM/qwen-code/pull/20201)、[#21440](https://github.com/QwenLM/qwen-code/pull/21440)、[#20246](https://github.com/QwenLM/qwen-code/pull/20246) |
+| **[@xxwtiancai](https://github.com/xxwtiancai)** | 统一发送层与压缩服务的主路由判断，并完善受管运行时压缩计数的测试 | [#16573](https://github.com/QwenLM/qwen-code/pull/16573)、[#17253](https://github.com/QwenLM/qwen-code/pull/17253) |
+| 🆕 **[@yumestk](https://github.com/yumestk)** | 🎉 首次贡献：补充 Java SDK 会话创建与 SSE 回放游标的测试 | [#21301](https://github.com/QwenLM/qwen-code/pull/21301)、[#21568](https://github.com/QwenLM/qwen-code/pull/21568) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | 补充 ACP 条件关闭真正断开会话的测试 | [#16567](https://github.com/QwenLM/qwen-code/pull/16567) |
+| 🆕 **[@acedatacloud-dev](https://github.com/acedatacloud-dev)** | 🎉 首次贡献：澄清扩展的分发方式文档 | [#18296](https://github.com/QwenLM/qwen-code/pull/18296) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | 补充审查阻塞预算截断与开销的测试 | [#19290](https://github.com/QwenLM/qwen-code/pull/19290) |
+| **[@four1er](https://github.com/four1er)** | 剥离扩展自带子代理 MCP 服务的 trust 标志，避免跳过工具确认 | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| 🆕 **[@Hanaroku152](https://github.com/Hanaroku152)** | 🎉 首次贡献：重载后移除已归档的侧任务标签 | [#19788](https://github.com/QwenLM/qwen-code/pull/19788) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | 按工作区去重不完整历史报告，避免重复提示 | [#21362](https://github.com/QwenLM/qwen-code/pull/21362) |
+| 🆕 **[@heo-hao](https://github.com/heo-hao)** | 🎉 首次贡献：用 path.join 构造 PDF 与 gh 回退测试预期 | [#18038](https://github.com/QwenLM/qwen-code/pull/18038) |
+| **[@indexGin](https://github.com/indexGin)** | 区分 CI 失败摘要中缺失日志与缺失测试结果 | [#14064](https://github.com/QwenLM/qwen-code/pull/14064) |
+| 🆕 **[@Jack4A](https://github.com/Jack4A)** | 🎉 首次贡献：为记忆索引标题中的链接与描述预留预算 | [#21976](https://github.com/QwenLM/qwen-code/pull/21976) |
+| 🆕 **[@KeithZhai](https://github.com/KeithZhai)** | 🎉 首次贡献：在联网搜索 MCP 服务文档中补充 TinyFish | [#20171](https://github.com/QwenLM/qwen-code/pull/20171) |
+| 🆕 **[@lancy69](https://github.com/lancy69)** | 🎉 首次贡献：让 Zed 用户能回答多选题表单 | [#21134](https://github.com/QwenLM/qwen-code/pull/21134) |
+| **[@lorenzozanee](https://github.com/lorenzozanee)** | 让沙箱清理测试用例独立占用一轮 | [#20055](https://github.com/QwenLM/qwen-code/pull/20055) |
+| 🆕 **[@nc568](https://github.com/nc568)** | 🎉 首次贡献：允许在工具执行沙箱中使用联网搜索与抓取 | [#19322](https://github.com/QwenLM/qwen-code/pull/19322) |
+| 🆕 **[@RowanAldean](https://github.com/RowanAldean)** | 🎉 首次贡献：在联网搜索 MCP 服务文档中补充 Parallel Search | [#19133](https://github.com/QwenLM/qwen-code/pull/19133) |
+| 🆕 **[@TuanNancy](https://github.com/TuanNancy)** | 🎉 首次贡献：提高守护进程清理测试的真实 I/O 等待预算 | [#20737](https://github.com/QwenLM/qwen-code/pull/20737) |
+| **[@whosedream](https://github.com/whosedream)** | 让 channel_loop 不受 mcp.excluded 通配排除影响，并在绑定失败时提示 | [#19510](https://github.com/QwenLM/qwen-code/pull/19510) |
+| **[@yang0228](https://github.com/yang0228)** | 工具准备期间保持加载指示可见 | [#20384](https://github.com/QwenLM/qwen-code/pull/20384) |
+| **[@yanyukang2003-ux](https://github.com/yanyukang2003-ux)** | 重定向隐藏部分命令时不再误判为只读 | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| 🆕 **[@yusufgurdogan](https://github.com/yusufgurdogan)** | 🎉 首次贡献：在联网搜索 MCP 服务文档中补充 Sofya | [#19898](https://github.com/QwenLM/qwen-code/pull/19898) |
+
+<Callout type="info">
+  **升级方式**：运行 `npm i @qwen-code/qwen-code@latest -g` 即可升级到最新版本。
+</Callout>
+
+如有问题或建议，欢迎在 [GitHub Issues](https://github.com/QwenLM/qwen-code/issues) 反馈！
