@@ -1,0 +1,188 @@
+---
+title: "Qwen Code Weekly: Point-and-Click Page Edits, Side-by-Side PR Reviews, and Built-in Video Generation"
+date: "2026-12-25"
+description: "This week covers v0.30.6 through v0.31.1 (5 releases). Click elements in live web preview to edit pages directly, review PR discussions and file diffs beside your chat, configure a dedicated video model with an Artifacts library, and export sessions to pick up on another machine."
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i1/O1CN01jSZi9owMLRK2jBZY_!!6000000003081-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code Weekly: Point-and-Click Page Edits, Side-by-Side PR Reviews, and Built-in Video Generation"
+  date="2026-12-25"
+  author="Qwen Team"
+/>
+
+This week covers Qwen Code v0.30.6 through v0.31.1 — 5 releases in total.
+
+**Click elements in web preview to edit pages directly.** Turn on Pick mode to highlight elements and send them straight into chat, or send page errors to Qwen Code in one click.
+
+**Review PR discussions and diffs right next to your chat.** Open any PR link to see the full timeline, per-file diffs, and review status — quote comments into chat or merge without switching tabs.
+
+**Configure a dedicated video model and browse outputs in Artifacts.** Set up your video model in Settings, generate videos inside a session, and preview or save them from the Artifacts page.
+
+## ✨ New Features
+
+### Live web preview: click elements to let AI edit the page
+
+**Click an element to show exactly what to change.** Turn on Pick mode in the Web Shell or desktop web preview. Hover to highlight, click to drop the selector and HTML snippet straight into the input box so Qwen Code edits the right spot. See PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425).
+
+**Send page errors to chat in one click.** Enable console diagnostics to capture runtime and console errors automatically, then send them to the current session for debugging. Works with local dev servers only and is off by default. See PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425).
+
+What can you do with it?
+
+- Tweaking layout or styles? Click the button or section directly instead of describing where it is.
+- Fixing several spots at once? Hold Shift to pick multiple elements and hand them all to Qwen Code together.
+- Hit a blank screen or runtime error? Send the captured console error to Qwen Code in one click.
+
+<video className="mt-5" width="100%" src="https://cloud.video.taobao.com/vod/K76Cc7phzCOnUPyZllPeZAQVcOFzYeWruk_hRlj6ICM.mp4" controls></video>
+
+### PR reviews: read discussions and diffs beside your chat
+
+**Read the full discussion in a side panel.** Click a PR link in chat to open a panel on the right in desktop. Comments appear in order — quote any comment into chat with “Add to chat” or reply on the spot. See PR [#21477](https://github.com/QwenLM/qwen-code/pull/21477).
+
+**Inspect diffs file by file, with viewed state synced both ways.** Search and open individual files in the Changes tab. Marking a file as viewed syncs both ways with GitHub so your progress matches on both sides. See PRs [#21660](https://github.com/QwenLM/qwen-code/pull/21660), [#21916](https://github.com/QwenLM/qwen-code/pull/21916).
+
+**Spot blockers fast and merge from the panel.** The panel highlights who requested changes and which threads are still unresolved. Click the PR badge on a session to open the status panel for approvals, checks, and verification results — then review, merge, update the branch, or rerun failed checks right there. See PRs [#21923](https://github.com/QwenLM/qwen-code/pull/21923), [#21433](https://github.com/QwenLM/qwen-code/pull/21433), [#21073](https://github.com/QwenLM/qwen-code/pull/21073).
+
+What can you do with it?
+
+- Review a teammate’s PR without leaving Web Shell, and drop requested changes straight into chat for Qwen Code.
+- When your PR gets changes requested, see at a glance who asked for them and which threads remain open.
+- Check approvals and CI status before merging, then merge from the same panel.
+
+![Open the PR panel beside chat to inspect discussions and code diffs](https://img.alicdn.com/imgextra/i2/O1CN01Vu7YN2Vmb3I3tBx6_!!6000000002447-1-tps-1916-1080.gif)
+
+### Video generation and Artifacts: dedicated video model and cross-session output library
+
+**Configure a video model separately.** Set the video model, endpoint, and credentials in CLI or Web Shell Settings, independent of your chat model (unconfigured by default). See PR [#21970](https://github.com/QwenLM/qwen-code/pull/21970).
+
+**Track progress and retry failed downloads without extra cost.** Check video generation progress and errors in `/tasks`. Qwen Code separates generation failures from download failures, so a dropped connection only retries the download — no double billing. See PR [#21972](https://github.com/QwenLM/qwen-code/pull/21972).
+
+**Manage outputs across sessions in Artifacts.** Browse files generated across your workspace in the new Artifacts page (or `/artifacts` in CLI), while `/tasks` stays focused on live progress. In Web Shell, play videos inline or open and save them in one click. See PR [#21973](https://github.com/QwenLM/qwen-code/pull/21973).
+
+What can you do with it?
+
+- Set up a video model once, generate videos right in chat, and watch progress in `/tasks`.
+- Retry an interrupted download without paying to regenerate the video.
+- Browse, play, and save videos and files from any session in the Artifacts page.
+
+![Configure a video model and preview generated video artifacts in Web Shell](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
+
+### Session export and import: switch machines and pick up where you left off
+
+**Export a session as a ZIP and resume on another machine.** Click “Export task” in the session menu to bundle the chat history and model settings into a ZIP. In the target workspace, click “Import task”, review the preview, and pick up the conversation. See PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715).
+
+**Include workspace files when you need them.** Export includes chat history only by default. Check the option to bundle registered workspace files and local web previews when you need full context. See PR [#22084](https://github.com/QwenLM/qwen-code/pull/22084).
+
+**Restore files safely on import.** File restoration is off by default. Turn it on when needed: keeping the original ID restores files to their original paths, while generating a new ID places them in a separate directory so existing files aren’t overwritten. See PR [#22079](https://github.com/QwenLM/qwen-code/pull/22079).
+
+Currently supported for local workspaces only (cloud-hosted sessions and SSH remote workspaces aren’t supported yet). Importing never deletes source files.
+
+What can you do with it?
+
+- Export sessions before switching laptops or reinstalling your OS, then import and continue.
+- Share a debugging session and its files with a teammate so they can reproduce the exact context.
+- Export chat history alone when you just want a lightweight backup.
+
+![Export a session task and import it into another workspace to continue chatting](https://img.alicdn.com/imgextra/i1/O1CN01PYFflSSByUB3tBx6_!!6000000004311-1-tps-1916-1080.gif)
+
+### Web Shell: Markdown inline annotations and easier multi-task tracking
+
+**Select text in Markdown preview to ask or annotate.** Highlight any text to ask a question or trigger quick-edit buttons (customizable under Settings → Interface). You can also add multiple annotations across a document and send them to Qwen Code in one batch. See PRs [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145).
+
+**Track all sessions from Session Overview.** Live monitor is now part of Session Overview, with list and card views, automatic grouping for sub-sessions, and clear blocker labels. Filter by PR blocker reason, dispatch tasks in bulk, or use AI triage to group sessions waiting on a decision. See PRs [#20879](https://github.com/QwenLM/qwen-code/pull/20879), [#21185](https://github.com/QwenLM/qwen-code/pull/21185), and more.
+
+**Get suggested actions from the Event Inbox assistant.** The inbox entry now shows a pending badge and supports snooze and conditional wake-ups. The assistant groups backlogged PR and session notifications and suggests actions (like archiving merged sessions or dispatching fixes). Confirm to run in bulk — with per-item undo — while approvals and questions stay with you. See PRs [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979), and more.
+
+![Web Shell updates: Markdown text annotations, Session Overview, and Event Inbox assistant](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+
+## 📊 More Features
+
+**Sign in to remote Web Shell with DingTalk or WeChat.** Remote `qwen serve` deployments now support DingTalk and WeChat QR sign-in (requires the platform’s open-app credentials), with one-click re-login when a session expires. See PRs [#21517](https://github.com/QwenLM/qwen-code/pull/21517), [#21855](https://github.com/QwenLM/qwen-code/pull/21855), and more.
+
+**Connect more channels in managed mode.** Run `qwen serve --managed --channel <name|all>` locally to connect Telegram, QQ, WeChat, Feishu, GitLab, DingTalk, and more — plus additional platforms like Microsoft Teams via extensions. See PRs [#21597](https://github.com/QwenLM/qwen-code/pull/21597), [#21668](https://github.com/QwenLM/qwen-code/pull/21668).
+
+**Strict mode and a dedicated model pool for PR auto-fix.** Strict mode requires an external verifier and blocks merging until multi-round audits and real tests all pass. Configure a separate fix model pool with fallback providers and automatic escalation to stronger models after consecutive failures, without touching your default model. The PR watchlist also supports batch merging after confirmation. See PRs [#20969](https://github.com/QwenLM/qwen-code/pull/20969), [#21428](https://github.com/QwenLM/qwen-code/pull/21428), and more.
+
+**Manage Worktrees across workspaces in Web Shell.** View, manage, and force-clean Worktrees across multiple workspaces from one dialog on both desktop and mobile. See PR [#21076](https://github.com/QwenLM/qwen-code/pull/21076).
+
+**Remote compute nodes and device pairing.** Connect a personal machine behind a private network to a managed server to run workspace tasks — no public IP required. Pair with a pairing code or one-time token in the Web Shell ops dialog, and monitor node status plus CPU, memory, and disk usage in real time. See PR [#22045](https://github.com/QwenLM/qwen-code/pull/22045).
+
+**Goal stage flowchart (experimental).** Turn on `experimental.goalStages` to auto-save progress across multi-stage tasks. Web Shell renders each stage’s status as a flowchart, with execution logs and participants on the right. At human-review gates, inspect the stage output and confirm to move on. See PR [#22115](https://github.com/QwenLM/qwen-code/pull/22115).
+
+## 👏 Improvements
+
+**Cleaner reading in long conversations.** Bookmark key turns to jump back in one click, or switch to compact tool-call display to cut down on noise. See PRs [#21025](https://github.com/QwenLM/qwen-code/pull/21025), [#21918](https://github.com/QwenLM/qwen-code/pull/21918).
+
+**Drag to reference or move sessions.** Drag a session from the sidebar into the input box to reference it, search sessions across workspaces in the `@` picker, or drag a session onto another workspace header to move it. See PRs [#21677](https://github.com/QwenLM/qwen-code/pull/21677), [#21732](https://github.com/QwenLM/qwen-code/pull/21732), and more.
+
+**Themes and inline rename.** Switch between Light, Dark, and System themes with `/theme`, and click a chat title to rename it in place. See PRs [#21049](https://github.com/QwenLM/qwen-code/pull/21049), [#21675](https://github.com/QwenLM/qwen-code/pull/21675).
+
+**Handier follow-up suggestions.** Follow-ups now sit in a compact bar — edit before sending, keep them across restarts, and dismiss items individually or all at once. See PRs [#21591](https://github.com/QwenLM/qwen-code/pull/21591), [#21124](https://github.com/QwenLM/qwen-code/pull/21124), and more.
+
+**Centralized model management.** Edit models inline, search, and isolate settings per workspace right from the model picker. Changes to auxiliary models take effect immediately. See PRs [#21127](https://github.com/QwenLM/qwen-code/pull/21127), [#21321](https://github.com/QwenLM/qwen-code/pull/21321), [#21947](https://github.com/QwenLM/qwen-code/pull/21947).
+
+**Provider health in the model picker.** Enable under Settings → Interface to sort models by speed or error rate, distinguish same-name models on different endpoints, edit aliases, and check success rate and latency. Off by default. See PRs [#20950](https://github.com/QwenLM/qwen-code/pull/20950), [#20720](https://github.com/QwenLM/qwen-code/pull/20720).
+
+**More control over context compaction.** Set the auto-compaction threshold by percentage in Settings. Manual compaction now shows elapsed time, can be canceled, and reports how much space it freed. See PRs [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#20565](https://github.com/QwenLM/qwen-code/pull/20565), [#20570](https://github.com/QwenLM/qwen-code/pull/20570).
+
+**More UI and translation languages.** CLI adds Korean and Spanish; Web Shell adds Japanese. Display translation adds Russian, Japanese, and Korean (display only — original text stays untouched). Workspaces can also set their own model output language. See PRs [#21774](https://github.com/QwenLM/qwen-code/pull/21774), [#21966](https://github.com/QwenLM/qwen-code/pull/21966), and more.
+
+**More reliable on slow or flaky networks.** Pre-compressed assets and loading indicators improve slow connections, with automatic reconnection after drops. See PRs [#21605](https://github.com/QwenLM/qwen-code/pull/21605), [#21606](https://github.com/QwenLM/qwen-code/pull/21606).
+
+**Auto-refreshing MCP tool lists.** When an MCP server updates its tools, Qwen Code refreshes the list automatically — no reconnect needed. See PR [#21407](https://github.com/QwenLM/qwen-code/pull/21407).
+
+## 🔧 Key Fixes
+
+| Fix | What changes for you | PR |
+|------|-----------|----|
+| **AUTO mode silently read files outside the workspace** | Paths outside the workspace now require manual confirmation (and are denied in non-interactive mode), preventing accidental reads of secrets or keys. | [#21673](https://github.com/QwenLM/qwen-code/pull/21673) |
+| **Rewinding a session undid edits from other sessions** | `/rewind` only reverts changes it can match exactly. When files can’t be restored safely, it leaves them intact while still letting you rewind the conversation. | [#21624](https://github.com/QwenLM/qwen-code/pull/21624) |
+| **`Read` deny rules could be bypassed** | `@` references, directory traversal, and wrapped commands now respect `Read(...)` deny rules so blocked files never enter context. | [#21787](https://github.com/QwenLM/qwen-code/pull/21787), [#21882](https://github.com/QwenLM/qwen-code/pull/21882) |
+| **Commands with redirections were misclassified as read-only** | Commands hiding writes (such as `cat <<EOF > file`) are now treated as writes and require confirmation. | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| **Extension subagents could bypass tool confirmation** | MCP servers bundled with extension subagents no longer keep the `trust` flag and now go through normal confirmation. | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| **Hardened `/bugfix` workflow** | External GitHub Issue content is marked untrusted, and suggested commands require permission checks and manual confirmation to guard against prompt injection. | [#21525](https://github.com/QwenLM/qwen-code/pull/21525) |
+| **Excessive wait times on sustained rate limits (429)** | Fixed a regression from v0.30.8: retries now use short intervals with a cap instead of waiting hundreds of seconds. | [#21644](https://github.com/QwenLM/qwen-code/pull/21644) |
+| **Models spinning in loops and burning tokens** | Repeated no-progress calls or polls now trigger a reminder, then compaction, and finally end the turn with an explanation if the loop continues. | [#21388](https://github.com/QwenLM/qwen-code/pull/21388), [#21476](https://github.com/QwenLM/qwen-code/pull/21476) |
+| **MCP servers falsely marked offline after progress updates** | Upgraded the MCP SDK so progress notifications no longer trigger disconnects and restarts. | [#21371](https://github.com/QwenLM/qwen-code/pull/21371) |
+| **Duplicate counts in the usage dashboard** | Worktree sessions and archived sessions are no longer double-counted. | [#21094](https://github.com/QwenLM/qwen-code/pull/21094) |
+| **Rejected prompts kept re-sending on later turns** | Server-rejected input stays visible without being re-sent, so you can rewind and edit it. | [#20942](https://github.com/QwenLM/qwen-code/pull/20942) |
+
+## 👥 Contributors
+
+| Contributor | Contribution | PRs |
+|--------|---------|-------------|
+| **[@Shizoqua](https://github.com/Shizoqua)** | Fixed model capability detection for Gemma 3/4 image input, Gemini output limits, and quantized model context windows; stopped port numbers containing 401/403 from being misread as MCP auth errors | [#18137](https://github.com/QwenLM/qwen-code/pull/18137), [#18630](https://github.com/QwenLM/qwen-code/pull/18630), [#21666](https://github.com/QwenLM/qwen-code/pull/21666), [#16559](https://github.com/QwenLM/qwen-code/pull/16559), [#21779](https://github.com/QwenLM/qwen-code/pull/21779) |
+| **[@Barzabel](https://github.com/Barzabel)** | Made the auto-compaction threshold configurable, preserved recovery info during response handling, and documented the structure of rejected workflows | [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#18045](https://github.com/QwenLM/qwen-code/pull/18045), [#18029](https://github.com/QwenLM/qwen-code/pull/18029) |
+| **[@duya-aaa](https://github.com/duya-aaa)** | Added screenshots for the recent-sessions sidebar docs and expanded tests for prompt timestamp updates and session pagination | [#20201](https://github.com/QwenLM/qwen-code/pull/20201), [#21440](https://github.com/QwenLM/qwen-code/pull/21440), [#20246](https://github.com/QwenLM/qwen-code/pull/20246) |
+| **[@xxwtiancai](https://github.com/xxwtiancai)** | Unified primary route detection between the send layer and compaction service, and added tests for managed-runtime compaction counts | [#16573](https://github.com/QwenLM/qwen-code/pull/16573), [#17253](https://github.com/QwenLM/qwen-code/pull/17253) |
+| 🆕 **[@yumestk](https://github.com/yumestk)** | 🎉 First contribution: Added tests for Java SDK session creation and SSE replay cursors | [#21301](https://github.com/QwenLM/qwen-code/pull/21301), [#21568](https://github.com/QwenLM/qwen-code/pull/21568) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | Added tests verifying that conditional ACP shutdown actually disconnects sessions | [#16567](https://github.com/QwenLM/qwen-code/pull/16567) |
+| 🆕 **[@acedatacloud-dev](https://github.com/acedatacloud-dev)** | 🎉 First contribution: Clarified extension distribution docs | [#18296](https://github.com/QwenLM/qwen-code/pull/18296) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | Added tests for review-blocker budget truncation and overhead | [#19290](https://github.com/QwenLM/qwen-code/pull/19290) |
+| **[@four1er](https://github.com/four1er)** | Stripped the `trust` flag from MCP servers bundled with extension subagents so tool confirmation isn’t bypassed | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| 🆕 **[@Hanaroku152](https://github.com/Hanaroku152)** | 🎉 First contribution: Removed archived side-task tabs after reload | [#19788](https://github.com/QwenLM/qwen-code/pull/19788) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | Deduplicated incomplete-history reports per workspace to avoid repeated prompts | [#21362](https://github.com/QwenLM/qwen-code/pull/21362) |
+| 🆕 **[@heo-hao](https://github.com/heo-hao)** | 🎉 First contribution: Used `path.join` for PDF and `gh` fallback test expectations | [#18038](https://github.com/QwenLM/qwen-code/pull/18038) |
+| **[@indexGin](https://github.com/indexGin)** | Distinguished missing logs from missing test results in CI failure summaries | [#14064](https://github.com/QwenLM/qwen-code/pull/14064) |
+| 🆕 **[@Jack4A](https://github.com/Jack4A)** | 🎉 First contribution: Reserved budget for links and descriptions in memory index headers | [#21976](https://github.com/QwenLM/qwen-code/pull/21976) |
+| 🆕 **[@KeithZhai](https://github.com/KeithZhai)** | 🎉 First contribution: Added TinyFish to the web search MCP server docs | [#20171](https://github.com/QwenLM/qwen-code/pull/20171) |
+| 🆕 **[@lancy69](https://github.com/lancy69)** | 🎉 First contribution: Enabled Zed users to answer multi-select forms | [#21134](https://github.com/QwenLM/qwen-code/pull/21134) |
+| **[@lorenzozanee](https://github.com/lorenzozanee)** | Isolated the sandbox cleanup test case into its own turn | [#20055](https://github.com/QwenLM/qwen-code/pull/20055) |
+| 🆕 **[@nc568](https://github.com/nc568)** | 🎉 First contribution: Allowed web search and fetch inside the tool execution sandbox | [#19322](https://github.com/QwenLM/qwen-code/pull/19322) |
+| 🆕 **[@RowanAldean](https://github.com/RowanAldean)** | 🎉 First contribution: Added Parallel Search to the web search MCP server docs | [#19133](https://github.com/QwenLM/qwen-code/pull/19133) |
+| 🆕 **[@TuanNancy](https://github.com/TuanNancy)** | 🎉 First contribution: Increased real I/O wait budget for daemon cleanup tests | [#20737](https://github.com/QwenLM/qwen-code/pull/20737) |
+| **[@whosedream](https://github.com/whosedream)** | Excluded `channel_loop` from `mcp.excluded` wildcard rules and surfaced a notice on bind failure | [#19510](https://github.com/QwenLM/qwen-code/pull/19510) |
+| **[@yang0228](https://github.com/yang0228)** | Kept the loading indicator visible while tools are preparing | [#20384](https://github.com/QwenLM/qwen-code/pull/20384) |
+| **[@yanyukang2003-ux](https://github.com/yanyukang2003-ux)** | Stopped misclassifying commands with hidden redirections as read-only | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| 🆕 **[@yusufgurdogan](https://github.com/yusufgurdogan)** | 🎉 First contribution: Added Sofya to the web search MCP server docs | [#19898](https://github.com/QwenLM/qwen-code/pull/19898) |
+
+<Callout type="info">
+  **Upgrade**: Run `npm i @qwen-code/qwen-code@latest -g` to upgrade to the latest version.
+</Callout>
+
+Have a question or suggestion? Let us know on [GitHub Issues](https://github.com/QwenLM/qwen-code/issues)!
