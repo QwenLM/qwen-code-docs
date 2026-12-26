@@ -1,0 +1,172 @@
+---
+title: "Qwen Code 주간 업데이트: 웹 미리보기 클릭 수정, 채팅 옆 PR 리뷰, 내장 동영상 생성"
+date: "2026-12-25"
+description: "이번 호는 v0.30.6부터 v0.31.1까지 정식 버전 5개를 다룹니다. 실시간 웹 미리보기에서 요소를 클릭해 바로 페이지를 수정하고, 채팅 오른쪽에서 PR 논의와 파일별 변경 사항을 확인합니다. 별도 동영상 모델 설정과 산출물 라이브러리, 세션 내보내기·가져오기도 추가했습니다."
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i1/O1CN01jSZi9owMLRK2jBZY_!!6000000003081-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code 주간 업데이트: 웹 미리보기 클릭 수정, 채팅 옆 PR 리뷰, 내장 동영상 생성"
+  date="2026-12-25"
+  author="Qwen Team"
+/>
+
+이번 주에는 Qwen Code v0.30.6부터 v0.31.1까지 정식 버전 5개를 다룹니다.
+
+**웹 미리보기에서 요소를 클릭해 바로 수정합니다.** ‘요소 선택’을 켜면 페이지 요소를 강조 표시하고 클릭 한 번으로 대화에 보내 수정할 수 있습니다. 페이지 오류도 클릭 한 번으로 대화에 넣어 원인을 찾습니다.
+
+**PR 논의와 변경 사항을 채팅 오른쪽에서 바로 봅니다.** PR 링크를 누르면 전체 논의, 파일별 변경 사항, 리뷰 상태가 열립니다. 댓글을 대화로 인용하거나 그 자리에서 병합할 수도 있습니다.
+
+**동영상 모델을 따로 설정하고 ‘산출물’ 페이지에서 결과를 확인합니다.** 설정에서 동영상 모델을 등록해 두면 세션 안에서 바로 동영상을 생성하고 ‘산출물’ 페이지에서 재생하거나 저장할 수 있습니다.
+
+## ✨ 새 기능
+
+### 실시간 웹 미리보기: 페이지 요소를 클릭해 바로 수정하기
+
+**수정할 요소를 직접 클릭해 지시합니다.** Web Shell이나 데스크톱 웹 미리보기에서 ‘요소 선택’을 켜고 마우스를 올리면 요소가 강조됩니다. 클릭하면 선택자와 HTML 조각이 입력창에 들어가 Qwen Code가 정확히 해당 부분을 수정합니다. 관련 PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425)
+
+**페이지 오류를 클릭 한 번으로 대화에 보냅니다.** 콘솔 진단을 켜면 페이지 런타임 오류와 콘솔 오류를 자동으로 수집합니다. 클릭 한 번으로 현재 대화에 보내 원인을 찾을 수 있습니다. 로컬 개발 서버에서만 동작하며 기본값은 꺼짐입니다. 관련 PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425)
+
+이렇게 써 보세요
+
+- 페이지 스타일이나 레이아웃을 손볼 때 위치를 말로 설명하지 말고 바꿀 버튼이나 영역을 바로 클릭하세요.
+- 여러 곳을 한꺼번에 수정할 때는 Shift를 누른 채 요소를 차례로 골라 Qwen Code에 한 번에 맡기세요.
+- 화면이 하얗게 멈추거나 오류가 나면 수집된 콘솔 오류를 바로 Qwen Code에 보내 원인을 찾고 고치세요.
+
+<video className="mt-5" width="100%" src="https://cloud.video.taobao.com/vod/K76Cc7phzCOnUPyZllPeZAQVcOFzYeWruk_hRlj6ICM.mp4" controls></video>
+
+### PR 리뷰: 채팅 오른쪽에서 논의와 변경 사항 바로 보기
+
+**오른쪽 패널에서 전체 논의를 확인합니다.** 채팅의 PR 링크를 누르면 데스크톱 오른쪽에 패널이 열립니다. 논의가 시간순으로 펼쳐지며, 댓글마다 ‘대화에 추가’로 입력창에 인용하거나 바로 답글을 달 수 있습니다. 관련 PR [#21477](https://github.com/QwenLM/qwen-code/pull/21477)
+
+**파일별 변경 사항을 확인하고 읽음 상태를 양방향으로 동기화합니다.** ‘변경 사항’ 탭에서 파일을 검색해 차이를 확인하세요. 파일을 확인 완료로 표시하면 GitHub와 양방향으로 동기화되어 양쪽 진행 상태가 일치합니다. 관련 PR [#21660](https://github.com/QwenLM/qwen-code/pull/21660), [#21916](https://github.com/QwenLM/qwen-code/pull/21916)
+
+**리뷰 차단 요인을 파악하고 바로 병합합니다.** 누가 변경을 요청했는지, 해결되지 않은 논의가 무엇인지 패널에 표시됩니다. 세션의 PR 배지를 누르면 상태 패널이 열려 승인, 검사, 검증 결과를 한곳에서 보고 바로 리뷰·병합·브랜치 업데이트·실패 검사 재실행까지 처리할 수 있습니다. 관련 PR [#21923](https://github.com/QwenLM/qwen-code/pull/21923), [#21433](https://github.com/QwenLM/qwen-code/pull/21433), [#21073](https://github.com/QwenLM/qwen-code/pull/21073)
+
+이렇게 써 보세요
+
+- 동료의 PR을 리뷰할 때 GitHub로 이동하지 말고 오른쪽 패널에서 논의와 변경 사항을 확인한 뒤 수정할 댓글을 바로 Qwen Code에 넘기세요.
+- 내 PR이 반려되면 누가 변경을 요청했고 어떤 논의가 남았는지 한눈에 파악하세요.
+- 병합 전에 상태 패널에서 승인과 검사를 확인하고 문제가 없으면 바로 병합하세요.
+
+![채팅 오른쪽에 PR 패널을 열어 논의와 코드 변경 사항 확인](https://img.alicdn.com/imgextra/i2/O1CN01Vu7YN2Vmb3I3tBx6_!!6000000002447-1-tps-1916-1080.gif)
+
+### 동영상 생성과 산출물 라이브러리: 별도 동영상 모델 설정 및 세션 통합 관리
+
+**동영상 모델을 따로 설정합니다.** CLI와 Web Shell 설정에서 동영상 모델, 엔드포인트, 인증 정보를 대화 모델과 분리해 관리할 수 있습니다. 기본값은 미설정입니다. 관련 PR [#21970](https://github.com/QwenLM/qwen-code/pull/21970)
+
+**진행 상황을 추적하고 다운로드 실패만 따로 재시도합니다.** 동영상 생성을 시작하면 `/tasks`에서 진행률과 오류를 확인합니다. ‘생성 실패’와 ‘다운로드 실패’를 구분하므로 네트워크가 끊겨도 다운로드만 다시 시도해 중복 과금을 막습니다. 관련 PR [#21972](https://github.com/QwenLM/qwen-code/pull/21972)
+
+**‘산출물’ 페이지에서 결과물을 한꺼번에 관리합니다.** 워크스페이스의 여러 세션에서 만든 파일을 한곳에 모아 봅니다(CLI에서는 `/artifacts` 사용). `/tasks`는 진행 상태 확인에 집중합니다. Web Shell에서는 동영상을 바로 재생하거나 클릭 한 번으로 열고 저장할 수 있습니다. 관련 PR [#21973](https://github.com/QwenLM/qwen-code/pull/21973)
+
+이렇게 써 보세요
+
+- 동영상 모델을 설정해 두고 세션 안에서 바로 동영상을 만든 뒤 `/tasks`에서 진행 상황을 확인하세요.
+- 다운로드가 끊겨도 중복 과금 걱정 없이 다운로드만 다시 시도하세요.
+- ‘산출물’ 페이지에서 여러 세션이 만든 동영상과 파일을 찾아 바로 재생하거나 저장하세요.
+
+![동영상 모델을 설정하고 Web Shell에서 생성된 동영상 산출물을 미리보기](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
+
+### Web Shell: Markdown 드래그 주석, 멀티태스킹 관리, 세션 내보내기
+
+**Markdown 미리보기에서 문장을 드래그해 질문하고 주석을 답니다.** 문서에서 텍스트를 선택하면 바로 질문하거나 빠른 버튼으로 수정을 요청할 수 있습니다. 버튼은 설정 → 화면에서 직접 편집합니다. 여러 곳에 주석을 달아 둔 뒤 Qwen Code에 한꺼번에 보내 수정할 수도 있습니다. 관련 PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145)
+
+**세션 개요에서 여러 작업을 한곳에서 추적합니다.** 기존 ‘실시간 모니터’를 세션 개요로 통합했습니다. 목록·카드 보기를 전환하고 하위 세션은 자동 그룹화해 차단 상태를 표시합니다. PR 차단 사유별 필터링, 일괄 배정, AI 분류로 결정이 필요한 세션을 정리할 수 있습니다. 관련 PR [#20879](https://github.com/QwenLM/qwen-code/pull/20879), [#21185](https://github.com/QwenLM/qwen-code/pull/21185) 등
+
+**이벤트 받은편지함 어시스턴트가 처리 방안을 제안합니다.** 입구에 미처리 배지를 추가했고 나중에 처리하기와 조건부 알림을 지원합니다. 어시스턴트가 쌓인 PR과 세션 알림을 묶어 분류하고, 병합된 세션 보관이나 수정 배정 같은 방안을 제안합니다. 확인 후 일괄 실행하고 건별로 되돌릴 수 있으며, 승인이나 질문은 여전히 직접 처리합니다. 관련 PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979) 등
+
+**세션을 내보내고 가져와 다른 컴퓨터에서도 이어서 대화합니다.** 세션 메뉴의 ‘작업 내보내기’로 대화와 관련 파일을 ZIP으로 묶고, 다른 컴퓨터에서 가져오면 바로 이어서 대화할 수 있으며 현재 로컬 워크스페이스만 지원합니다. 관련 PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084) 등
+
+![Web Shell 업데이트: Markdown 드래그 주석, 멀티태스킹 관리, 세션 내보내기](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+
+## 📊 그 밖의 새 기능
+
+**Web Shell 원격 접속에서 DingTalk과 WeChat 로그인을 지원합니다.** `qwen serve`에 원격 접속할 때 DingTalk 계정과 WeChat QR 로그인을 기본 제공합니다(해당 오픈 플랫폼 앱 인증 정보 설정 필요). 세션이 만료되면 클릭 한 번으로 다시 로그인합니다. 관련 PR [#21517](https://github.com/QwenLM/qwen-code/pull/21517), [#21855](https://github.com/QwenLM/qwen-code/pull/21855) 등
+
+**관리형 모드에 더 많은 채널을 연결합니다.** 로컬에서 관리형 모드를 실행할 때 `qwen serve --managed --channel <이름|all>`로 Telegram, QQ, WeChat, Feishu, GitLab, DingTalk 등을 연결할 수 있습니다. 확장 플러그인으로 Microsoft Teams 등 다른 플랫폼도 추가합니다. 관련 PR [#21597](https://github.com/QwenLM/qwen-code/pull/21597), [#21668](https://github.com/QwenLM/qwen-code/pull/21668)
+
+**PR 자동 수정에 엄격 모드와 전용 모델 풀을 추가했습니다.** 엄격 모드는 외부 검증 프로그램을 연결해 여러 차례 감사와 테스트를 모두 통과해야만 병합을 허용합니다. 수정 전용 모델 풀을 따로 두어 다중 채널 백업과 연속 실패 시 상위 모델 자동 전환을 지원하며 기본 모델에는 영향을 주지 않습니다. PR 모니터링 목록에서 확인 후 일괄 병합도 가능합니다. 관련 PR [#20969](https://github.com/QwenLM/qwen-code/pull/20969), [#21428](https://github.com/QwenLM/qwen-code/pull/21428) 등
+
+**Web Shell에서 여러 워크스페이스의 Worktree를 관리합니다.** 데스크톱과 모바일 모두 팝업 창에서 여러 워크스페이스의 Worktree를 한꺼번에 보고 관리하며 강제 정리도 지원합니다. 관련 PR [#21076](https://github.com/QwenLM/qwen-code/pull/21076)
+
+**원격 컴퓨팅 노드와 기기 페어링을 지원합니다.** 사내망 개인 PC도 공인 IP 없이 관리형 서버에 연결해 워크스페이스 작업을 실행할 수 있습니다. Web Shell 운영 팝업에서 페어링 코드나 일회용 토큰으로 연결하고 노드 상태와 CPU·메모리·디스크 여유량을 실시간으로 확인합니다. 관련 PR [#22045](https://github.com/QwenLM/qwen-code/pull/22045)
+
+**Goal 단계 흐름도(실험 기능)를 추가했습니다.** `experimental.goalStages`를 켜면 여러 단계로 이루어진 긴 작업의 진행 상태가 자동으로 저장됩니다. Web Shell이 각 단계의 진행 상황을 흐름도로 보여 주며, 오른쪽에서 실행 로그와 참여 멤버를 언제든 확인합니다. 사람 확인이 필요한 단계에서는 산출물을 검토하고 승인하면 다음 단계로 넘어갑니다. 관련 PR [#22115](https://github.com/QwenLM/qwen-code/pull/22115)
+
+## 👏 사용성 개선
+
+**긴 대화를 더 깔끔하게 읽습니다.** 중요한 대화에 북마크를 달아 긴 채팅에서도 한 번에 이동할 수 있습니다. AI 도구 호출 과정을 간략하게 표시해 화면이 과도하게 길어지는 것도 줄입니다. 관련 PR [#21025](https://github.com/QwenLM/qwen-code/pull/21025), [#21918](https://github.com/QwenLM/qwen-code/pull/21918)
+
+**드래그로 세션을 인용하고 이동합니다.** 사이드바에서 세션을 입력창으로 끌어다 놓으면 바로 인용되고, `@` 선택기에서 다른 워크스페이스 세션도 검색합니다. 다른 워크스페이스 제목으로 끌어다 놓으면 세션이 이동합니다. 관련 PR [#21677](https://github.com/QwenLM/qwen-code/pull/21677), [#21732](https://github.com/QwenLM/qwen-code/pull/21732) 등
+
+**화면 테마와 빠른 이름 바꾸기를 지원합니다.** 라이트, 다크, 시스템 설정 따르기 테마를 추가했으며 `/theme`으로 전환합니다. 채팅 제목을 클릭해 바로 이름을 바꿀 수도 있습니다. 관련 PR [#21049](https://github.com/QwenLM/qwen-code/pull/21049), [#21675](https://github.com/QwenLM/qwen-code/pull/21675)
+
+**후속 제안이 더 쓰기 편해졌습니다.** 간결한 막대 형태로 바뀌어 미리 보고 편집한 뒤 전송할 수 있으며 재시작 후에도 유지됩니다. 개별 또는 전체 닫기도 지원합니다. 관련 PR [#21591](https://github.com/QwenLM/qwen-code/pull/21591), [#21124](https://github.com/QwenLM/qwen-code/pull/21124) 등
+
+**모델 설정을 한곳에서 관리합니다.** 인라인 편집, 검색, 워크스페이스별 격리를 지원해 선택기에서 바로 관리할 수 있습니다. 보조 모델 변경 사항도 즉시 반영됩니다. 관련 PR [#21127](https://github.com/QwenLM/qwen-code/pull/21127), [#21321](https://github.com/QwenLM/qwen-code/pull/21321), [#21947](https://github.com/QwenLM/qwen-code/pull/21947)
+
+**모델 선택기에 채널 상태를 표시합니다.** 설정 → 화면에서 켜면 속도나 오류율순으로 모델을 정렬할 수 있습니다. 이름이 같고 엔드포인트가 다른 모델을 구분해 별칭을 편집하고 성공률과 응답 속도도 확인합니다. 기본값은 꺼짐입니다. 관련 PR [#20950](https://github.com/QwenLM/qwen-code/pull/20950), [#20720](https://github.com/QwenLM/qwen-code/pull/20720)
+
+**컨텍스트 압축을 더 세밀하게 제어합니다.** 설정에서 자동 압축 임계값을 백분율로 조절할 수 있습니다. 수동 압축 시 소요 시간을 표시하고 취소할 수 있으며 확보된 용량도 알려 줍니다. 관련 PR [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#20565](https://github.com/QwenLM/qwen-code/pull/20565), [#20570](https://github.com/QwenLM/qwen-code/pull/20570)
+
+**더 많은 화면 언어와 번역 언어를 지원합니다.** CLI에 한국어와 스페인어, Web Shell에 일본어를 추가했습니다. 화면 표시 번역에는 러시아어, 일본어, 한국어가 추가되었습니다(표시만 바뀌며 원문은 그대로 유지). 워크스페이스마다 모델 출력 언어를 따로 지정할 수도 있습니다. 관련 PR [#21774](https://github.com/QwenLM/qwen-code/pull/21774), [#21966](https://github.com/QwenLM/qwen-code/pull/21966) 등
+
+**느린 네트워크와 연결 끊김에 더 안정적입니다.** 느린 네트워크에서는 사전 압축 리소스를 사용하고 로딩 안내를 표시하며, 연결이 끊기면 자동으로 재연결합니다. 관련 PR [#21605](https://github.com/QwenLM/qwen-code/pull/21605), [#21606](https://github.com/QwenLM/qwen-code/pull/21606)
+
+**MCP 도구 목록을 자동으로 새로고침합니다.** MCP 서버가 도구 목록을 업데이트하면 재연결 없이 자동으로 반영합니다. 관련 PR [#21407](https://github.com/QwenLM/qwen-code/pull/21407)
+
+## 🔧 주요 수정 사항
+
+| 수정한 문제 | 달라진 점 | PR |
+|------|-----------|----|
+| **AUTO 모드에서 워크스페이스 외부 파일을 몰래 읽음** | 워크스페이스 외부 경로 접근 시 사람 확인을 거치며 비대화형 모드에서는 즉시 거부해 키 등 민감 파일 유출을 막습니다. | [#21673](https://github.com/QwenLM/qwen-code/pull/21673) |
+| **세션 되돌리기 시 다른 세션의 변경 사항까지 취소됨** | `/rewind`가 정확히 일치하는 변경만 되돌립니다. 안전하게 복구할 수 없으면 파일을 유지하고 대화만 되돌릴 수 있습니다. | [#21624](https://github.com/QwenLM/qwen-code/pull/21624) |
+| **Read 거부 규칙을 우회할 수 있음** | `@` 참조, 디렉터리 탐색, 래퍼 명령 모두 `Read(...)` 거부 규칙을 따르며 금지된 파일이 컨텍스트에 들어가지 않습니다. | [#21787](https://github.com/QwenLM/qwen-code/pull/21787), [#21882](https://github.com/QwenLM/qwen-code/pull/21882) |
+| **리다이렉션이 포함된 명령을 읽기 전용으로 오판함** | `cat <<EOF > file`처럼 쓰기가 숨겨진 명령을 쓰기 작업으로 처리해 확인 절차를 건너뛰지 않습니다. | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| **확장 내장 하위 Agent가 도구 확인을 건너뜀** | 확장에 포함된 하위 Agent의 MCP 서버에서 `trust` 플래그를 제거해 정상 확인 절차를 따릅니다. | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| **`/bugfix` 워크플로 보안 강화** | GitHub Issue 외부 내용을 신뢰할 수 없는 입력으로 표시하고, 제안 명령 실행 전 권한 검증과 사람 확인을 강제해 프롬프트 인젝션을 방지합니다. | [#21525](https://github.com/QwenLM/qwen-code/pull/21525) |
+| **지속적인 속도 제한(429) 시 대기 시간이 너무 김** | v0.30.8에서 발생한 문제를 수정해 짧은 간격으로 제한된 횟수만 재시도하며 수백 초씩 대기하지 않습니다. | [#21644](https://github.com/QwenLM/qwen-code/pull/21644) |
+| **모델이 진전 없이 반복 호출해 Token을 낭비함** | 여러 턴 연속 진전이 없으면 먼저 알리고 압축하며, 계속 멈추지 않으면 이유를 설명하고 해당 턴을 종료합니다. | [#21388](https://github.com/QwenLM/qwen-code/pull/21388), [#21476](https://github.com/QwenLM/qwen-code/pull/21476) |
+| **MCP 진행률 보고 후 오프라인으로 오판됨** | MCP SDK를 업그레이드해 진행 알림이 연결 끊김과 재시작을 유발하지 않습니다. | [#21371](https://github.com/QwenLM/qwen-code/pull/21371) |
+| **사용량 대시보드 중복 집계** | Worktree 세션과 보관된 세션이 중복 집계되지 않아 통계가 정확해졌습니다. | [#21094](https://github.com/QwenLM/qwen-code/pull/21094) |
+| **거부된 질문이 이후 요청에 반복 전송됨** | 서버가 거부한 입력은 화면에 남겨 두고 다시 보내지 않으며, 되돌려 다시 편집할 수 있습니다. | [#20942](https://github.com/QwenLM/qwen-code/pull/20942) |
+
+## 👥 기여자
+
+| 기여자 | 기여 내용 | 관련 PR |
+|--------|---------|-------------|
+| **[@Shizoqua](https://github.com/Shizoqua)** | Gemma 3/4 이미지 입력, Gemini 출력 한도, 양자화 모델 컨텍스트 창 등 모델 기능 인식 오류를 수정하고 401/403이 포함된 포트 번호를 MCP 인증 오류로 오판하지 않도록 개선 | [#18137](https://github.com/QwenLM/qwen-code/pull/18137), [#18630](https://github.com/QwenLM/qwen-code/pull/18630), [#21666](https://github.com/QwenLM/qwen-code/pull/21666), [#16559](https://github.com/QwenLM/qwen-code/pull/16559), [#21779](https://github.com/QwenLM/qwen-code/pull/21779) |
+| **[@Barzabel](https://github.com/Barzabel)** | 자동 압축 임계값을 설정 항목으로 추가하고 응답 처리 중 복구 정보를 유지하며 거부된 워크플로의 구조 문서를 보강 | [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#18045](https://github.com/QwenLM/qwen-code/pull/18045), [#18029](https://github.com/QwenLM/qwen-code/pull/18029) |
+| **[@duya-aaa](https://github.com/duya-aaa)** | 최근 세션 사이드바 문서 이미지를 추가하고 알림 시간 업데이트와 세션 페이지네이션 테스트를 보강 | [#20201](https://github.com/QwenLM/qwen-code/pull/20201), [#21440](https://github.com/QwenLM/qwen-code/pull/21440), [#20246](https://github.com/QwenLM/qwen-code/pull/20246) |
+| **[@xxwtiancai](https://github.com/xxwtiancai)** | 전송 계층과 압축 서비스의 주 라우팅 판단을 통일하고 관리형 런타임 압축 횟수 테스트를 보강 | [#16573](https://github.com/QwenLM/qwen-code/pull/16573), [#17253](https://github.com/QwenLM/qwen-code/pull/17253) |
+| 🆕 **[@yumestk](https://github.com/yumestk)** | 🎉 첫 기여: Java SDK 세션 생성과 SSE 리플레이 커서 테스트 추가 | [#21301](https://github.com/QwenLM/qwen-code/pull/21301), [#21568](https://github.com/QwenLM/qwen-code/pull/21568) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | ACP 조건부 종료 시 세션이 실제로 끊기는지 검증하는 테스트 추가 | [#16567](https://github.com/QwenLM/qwen-code/pull/16567) |
+| 🆕 **[@acedatacloud-dev](https://github.com/acedatacloud-dev)** | 🎉 첫 기여: 확장 배포 방식 문서 명확화 | [#18296](https://github.com/QwenLM/qwen-code/pull/18296) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | 리뷰 차단 예산 절단 및 오버헤드 테스트 추가 | [#19290](https://github.com/QwenLM/qwen-code/pull/19290) |
+| **[@four1er](https://github.com/four1er)** | 확장 내장 하위 Agent MCP 서버에서 trust 플래그를 제거해 도구 확인 건너뛰기 방지 | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| 🆕 **[@Hanaroku152](https://github.com/Hanaroku152)** | 🎉 첫 기여: 새로고침 후 보관된 사이드 작업 탭 제거 | [#19788](https://github.com/QwenLM/qwen-code/pull/19788) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | 워크스페이스별로 미완성 기록 보고서를 중복 제거해 반복 알림 방지 | [#21362](https://github.com/QwenLM/qwen-code/pull/21362) |
+| 🆕 **[@heo-hao](https://github.com/heo-hao)** | 🎉 첫 기여: path.join으로 PDF와 gh 폴백 테스트 기대값 구성 | [#18038](https://github.com/QwenLM/qwen-code/pull/18038) |
+| **[@indexGin](https://github.com/indexGin)** | CI 실패 요약에서 로그 누락과 테스트 결과 누락을 구분 | [#14064](https://github.com/QwenLM/qwen-code/pull/14064) |
+| 🆕 **[@Jack4A](https://github.com/Jack4A)** | 🎉 첫 기여: 메모리 인덱스 제목의 링크와 설명을 위한 예산 확보 | [#21976](https://github.com/QwenLM/qwen-code/pull/21976) |
+| 🆕 **[@KeithZhai](https://github.com/KeithZhai)** | 🎉 첫 기여: 웹 검색 MCP 서버 문서에 TinyFish 추가 | [#20171](https://github.com/QwenLM/qwen-code/pull/20171) |
+| 🆕 **[@lancy69](https://github.com/lancy69)** | 🎉 첫 기여: Zed 사용자가 다중 선택 폼에 응답할 수 있도록 지원 | [#21134](https://github.com/QwenLM/qwen-code/pull/21134) |
+| **[@lorenzozanee](https://github.com/lorenzozanee)** | 샌드박스 정리 테스트 케이스가 독립된 턴에서 실행되도록 개선 | [#20055](https://github.com/QwenLM/qwen-code/pull/20055) |
+| 🆕 **[@nc568](https://github.com/nc568)** | 🎉 첫 기여: 도구 실행 샌드박스에서 웹 검색과 페이지 가져오기 허용 | [#19322](https://github.com/QwenLM/qwen-code/pull/19322) |
+| 🆕 **[@RowanAldean](https://github.com/RowanAldean)** | 🎉 첫 기여: 웹 검색 MCP 서버 문서에 Parallel Search 추가 | [#19133](https://github.com/QwenLM/qwen-code/pull/19133) |
+| 🆕 **[@TuanNancy](https://github.com/TuanNancy)** | 🎉 첫 기여: 데몬 정리 테스트의 실제 I/O 대기 예산 상향 | [#20737](https://github.com/QwenLM/qwen-code/pull/20737) |
+| **[@whosedream](https://github.com/whosedream)** | channel_loop가 mcp.excluded 와일드카드 제외 규칙에 영향받지 않도록 하고 바인딩 실패 시 안내 추가 | [#19510](https://github.com/QwenLM/qwen-code/pull/19510) |
+| **[@yang0228](https://github.com/yang0228)** | 도구 준비 중 로딩 표시가 계속 보이도록 유지 | [#20384](https://github.com/QwenLM/qwen-code/pull/20384) |
+| **[@yanyukang2003-ux](https://github.com/yanyukang2003-ux)** | 리다이렉션으로 명령 일부가 숨겨져도 읽기 전용으로 오판하지 않도록 수정 | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| 🆕 **[@yusufgurdogan](https://github.com/yusufgurdogan)** | 🎉 첫 기여: 웹 검색 MCP 서버 문서에 Sofya 추가 | [#19898](https://github.com/QwenLM/qwen-code/pull/19898) |
+
+<Callout type="info">
+  **업그레이드 방법**: `npm i @qwen-code/qwen-code@latest -g`를 실행하면 최신 버전으로 업데이트됩니다.
+</Callout>
+
+문제나 제안이 있으면 [GitHub Issues](https://github.com/QwenLM/qwen-code/issues)에 남겨 주세요.

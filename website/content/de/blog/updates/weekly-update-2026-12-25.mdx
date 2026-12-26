@@ -1,0 +1,172 @@
+---
+title: "Qwen Code Wochenbericht: Seiten per Klick bearbeiten, PR-Diskussionen direkt im Chat, integrierte Videogenerierung"
+date: "2026-12-25"
+description: "Diese Ausgabe umfasst v0.30.6 bis v0.31.1 (5 Releases). In der Live-Webvorschau klickst du Elemente an, um sie direkt ändern zu lassen; PR-Diskussionen und Dateiänderungen erscheinen rechts neben dem Chat; dazu kommen eine eigene Videomodell-Konfiguration mit Artefakt-Bibliothek sowie Session-Export und -Import."
+author: "Qwen Team"
+tags: ["Product Updates", "release", "weekly"]
+image: "https://img.alicdn.com/imgextra/i1/O1CN01jSZi9owMLRK2jBZY_!!6000000003081-2-tps-1344-576.png"
+---
+
+import { BlogPostHeader } from '@/components/blog-post-header'
+import { Callout } from 'nextra/components'
+
+<BlogPostHeader
+  title="Qwen Code Wochenbericht: Seiten per Klick bearbeiten, PR-Diskussionen direkt im Chat, integrierte Videogenerierung"
+  date="2026-12-25"
+  author="Qwen Team"
+/>
+
+Diese Ausgabe umfasst Qwen Code v0.30.6 bis v0.31.1 (5 Releases).
+
+**Klicke Elemente in der Webvorschau an und lass die KI die Seite direkt ändern.** Aktiviere die Elementauswahl, markiere ein Element und schicke es direkt in den Chat. Auch Seitenfehler übernimmst du mit einem Klick zur Fehlersuche.
+
+**Sieh PR-Diskussionen und Änderungen direkt rechts neben dem Chat.** Klicke auf einen PR-Link, um alle Kommentare, Dateiänderungen und den Review-Status zu sehen. Kommentare übernimmst du direkt in den Chat oder mergst den PR gleich dort.
+
+**Konfiguriere Videomodelle getrennt und verwalte Ergebnisse unter „Artefakte“.** Richte in den Einstellungen ein eigenes Videomodell ein, generiere Videos direkt in der Session und sieh oder speichere sie auf der Seite „Artefakte“.
+
+## ✨ Neue Funktionen
+
+### Live-Webvorschau: Elemente anklicken, direkt ändern lassen
+
+**Klicke das gewünschte Element an und sag, was geändert werden soll.** Aktiviere in der Webvorschau der Web Shell oder Desktop-App die Elementauswahl. Beim Darüberfahren wird das Element hervorgehoben; ein Klick fügt Selektor und HTML-Ausschnitt ins Eingabefeld ein, sodass Qwen Code gezielt nachbessern kann. Siehe PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425)
+
+**Schicke Seitenfehler mit einem Klick in den Chat.** Ist die Konsolendiagnose aktiv, erfasst sie Laufzeit- und Konsolenfehler automatisch. Ein Klick sendet sie zur Analyse in die laufende Session. Das funktioniert nur für lokale Dev-Server und ist standardmäßig aus. Siehe PR [#21425](https://github.com/QwenLM/qwen-code/pull/21425)
+
+Was du damit machst:
+
+- Klicke beim Anpassen von Stil oder Layout direkt den Button oder Bereich an, statt ihn umständlich zu beschreiben.
+- Halte Shift gedrückt, um mehrere Elemente nacheinander auszuwählen und in einem Rutsch ändern zu lassen.
+- Schicke erfasste Konsolenfehler bei einer weißen Seite oder Abstürzen mit einem Klick zur Fehlerbehebung an Qwen Code.
+
+<video className="mt-5" width="100%" src="https://cloud.video.taobao.com/vod/K76Cc7phzCOnUPyZllPeZAQVcOFzYeWruk_hRlj6ICM.mp4" controls></video>
+
+### PR-Review: Diskussionen und Änderungen direkt neben dem Chat
+
+**Lies die komplette Diskussion im rechten Panel.** Klicke im Chat auf einen PR-Link, und die Desktop-App öffnet rechts ein Panel. Kommentare erscheinen chronologisch; jeden einzelnen kannst du mit „In Chat übernehmen“ zitieren oder direkt beantworten. Siehe PR [#21477](https://github.com/QwenLM/qwen-code/pull/21477)
+
+**Prüfe Änderungen Datei für Datei – mit bidirektionalem Gelesen-Status.** Im Tab „Änderungen“ suchst du nach Dateien und öffnest den Diff. Markierst du eine Datei als gesehen, synchronisiert Qwen Code den Status in beide Richtungen mit GitHub. Siehe PR [#21660](https://github.com/QwenLM/qwen-code/pull/21660), [#21916](https://github.com/QwenLM/qwen-code/pull/21916)
+
+**Erkenne Blocker sofort und merge direkt.** Das Panel zeigt, wer Änderungen angefordert hat und welche Diskussionen noch offen sind. Ein Klick auf das PR-Badge der Session öffnet das Status-Panel mit Freigaben, Checks und Ergebnissen – von dort aus prüfst du, mergst, aktualisierst den Branch oder startest fehlgeschlagene Checks neu. Siehe PR [#21923](https://github.com/QwenLM/qwen-code/pull/21923), [#21433](https://github.com/QwenLM/qwen-code/pull/21433), [#21073](https://github.com/QwenLM/qwen-code/pull/21073)
+
+Was du damit machst:
+
+- Prüfe PRs im Team ohne Wechsel zu GitHub und gib relevante Kommentare direkt an Qwen Code weiter.
+- Sieh bei einem zurückgewiesenen PR auf einen Blick, wer Änderungen verlangt und welche Diskussion noch offen ist.
+- Prüfe vor dem Merge Freigaben und Checks im Status-Panel und merge direkt.
+
+![PR-Panel rechts neben dem Chat mit Diskussionen und Codeänderungen](https://img.alicdn.com/imgextra/i2/O1CN01Vu7YN2Vmb3I3tBx6_!!6000000002447-1-tps-1916-1080.gif)
+
+### Videogenerierung & Artefakt-Bibliothek: Eigenes Videomodell, zentrale Ablage
+
+**Richte Videomodelle getrennt ein.** In den Einstellungen von CLI und Web Shell konfigurierst du Videomodell, Endpunkt und Zugangsdaten unabhängig vom Chat-Modell (standardmäßig nicht eingerichtet). Siehe PR [#21970](https://github.com/QwenLM/qwen-code/pull/21970)
+
+**Verfolge den Fortschritt und wiederhole fehlgeschlagene Downloads getrennt.** Nach dem Start siehst du Status und Fehler unter `/tasks`. Das System unterscheidet zwischen Generierungs- und Download-Fehlern – bricht die Verbindung ab, lädst du das Video einfach neu herunter, ohne doppelt zu zahlen. Siehe PR [#21972](https://github.com/QwenLM/qwen-code/pull/21972)
+
+**Verwalte Ergebnisse zentral auf der neuen Seite „Artefakte“.** Alle im Workspace erzeugten Dateien erscheinen dort sessionübergreifend (im CLI über `/artifacts`), während `/tasks` beim Fortschritt bleibt. In der Web Shell spielst du Videos direkt ab, öffnest sie oder speicherst sie mit einem Klick. Siehe PR [#21973](https://github.com/QwenLM/qwen-code/pull/21973)
+
+Was du damit machst:
+
+- Generiere Videos direkt in der Session und prüfe den Fortschritt jederzeit unter `/tasks`.
+- Wiederhole abgebrochene Downloads ohne Risiko doppelter Abrechnung.
+- Finde Videos und Dateien aus verschiedenen Sessions gesammelt unter „Artefakte“, spiele sie ab oder speichere sie.
+
+![Videomodell-Konfiguration und Videovorschau unter Artefakte in der Web Shell](https://img.alicdn.com/imgextra/i2/O1CN013BfW87CNKUF7nW9B_!!6000000004308-2-tps-3841-2160.png)
+
+### Web Shell: Markdown-Anmerkungen, Multi-Task-Steuerung und Session-Export
+
+**Markiere Text in der Markdown-Vorschau für Fragen und Anmerkungen.** Wähle eine Stelle im Dokument aus, um direkt nachzufragen oder per Schnellaktion Änderungen anzustoßen – die Buttons passt du unter Einstellungen → Oberfläche an. Oder sammle erst mehrere Anmerkungen und schicke sie gesammelt an Qwen Code. Siehe PR [#22114](https://github.com/QwenLM/qwen-code/pull/22114), [#22145](https://github.com/QwenLM/qwen-code/pull/22145)
+
+**Behalte mehrere Aufgaben in der Session-Übersicht im Blick.** Die bisherige Live-Übersicht ist jetzt Teil der Session-Übersicht mit Listen- und Kartenansicht. Sub-Sessions werden automatisch gruppiert und zeigen ihren Blockadestatus. Du filterst nach PR-Blockern, verteilst Aufgaben im Stapel oder lässt offene Entscheidungen per KI-Triage sortieren. Siehe PR [#20879](https://github.com/QwenLM/qwen-code/pull/20879), [#21185](https://github.com/QwenLM/qwen-code/pull/21185) u. a.
+
+**Der Assistent im Ereignis-Posteingang schlägt nächste Schritte vor.** Der Eingang zeigt jetzt ein Badge für offene Einträge und unterstützt „Später“ sowie bedingtes Aufwecken. Der Assistent bündelt aufgelaufene PR- und Session-Benachrichtigungen und schlägt Aktionen vor (z. B. gemergte Sessions archivieren oder Korrekturen anstoßen). Nach deiner Bestätigung führt er sie im Stapel aus – jede Aktion lässt sich einzeln rückgängig machen. Freigaben und Rückfragen bleiben bei dir. Siehe PR [#21175](https://github.com/QwenLM/qwen-code/pull/21175), [#21979](https://github.com/QwenLM/qwen-code/pull/21979) u. a.
+
+**Sessions exportieren und auf einem anderen Rechner weitermachen.** Über „Aufgabe exportieren“ im Session-Menü packst du Chatverlauf und zugehörige Dateien in eine ZIP-Datei und importierst sie auf einem anderen Rechner zum Weiterarbeiten; aktuell nur für lokale Workspaces. Siehe PR [#21715](https://github.com/QwenLM/qwen-code/pull/21715), [#22084](https://github.com/QwenLM/qwen-code/pull/22084) u. a.
+
+![Web-Shell-Upgrade: Markdown-Anmerkungen, Multi-Task-Steuerung und Session-Export](https://img.alicdn.com/imgextra/i3/O1CN01NvUrT0HmwqC7nW9B_!!6000000003383-2-tps-3841-2160.png)
+
+## 📊 Weitere Funktionen
+
+**Remote-Anmeldung in der Web Shell per DingTalk und WeChat.** Für den Fernzugriff auf `qwen serve` sind jetzt DingTalk-Login und WeChat-QR-Login integriert (mit eigenen App-Zugangsdaten der jeweiligen Plattform). Läuft die Sitzung ab, meldest du dich mit einem Klick neu an. Siehe PR [#21517](https://github.com/QwenLM/qwen-code/pull/21517), [#21855](https://github.com/QwenLM/qwen-code/pull/21855) u. a.
+
+**Mehr Kanäle im verwalteten Modus.** Im lokalen Managed Mode bindest du über `qwen serve --managed --channel <Name|all>` jetzt Telegram, QQ, WeChat, Feishu, GitLab und DingTalk an. Über Erweiterungen kommen weitere Plattformen wie Microsoft Teams hinzu. Siehe PR [#21597](https://github.com/QwenLM/qwen-code/pull/21597), [#21668](https://github.com/QwenLM/qwen-code/pull/21668)
+
+**Strenger Modus und eigener Modell-Pool für automatische PR-Korrekturen.** Der strenge Modus verlangt einen externen Verifier und erlaubt den Merge erst nach mehreren bestandenen Audits und Tests. Außerdem kannst du einen eigenen Fix-Modell-Pool mit Fallback-Kanälen einrichten, der bei wiederholten Fehlern automatisch auf stärkere Modelle wechselt, ohne dein Standardmodell anzutasten. Die PR-Überwachungsliste unterstützt zudem Sammel-Merges nach Bestätigung. Siehe PR [#20969](https://github.com/QwenLM/qwen-code/pull/20969), [#21428](https://github.com/QwenLM/qwen-code/pull/21428) u. a.
+
+**Worktrees über mehrere Workspaces in der Web Shell verwalten.** Auf Desktop und Smartphone siehst und verwaltest du Worktrees aller Workspaces in einem Dialog – inklusive erzwungenem Aufräumen. Siehe PR [#21076](https://github.com/QwenLM/qwen-code/pull/21076)
+
+**Remote-Rechenknoten und Geräte-Pairing.** Private Rechner im internen Netz brauchen keine öffentliche IP mehr, um Workspace-Aufgaben für einen verwalteten Server auszuführen. Kopple sie im Ops-Dialog der Web Shell per Pairing-Code oder Einmal-Token und sieh Status sowie freie CPU-, RAM- und Festplattenkapazität live. Siehe PR [#22045](https://github.com/QwenLM/qwen-code/pull/22045)
+
+**Goal-Phasen-Flussdiagramm (experimentell).** Mit `experimental.goalStages` bleibt der Fortschritt mehrstufiger Langläufer automatisch erhalten. Die Web Shell zeigt jede Phase als Flussdiagramm; rechts siehst du jederzeit Logs und beteiligte Agents. Bei manuellen Prüfpunkten schaust du dir das Ergebnis an und gibst den nächsten Schritt frei. Siehe PR [#22115](https://github.com/QwenLM/qwen-code/pull/22115)
+
+## 👏 Verbesserungen
+
+**Lange Chats übersichtlicher lesen.** Setze Lesezeichen an wichtigen Nachrichten, um sofort zurückzuspringen, oder schalte Tool-Aufrufe der KI auf eine kompakte Ansicht um. Siehe PR [#21025](https://github.com/QwenLM/qwen-code/pull/21025), [#21918](https://github.com/QwenLM/qwen-code/pull/21918)
+
+**Sessions per Drag-and-drop zitieren und verschieben.** Ziehe eine Session aus der Seitenleiste ins Eingabefeld, um sie zu referenzieren; der `@`-Picker sucht jetzt über Workspaces hinweg. Ziehe sie auf die Überschrift eines anderen Workspace, um sie dorthin zu verschieben. Siehe PR [#21677](https://github.com/QwenLM/qwen-code/pull/21677), [#21732](https://github.com/QwenLM/qwen-code/pull/21732) u. a.
+
+**Themes und schnelles Umbenennen.** Neu dabei sind Hell, Dunkel und System-Theme (wechselbar mit `/theme`). Den Chat-Titel benennst du direkt per Klick um. Siehe PR [#21049](https://github.com/QwenLM/qwen-code/pull/21049), [#21675](https://github.com/QwenLM/qwen-code/pull/21675)
+
+**Handlichere Folgevorschläge.** Vorschläge erscheinen jetzt als kompakte Leiste, lassen sich vor dem Senden bearbeiten, überleben Neustarts und können einzeln oder komplett ausgeblendet werden. Siehe PR [#21591](https://github.com/QwenLM/qwen-code/pull/21591), [#21124](https://github.com/QwenLM/qwen-code/pull/21124) u. a.
+
+**Modelleinstellungen an einem Ort.** Bearbeite Einträge direkt in der Zeile, suche und trenne Einstellungen pro Workspace. Du verwaltest sie direkt aus dem Modell-Picker, und Änderungen an Hilfsmodellen greifen sofort. Siehe PR [#21127](https://github.com/QwenLM/qwen-code/pull/21127), [#21321](https://github.com/QwenLM/qwen-code/pull/21321), [#21947](https://github.com/QwenLM/qwen-code/pull/21947)
+
+**Kanal-Status im Modell-Picker.** Unter Einstellungen → Oberfläche aktiviert, sortierst du Modelle nach Geschwindigkeit oder Fehlerrate, unterscheidest gleichnamige Modelle verschiedener Endpunkte, bearbeitest Aliase und siehst Erfolgsrate sowie Antwortzeit (standardmäßig aus). Siehe PR [#20950](https://github.com/QwenLM/qwen-code/pull/20950), [#20720](https://github.com/QwenLM/qwen-code/pull/20720)
+
+**Mehr Kontrolle bei der Kontextkomprimierung.** Stelle den Schwellenwert für die automatische Komprimierung prozentual ein. Bei manueller Komprimierung siehst du die Dauer, kannst abbrechen und erfährst, wie viel Platz frei wurde. Siehe PR [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#20565](https://github.com/QwenLM/qwen-code/pull/20565), [#20570](https://github.com/QwenLM/qwen-code/pull/20570)
+
+**Mehr Oberflächen- und Übersetzungssprachen.** Das CLI spricht jetzt auch Koreanisch und Spanisch, die Web Shell Japanisch. Die Anzeigeübersetzung unterstützt nun Russisch, Japanisch und Koreanisch (nur Anzeige, Originaltext bleibt unverändert). Außerdem lässt sich die Ausgabesprache des Modells pro Workspace festlegen. Siehe PR [#21774](https://github.com/QwenLM/qwen-code/pull/21774), [#21966](https://github.com/QwenLM/qwen-code/pull/21966) u. a.
+
+**Stabiler bei schwachem Netz und Verbindungsabbrüchen.** Bei langsamer Verbindung nutzt die Oberfläche vorkomprimierte Assets mit Ladehinweis und verbindet sich nach Abbrüchen automatisch neu. Siehe PR [#21605](https://github.com/QwenLM/qwen-code/pull/21605), [#21606](https://github.com/QwenLM/qwen-code/pull/21606)
+
+**MCP-Tool-Liste aktualisiert sich selbst.** Ändert ein MCP-Server seine Tool-Liste, übernimmt Qwen Code die Aktualisierung ohne Neuverbindung. Siehe PR [#21407](https://github.com/QwenLM/qwen-code/pull/21407)
+
+## 🔧 Wichtige Fehlerbehebungen
+
+| Fehler | Was sich für dich ändert | PR |
+|------|-----------|----|
+| **AUTO-Modus las still Dateien außerhalb des Workspace** | Zugriffe außerhalb des Workspace erfordern jetzt deine Bestätigung; im nicht-interaktiven Modus werden sie direkt abgelehnt, damit keine sensiblen Dateien wie Schlüssel ausgelesen werden. | [#21673](https://github.com/QwenLM/qwen-code/pull/21673) |
+| **Session-Rollback machte Änderungen anderer Sessions rückgängig** | `/rewind` macht nur noch exakt zuordenbare Änderungen rückgängig. Lässt sich etwas nicht sicher wiederherstellen, bleiben die Dateien unberührt und nur der Chat wird zurückgesetzt. | [#21624](https://github.com/QwenLM/qwen-code/pull/21624) |
+| **Read-Verbotsregeln ließen sich umgehen** | `@`-Verweise, Verzeichnissuchen und Wrapper-Befehle beachten jetzt alle `Read(...)`-Verbotsregeln – gesperrte Dateien landen nicht mehr im Kontext. | [#21787](https://github.com/QwenLM/qwen-code/pull/21787), [#21882](https://github.com/QwenLM/qwen-code/pull/21882) |
+| **Befehle mit Umleitung wurden fälschlich als rein lesend eingestuft** | Befehle mit versteckten Schreibvorgängen wie `cat <<EOF > file` gelten jetzt als Schreibzugriff und überspringen die Bestätigung nicht mehr. | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| **Sub-Agents aus Erweiterungen konnten Tool-Bestätigungen umgehen** | MCP-Server mitgelieferter Sub-Agents behalten das `trust`-Flag nicht mehr und durchlaufen wieder die normale Bestätigung. | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| **`/bugfix`-Workflow sicherheitstechnisch gehärtet** | Externe Inhalte aus GitHub Issues gelten als nicht vertrauenswürdig; vor der Ausführung vorgeschlagener Befehle erzwingt Qwen Code Berechtigungsprüfung und manuelle Bestätigung gegen Prompt-Injection. | [#21525](https://github.com/QwenLM/qwen-code/pull/21525) |
+| **Zu lange Wartezeiten bei anhaltendem Rate Limit (429)** | Behebt ein Problem aus v0.30.8: kurze Intervalle und begrenzte Wiederholungen statt hunderter Sekunden Wartezeit. | [#21644](https://github.com/QwenLM/qwen-code/pull/21644) |
+| **Endlosschleifen des Modells verschwendeten Tokens** | Bei mehreren Runden ohne Fortschritt warnt Qwen Code erst, komprimiert dann und beendet die Runde mit Erklärung, falls es weiter stockt. | [#21388](https://github.com/QwenLM/qwen-code/pull/21388), [#21476](https://github.com/QwenLM/qwen-code/pull/21476) |
+| **MCP-Fortschrittsmeldungen wurden als Verbindungsabbruch gewertet** | Nach dem Upgrade des MCP SDK lösen Fortschrittsbenachrichtigungen keinen Disconnect oder Neustart mehr aus. | [#21371](https://github.com/QwenLM/qwen-code/pull/21371) |
+| **Nutzungs-Dashboard zählte Sessions doppelt** | Worktree- und archivierte Sessions werden nicht mehr doppelt erfasst; die Zahlen stimmen wieder. | [#21094](https://github.com/QwenLM/qwen-code/pull/21094) |
+| **Abgelehnte Prompts wurden bei Folgeanfragen erneut gesendet** | Vom Server abgelehnte Eingaben bleiben sichtbar, werden aber nicht mehr erneut abgeschickt und lassen sich zum Bearbeiten zurückrollen. | [#20942](https://github.com/QwenLM/qwen-code/pull/20942) |
+
+## 👥 Mitwirkende
+
+| Mitwirkende | Beitrag | PRs |
+|--------|---------|-------------|
+| **[@Shizoqua](https://github.com/Shizoqua)** | Korrigiert die Erkennung mehrerer Modellfähigkeiten (Bildeingabe für Gemma 3/4, Gemini-Ausgabelimit, Kontextfenster quantisierter Modelle) und verhindert, dass Portnummern mit 401/403 als MCP-Auth-Fehler gelten. | [#18137](https://github.com/QwenLM/qwen-code/pull/18137), [#18630](https://github.com/QwenLM/qwen-code/pull/18630), [#21666](https://github.com/QwenLM/qwen-code/pull/21666), [#16559](https://github.com/QwenLM/qwen-code/pull/16559), [#21779](https://github.com/QwenLM/qwen-code/pull/21779) |
+| **[@Barzabel](https://github.com/Barzabel)** | Macht den Schwellenwert für die automatische Komprimierung konfigurierbar, erhält Recovery-Infos in der Antwortverarbeitung und dokumentiert die Struktur abgelehnter Workflows. | [#18904](https://github.com/QwenLM/qwen-code/pull/18904), [#18045](https://github.com/QwenLM/qwen-code/pull/18045), [#18029](https://github.com/QwenLM/qwen-code/pull/18029) |
+| **[@duya-aaa](https://github.com/duya-aaa)** | Ergänzt Screenshots für die Seitenleiste der letzten Sessions und erweitert Tests für Hinweis-Zeitstempel und Session-Seitenwechsel. | [#20201](https://github.com/QwenLM/qwen-code/pull/20201), [#21440](https://github.com/QwenLM/qwen-code/pull/21440), [#20246](https://github.com/QwenLM/qwen-code/pull/20246) |
+| **[@xxwtiancai](https://github.com/xxwtiancai)** | Vereinheitlicht die Hauptrouten-Prüfung zwischen Sende-Layer und Komprimierungsdienst und ergänzt Tests für Komprimierungszähler in der verwalteten Laufzeit. | [#16573](https://github.com/QwenLM/qwen-code/pull/16573), [#17253](https://github.com/QwenLM/qwen-code/pull/17253) |
+| 🆕 **[@yumestk](https://github.com/yumestk)** | 🎉 Erster Beitrag: Ergänzt Tests für Session-Erstellung und SSE-Replay-Cursor im Java SDK. | [#21301](https://github.com/QwenLM/qwen-code/pull/21301), [#21568](https://github.com/QwenLM/qwen-code/pull/21568) |
+| **[@2SinceJuly](https://github.com/2SinceJuly)** | Ergänzt Tests, die sicherstellen, dass ein bedingtes ACP-Beenden die Session wirklich trennt. | [#16567](https://github.com/QwenLM/qwen-code/pull/16567) |
+| 🆕 **[@acedatacloud-dev](https://github.com/acedatacloud-dev)** | 🎉 Erster Beitrag: Präzisiert die Dokumentation zur Verteilung von Erweiterungen. | [#18296](https://github.com/QwenLM/qwen-code/pull/18296) |
+| **[@bluefateludi](https://github.com/bluefateludi)** | Ergänzt Tests für Budget-Kürzung und Overhead bei Review-Blockern. | [#19290](https://github.com/QwenLM/qwen-code/pull/19290) |
+| **[@four1er](https://github.com/four1er)** | Entfernt das `trust`-Flag von MCP-Servern mitgelieferter Sub-Agents, damit Tool-Bestätigungen nicht umgangen werden. | [#20847](https://github.com/QwenLM/qwen-code/pull/20847) |
+| 🆕 **[@Hanaroku152](https://github.com/Hanaroku152)** | 🎉 Erster Beitrag: Entfernt archivierte Nebenaufgaben-Tabs nach einem Neuladen. | [#19788](https://github.com/QwenLM/qwen-code/pull/19788) |
+| **[@he-yufeng](https://github.com/he-yufeng)** | Dedupliziert unvollständige Verlaufsberichte pro Workspace, um doppelte Hinweise zu vermeiden. | [#21362](https://github.com/QwenLM/qwen-code/pull/21362) |
+| 🆕 **[@heo-hao](https://github.com/heo-hao)** | 🎉 Erster Beitrag: Nutzt `path.join` für erwartete Pfade in PDF- und `gh`-Fallback-Tests. | [#18038](https://github.com/QwenLM/qwen-code/pull/18038) |
+| **[@indexGin](https://github.com/indexGin)** | Unterscheidet in CI-Fehlerzusammenfassungen zwischen fehlenden Logs und fehlenden Testergebnissen. | [#14064](https://github.com/QwenLM/qwen-code/pull/14064) |
+| 🆕 **[@Jack4A](https://github.com/Jack4A)** | 🎉 Erster Beitrag: Reserviert Budget für Links und Beschreibungen in Speicherindex-Überschriften. | [#21976](https://github.com/QwenLM/qwen-code/pull/21976) |
+| 🆕 **[@KeithZhai](https://github.com/KeithZhai)** | 🎉 Erster Beitrag: Ergänzt TinyFish in der Dokumentation zu Websuche-MCP-Servern. | [#20171](https://github.com/QwenLM/qwen-code/pull/20171) |
+| 🆕 **[@lancy69](https://github.com/lancy69)** | 🎉 Erster Beitrag: Ermöglicht Zed-Nutzern das Ausfüllen von Multiple-Choice-Formularen. | [#21134](https://github.com/QwenLM/qwen-code/pull/21134) |
+| **[@lorenzozanee](https://github.com/lorenzozanee)** | Lässt den Testfall für die Sandbox-Bereinigung in einer eigenen Runde laufen. | [#20055](https://github.com/QwenLM/qwen-code/pull/20055) |
+| 🆕 **[@nc568](https://github.com/nc568)** | 🎉 Erster Beitrag: Erlaubt Websuche und Abruf innerhalb der Tool-Ausführungs-Sandbox. | [#19322](https://github.com/QwenLM/qwen-code/pull/19322) |
+| 🆕 **[@RowanAldean](https://github.com/RowanAldean)** | 🎉 Erster Beitrag: Ergänzt Parallel Search in der Dokumentation zu Websuche-MCP-Servern. | [#19133](https://github.com/QwenLM/qwen-code/pull/19133) |
+| 🆕 **[@TuanNancy](https://github.com/TuanNancy)** | 🎉 Erster Beitrag: Erhöht das reale I/O-Wartebudget für Tests zur Daemon-Bereinigung. | [#20737](https://github.com/QwenLM/qwen-code/pull/20737) |
+| **[@whosedream](https://github.com/whosedream)** | Schützt `channel_loop` vor `mcp.excluded`-Wildcards und zeigt bei fehlgeschlagener Bindung einen Hinweis. | [#19510](https://github.com/QwenLM/qwen-code/pull/19510) |
+| **[@yang0228](https://github.com/yang0228)** | Hält die Ladeanzeige während der Tool-Vorbereitung sichtbar. | [#20384](https://github.com/QwenLM/qwen-code/pull/20384) |
+| **[@yanyukang2003-ux](https://github.com/yanyukang2003-ux)** | Stuft Befehle mit versteckter Schreib-Umleitung nicht mehr fälschlich als rein lesend ein. | [#16870](https://github.com/QwenLM/qwen-code/pull/16870) |
+| 🆕 **[@yusufgurdogan](https://github.com/yusufgurdogan)** | 🎉 Erster Beitrag: Ergänzt Sofya in der Dokumentation zu Websuche-MCP-Servern. | [#19898](https://github.com/QwenLM/qwen-code/pull/19898) |
+
+<Callout type="info">
+  **Upgrade:** Installiere die neueste Version mit `npm i @qwen-code/qwen-code@latest -g`.
+</Callout>
+
+Fragen oder Vorschläge? Schreib uns in den [GitHub Issues](https://github.com/QwenLM/qwen-code/issues).
