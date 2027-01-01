@@ -25,10 +25,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Bump the preview in a reviewed main PR, together with its build code.
-      PREVIEW_SHA: 6f0ccdc60516acad88866caef24a95d55b77ea5a
+      PREVIEW_SHA: 9beccba353003d0b71cf7c5e194f04476072211e
     outputs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      stars: ${{ steps.stars.outputs.count }}
     steps:
+      - name: Read the public Qwen Code star count
+        id: stars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if count=$(timeout 15s gh api repos/QwenLM/qwen-code --jq .stargazers_count) && [[ "$count" =~ ^[0-9]+$ ]]; then
+            echo "count=$count" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Star count unavailable. Publishing the repository link without a count."
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.PREVIEW_SHA }}
@@ -39,6 +50,8 @@ jobs:
           package-manager-cache: false
       - name: Build the pinned 1.x preview
         working-directory: website
+        env:
+          NEXT_PUBLIC_QWEN_CODE_STARS: ${{ steps.stars.outputs.count }}
         run: |
           test "$(git rev-parse HEAD)" = "$PREVIEW_SHA"
           echo "Preview commit: $PREVIEW_SHA" >> "$GITHUB_STEP_SUMMARY"
@@ -79,6 +92,7 @@ jobs:
       - name: Build website
         working-directory: website
         env:
+          NEXT_PUBLIC_QWEN_CODE_STARS: ${{ needs.preview.outputs.stars }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
           npm ci --ignore-scripts --no-audit --no-fund

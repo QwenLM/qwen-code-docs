@@ -19,6 +19,20 @@ const CustomImg = (props: ImgHTMLAttributes<HTMLImageElement>) => {
     /\.\.\/assets\//,
     `${assetPrefix}/assets/`,
   );
+  if (adjustedSrc && /\.mp4$/i.test(adjustedSrc.split(/[?#]/, 1)[0])) {
+    return (
+      <video
+        src={adjustedSrc}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={props.alt || undefined}
+        className="w-full"
+      >
+        <a href={adjustedSrc}>{props.alt || adjustedSrc}</a>
+      </video>
+    );
+  }
   return <img src={adjustedSrc} {...rest} />;
 };
 
