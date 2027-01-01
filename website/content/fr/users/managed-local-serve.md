@@ -68,6 +68,77 @@ produit une erreur d'installation/configuration avant le téléchargement du JAR
 L'édition groupée utilise toujours son propre Java et ne revient pas au
 Java de la machine si sa charge utile est endommagée.
 
+Le `qwen-code-managed-local-<platform>-<arch>.tar.gz` complet en option
+fonctionne également : extrayez-le et exécutez `./qwen-code/bin/qwen serve --managed --open`.
+
+Le démon de porte d'entrée se lie à `127.0.0.1:4170` par défaut. Utilisez `--port 0` pour
+un port disponible, ou sélectionnez un port fixe. Gardez le terminal ouvert ; Ctrl+C arrête
+le démon ordinaire, le service Java et le Harness. systemd est optionnel pour
+les déploiements gérés par l'opérateur et n'est pas utilisé par cette commande.
+Un port public occupé suit la tentative de port proche bornée du démon ordinaire ;
+utilisez l'adresse navigateur imprimée par le lanceur.
+
+### Options du démon de porte d'entrée (bind distant, HTTPS, auth, workspaces, réglage)
+
+Les invocations front-door existantes de `qwen serve` peuvent ajouter `--managed` directement sans
+proxy inverse externe. Par exemple :
+
+```sh
+QWEN_SERVER_TOKEN=your-frontdoor-token \
+qwen serve --managed \
+  --hostname 0.0.0.0 \
+  --port 4170 \
+  --tls-cert /path/to/cert.pem \
+  --tls-key /path/to/key.pem \
+  --allow-origin https://app.example \
+  --workspace /path/to/primary-repo \
+  --workspace /path/to/secondary-repo \
+  --max-sessions 64 \
+  --memory-budget-mb 8192 \
+  --managed-approval-mode auto-edit
+```
+
+- **Réseau & TLS** : `--hostname` (y compris le non-loopback `0.0.0.0`, les IPs LAN, ou
+  `::`), `--tls-cert`, `--tls-key` et `--allow-origin` s'appliquent **uniquement** au
+  listener front-door fusionné. Le plan de contrôle Java, le Hosted Harness et le
+  Runtime Broker intégré restent toujours épinglés sur le loopback `127.0.0.1`.
+- **Authentification** : La précédence du bearer token front-door est `--token` >
+  `QWEN_SERVER_TOKEN` non vide > `publicToken` persisté dans `state.json`.
+  Remplacer le token front-door ne modifie jamais `state.json`. Qu'il soit lié au
+  loopback ou à une interface distante, la porte d'entrée fusionnée applique toujours
+  `requireAuth: true` (`--no-require-auth` est rejeté). Les clés de signature Java et
+  les identifiants internes ne quittent jamais la porte d'entrée.
+- **Multi-workspace** : `--workspace` (répétable ; le premier est primaire, par défaut
+  `process.cwd()`) enregistre uniquement les workspaces Local Daemon. Les Workspaces Managed
+  n'importent jamais automatiquement `--workspace` ; ajoutez les répertoires existants à Managed explicitement
+  depuis l'UI.
+- **Réglage front-door** : Les options démon courantes telles que `--event-ring-size`,
+  `--event-ring-max-bytes`, `--compacted-replay-max-bytes`,
+  `--max-journal-events`, `--max-journal-bytes`, `--max-sessions`,
+  `--max-total-sessions`, `--max-sessions-per-child`,
+  `--max-pending-prompts-per-session`, `--max-connections`,
+  `--max-sse-connections`, `--load-admission` / `--no-load-admission`,
+  `--memory-budget-mb`, `--memory-pressure-mode`, `--child-heap-mode`,
+  `--initialize-timeout-ms`, `--session-restore-timeout-ms`,
+  `--session-reap-interval-ms`, `--session-idle-timeout-ms`,
+  `--session-prompt-settled-close-grace-ms`, `--writer-idle-timeout-ms`,
+  `--channel-idle-timeout-ms`, `--prompt-deadline-ms`,
+  `--permission-response-timeout-ms`, `--openai-logging-dir`,
+  `--conversations-dir`, `--mcp-client-budget`, `--mcp-budget-mode`,
+  `--rate-limit*` et `--token-qr` / `--no-token-qr` sont transmises au démon
+  front-door. Les limites de réglage, la syntaxe du hostname et la lisibilité des certificats/clés TLS sont
+  validées avant que le répertoire d'état ne soit verrouillé ou que les services privés ne soient lancés.
+- **Mode d'approbation** : `--managed-approval-mode` configure le défaut de déploiement
+  pour les Sessions Hosted Managed (`default` ou `auto-edit`, défaut `default`).
+  Parce que Managed local active le Hosted Workspace Shell, `yolo` est rejeté comme
+  défaut de déploiement ; sélectionnez Full Access (`yolo`) par session dans WebShell lorsque
+  nécessaire.
+- **Modes conflictuels rejetés** : `--profile`, `--no-web`, `--no-require-auth`,
+  `--no-http-bridge`, `--managed-web-config`, `--oauth-config`,
+  `--experimental-paired-engines`, `--managed-runtime-broker-*`, `--local-control`,
+  `--join`, `--agent-host-*`, `--channel` et `--enable-session-shell` ne peuvent pas être
+  combinés avec `--managed`.
+
 ### Mode pur Managed local (`--managed-only`)
 
 Si vous souhaitez que Managed Local remplace le démon Node hérité au lieu d'exécuter
@@ -221,124 +292,6 @@ qwen daemon restart --port 4170
   les répertoires ou fichiers de journal liés par symlink.
 
 ## Workspaces et données persistantes
-fonctionne également : extrayez-le et exécutez `./qwen-code/bin/qwen serve --managed --open`.
-
-Le démon de porte d'entrée se lie à `127.0.0.1:4170` par défaut. Utilisez `--port 0` pour
-un port disponible, ou sélectionnez un port fixe. Gardez le terminal ouvert ; Ctrl+C arrête
-le démon ordinaire, le service Java et le Harness. systemd est optionnel pour
-les déploiements gérés par l'opérateur et n'est pas utilisé par cette commande.
-Un port public occupé suit la tentative de port proche bornée du démon ordinaire ;
-utilisez l'adresse navigateur imprimée par le lanceur.
-
-### Options du démon de porte d'entrée (bind distant, HTTPS, auth, workspaces, réglage)
-
-Les invocations front-door existantes de `qwen serve` peuvent ajouter `--managed` directement sans
-proxy inverse externe. Par exemple :
-
-```sh
-QWEN_SERVER_TOKEN=your-frontdoor-token \
-qwen serve --managed \
-  --hostname 0.0.0.0 \
-  --port 4170 \
-  --tls-cert /path/to/cert.pem \
-  --tls-key /path/to/key.pem \
-  --allow-origin https://app.example \
-  --workspace /path/to/primary-repo \
-  --workspace /path/to/secondary-repo \
-  --max-sessions 64 \
-  --memory-budget-mb 8192 \
-  --managed-approval-mode auto-edit
-```
-
-- **Réseau & TLS** : `--hostname` (y compris le non-loopback `0.0.0.0`, les IPs LAN, ou
-  `::`), `--tls-cert`, `--tls-key` et `--allow-origin` s'appliquent **uniquement** au
-  listener front-door fusionné. Le plan de contrôle Java, le Hosted Harness et le
-  Runtime Broker intégré restent toujours épinglés sur le loopback `127.0.0.1`.
-- **Authentification** : La précédence du bearer token front-door est `--token` >
-  `QWEN_SERVER_TOKEN` non vide > `publicToken` persisté dans `state.json`.
-  Remplacer le token front-door ne modifie jamais `state.json`. Qu'il soit lié au
-  loopback ou à une interface distante, la porte d'entrée fusionnée applique toujours
-  `requireAuth: true` (`--no-require-auth` est rejeté). Les clés de signature Java et
-  les identifiants internes ne quittent jamais la porte d'entrée.
-- **Multi-workspace** : `--workspace` (répétable ; le premier est primaire, par défaut
-  `process.cwd()`) enregistre uniquement les workspaces Local Daemon. Les Workspaces Managed
-  n'importent jamais automatiquement `--workspace` ; ajoutez les répertoires existants à Managed explicitement
-  depuis l'UI.
-- **Réglage front-door** : Les options démon courantes telles que `--event-ring-size`,
-  `--event-ring-max-bytes`, `--compacted-replay-max-bytes`,
-  `--max-journal-events`, `--max-journal-bytes`, `--max-sessions`,
-  `--max-total-sessions`, `--max-sessions-per-child`,
-  `--max-pending-prompts-per-session`, `--max-connections`,
-  `--max-sse-connections`, `--load-admission` / `--no-load-admission`,
-  `--memory-budget-mb`, `--memory-pressure-mode`, `--child-heap-mode`,
-  `--initialize-timeout-ms`, `--session-restore-timeout-ms`,
-  `--session-reap-interval-ms`, `--session-idle-timeout-ms`,
-  `--session-prompt-settled-close-grace-ms`, `--writer-idle-timeout-ms`,
-  `--channel-idle-timeout-ms`, `--prompt-deadline-ms`,
-  `--permission-response-timeout-ms`, `--openai-logging-dir`,
-  `--conversations-dir`, `--mcp-client-budget`, `--mcp-budget-mode`,
-  `--rate-limit*` et `--token-qr` / `--no-token-qr` sont transmises au démon
-  front-door. Les limites de réglage, la syntaxe du hostname et la lisibilité des certificats/clés TLS sont
-  validées avant que le répertoire d'état ne soit verrouillé ou que les services privés ne soient lancés.
-- **Mode d'approbation** : `--managed-approval-mode` configure le défaut de déploiement
-  pour les Sessions Hosted Managed (`default` ou `auto-edit`, défaut `default`).
-  Parce que Managed local active le Hosted Workspace Shell, `yolo` est rejeté comme
-  défaut de déploiement ; sélectionnez Full Access (`yolo`) par session dans WebShell lorsque
-  nécessaire.
-- **Modes conflictuels rejetés** : `--profile`, `--no-web`, `--no-require-auth`,
-  `--no-http-bridge`, `--managed-web-config`, `--oauth-config`,
-  `--experimental-paired-engines`, `--managed-runtime-broker-*`, `--local-control`,
-  `--join`, `--agent-host-*`, `--channel` et `--enable-session-shell` ne peuvent pas être
-  combinés avec `--managed`.
-
-Cette commande unique démarre à la fois le démon ordinaire et Managed Agent. Le même
-WebShell liste les workspaces et sessions ordinaires et Managed ensemble sous Workspaces, avec un label Managed sur les workspaces Managed et sans onglets de mode d'exécution. Nouvelle session suit le workspace ou la conversation sélectionnée. Les sessions locales utilisent
-les répertoires `--workspace` configurés (ou le répertoire de lancement si omis), tandis que les sessions Managed utilisent leurs
-Workspaces créés par l'application ou des projets locaux explicitement importés. Les deux utilisent
-la même origine navigateur authentifiée ;
-vous n'avez pas besoin d'une deuxième commande démon ou page navigateur.
-
-Dans **Ajouter un workspace**, choisissez **Local (daemon)** ou **Managed (Managed Agent)**
-avant de soumettre. Le choix par défaut est le service de la conversation en cours.
-Les lignes de workspace et **Nouvelle session** affichent ce service, et les nouvelles sessions héritent du
-workspace sélectionné. Le support SSH workspace existant du démon reste
-disponible ; l'enregistrement SSH Managed n'est pas intégré dans cette boîte de dialogue partagée.
-
-Le terminal affiche une URL navigateur avec un fragment token. Traitez-le comme un
-mot de passe pour la porte d'entrée. Le navigateur utilise le token pour authentifier chaque requête API ; les
-clés de signature Java et les identifiants internes n'atteignent jamais le navigateur. Pour les
-binds distants (`--hostname 0.0.0.0`), associez avec `--tls-cert` et `--tls-key` pour HTTPS /
-WSS afin que les identifiants restent chiffrés sur le wire et que les API de contexte sécurisé du navigateur
-fonctionnent. Pour une machine headless, omettez `--open` et ouvrez l'URL affichée manuellement
-(ou passez `--open-with-auth` pour afficher l'URL avec fragment).
-
-Le listener d'appairage Mobile access / Local Control du shell complet (`--local-control`)
-n'est pas intégré au démarrage Managed et reste rejeté avec `--managed`. Pour
-atteindre la page unifiée depuis un autre appareil, liez la porte d'entrée principale directement
-avec `--hostname` et `--tls-cert`/`--tls-key` ; le démon ordinaire conserve son
-comportement Local Control existant.
-
-Le Harness utilise la configuration de modèle Qwen normale et les identifiants fournisseur.
-Configurez un modèle en utilisant la configuration CLI Qwen habituelle avant d'envoyer votre premier
-prompt. Files et Shell utilisent le mode d'approbation `default` (configurable en
-`auto-edit` via `--managed-approval-mode auto-edit`) ; l'UI Managed demande
-l'approbation avant une action qui la nécessite.
-
-Une Managed Session avec capacité shell propose également **Terminal**. Le navigateur obtient
-un ticket à usage unique et se connecte par la même porte d'entrée locale authentifiée.
-C'est un shell humain, pas un outil de modèle : un opérateur autorisé peut exécuter
-des commandes arbitraires en tant que compte OS du serveur sans approbation modèle
-par commande. Le worker local n'a pas d'isolation conteneur, donc le lanceur est
-réservé aux opérateurs auxquels vous faites confiance avec ce compte. Ce lanceur local active
-toujours Terminal et ne fournit aucun opt-out. Le contrôle local restant est qui peut atteindre
-la page affichée et son bearer token, pas si Terminal est activé. L'approbation shell
-pour les actions de modèle n'est pas une autorisation de terminal.
-
-Après un redémarrage, continuer une Session existante peut attendre que son bail
-d'écriture SQL précédent expire (60 secondes par défaut). Conservez le répertoire de données original
-et réessayez après cet intervalle ; redémarrer les processus n'efface pas la propriété.
-
-## Workspaces et données persistantes
 
 Le répertoire de données privé par défaut est `<Qwen home>/managed-local`, normalement
 `~/.qwen/managed-local`. Remplacez avec :
@@ -380,7 +333,7 @@ L'historique de session Local continue d'utiliser le stockage Qwen ordinaire. Il
 du répertoire de données Managed et n'est pas inclus dans une sauvegarde Managed uniquement.
 
 Préservez le répertoire de données complet ensemble, y compris `state.json`,
-`database/`, `runtime/`, `worker-home/` et `workspaces/`. Soldez ou annulez
+`database/` (mode H2), `runtime/`, `worker-home/` et `workspaces/`. Soldez ou annulez
 le travail actif, fermez ses Sessions, puis arrêtez l'application avant de faire une
 sauvegarde du système de fichiers. Les workers durables originaux peuvent survivre à une sortie du plan de contrôle ;
 confirmez que tous les writers de Workspace se sont arrêtés. Une exécution inconnue nécessite
@@ -389,114 +342,6 @@ Les identifiants, la base de données, l'historique worker et l'identité Worksp
 installation. Restaurer uniquement un sous-ensemble
 peut fermer l'admission de récupération. Le démarrage ne recrée pas un marqueur manquant ni
 ne remplace des identifiants corrompus. Les diagnostics de service sont dans `logs/`.
-
-macOS supporte les workers natifs et l'adoption durable au même boot. La récupération de reboot
-whole-host de confiance reste désactivée dans le lanceur local. Les résultats d'outils inconnus
-conservent les règles de récupération original-owner existantes et ne sont jamais rejoués aveuglément.
-Ce mode n'ajoute pas de démarrage automatique au login ni n'empêche la mise en veille du portable.
-
-## Construire une distribution
-
-Ces commandes sont pour les builders de release, pas les utilisateurs finaux. Construisez le CLI et le serveur Java
-depuis le même checkout avec Node 22+, Java 21 et Maven 3.8.9+ :
-
-```sh
-corepack pnpm install --frozen-lockfile
-npm run build
-npm run typecheck
-npm run bundle
-npm run prepare:package
-mvn -f packages/sdk-java/qwencode/pom.xml -DskipTests -Dgpg.skip=true install
-mvn -f packages/managed-agent-server/pom.xml verify
-npm run package:managed-runtime -- \
-  --target darwin-arm64 \
-  --server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
-  --jre-home /verified/java-21-home \
-  --out-dir /output/managed-runtime
-```
-
-Le builder de runtime a uniquement besoin du JAR serveur correspondant, du runtime Java et de la version CLI
-de ce checkout. Il ne nécessite pas d'assets CLI construits ni d'archive Node.
-Par défaut il écrit dans
-`packages/managed-agent-server/server/target/managed-runtime`, en dehors des assets CLI
-`dist/`. Il émet l'archive runtime et un fichier `.sha256` par archive. Le
-CLI normal est construit/publié séparément.
-
-Construisez le runtime léger en utilisant le même JAR serveur avec `--without-jre`
-au lieu de `--jre-home` :
-
-```sh
-npm run package:managed-runtime -- \
-  --target darwin-arm64 \
-  --server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
-  --without-jre \
-  --out-dir /output/managed-runtime
-```
-
-Cela émet `qwen-code-managed-runtime-lite-darwin-arm64.tar.gz` et sa somme de contrôle.
-Le builder léger n'a besoin d'aucune entrée Java. Pour une distribution complète en option :
-
-```sh
-npm run package:standalone -- \
-  --target darwin-arm64 \
-  --node-archive /verified/node-v22-darwin-arm64.tar.gz \
-  --managed-server-jar packages/managed-agent-server/server/target/qwen-managed-agent-server-0.1.0-alpha-exec.jar \
-  --managed-jre-home /verified/java-21-home \
-  --out-dir /output/managed-local
-```
-
-Utilisez le runtime home extrait complet contenant `bin/java`, `lib/modules`,
-`release` et `legal/`. Un JRE macOS peut placer cela sous `Contents/Home`.
-Le builder vérifie la version majeure Java, l'OS et l'architecture, inclut ses
-licences, et enregistre le SHA-256 du serveur et la version CLI correspondante dans
-le manifeste de charge utile. Le standalone complet utilise `lib/managed-runtime/` et
-émet `SHA256SUMS`. Vérifiez les sommes de contrôle de l'éditeur des entrées runtime avant de construire.
-L'exécution managed Windows et Bun est refusée ; le lanceur nécessite Node 22+.
-
-Pour un emplacement de runtime explicite,
-`QWEN_MANAGED_LOCAL_RUNTIME_DIR=/absolute/managed-runtime` pointe le CLI local
-directement vers un répertoire contenant `manifest.json` et `server.jar`
-(plus `jre/` pour l'édition groupée).
-Il prend le pas sur la charge utile colocalisée et l'installation Qwen-home versionnée.
-Une charge utile colocalisée existante prend le pas sur l'installation Qwen-home.
-Une charge utile sélectionnée invalide ou incomplète n'est jamais remplacée par une autre.
-Une charge utile explicitement sélectionnée manquante, une mauvaise version CLI, cible,
-version majeure Java ou somme de contrôle serveur échoue avant que les enfants ne démarrent. Seul un cache
-par défaut manquant déclenche l'installation du JAR ; les charges utiles endommagées existantes ne sont pas remplacées.
-Maven n'est jamais exécuté pendant le démarrage de l'application.
-
-## Publier le JAR de première utilisation
-
-Le workflow `Release Managed server runtime` construit depuis un tag de release CLI
-déjà publié, en utilisant le SDK et le serveur depuis cette révision source exacte. Une
-exécution manuelle doit être dispatchée depuis `main` et par défaut en dry run. Il vérifie
-le module CLI et Java, construit le profil `central-release`, et conserve le
-JAR et la somme de contrôle comme artifacts de workflow sans modifier les dépôts publics.
-Le workflow sélectionne le build `-exec.jar` lorsqu'il est présent et revient au
-JAR principal pour les tags plus anciens ; le nom public versionné du JAR reste inchangé.
-
-Après avoir vérifié le dry run, les opérateurs de release peuvent exécuter le même tag avec
-`dry_run=false` via l'environnement protégé `production-release`. Le
-workflow définit la version d'artifact serveur à la version CLI, publie
-le JAR exécutable vérifié plus son `.sha256` via cette GitHub Release et le
-miroir OSS versionné existant, et vérifie les deux canaux de téléchargement publics par rapport
-aux bytes stagés. Les assets existants sont comparés octet par octet et ne sont jamais remplacés
-par du contenu différent.
-Les événements de release CLI publiés exécutent également ce workflow automatiquement.
-
-La distribution runtime nécessite les identifiants d'upload OSS existants et l'accès
-aux releases GitHub. Elle n'a pas besoin des identifiants de publication Central ni d'une clé
-privée GPG, et ne vérifie, ne publie ni n'attend la coordonnée serveur sur Central.
-Maven construit et vérifie entièrement le SDK et le serveur, y compris la résolution
-de dépendances normale. Le profil `central-release` existant peut
-être utilisé séparément pour la publication Maven signée lorsque nécessaire ; cette opération
-ne bloque pas la livraison runtime.
-
-Le CLI télécharge depuis OSS/GitHub, pas Maven Central. Il ne résout pas le
-SDK comme une dépendance utilisateur séparée : le JAR serveur exécutable inclut ses dépendances
-Java. Les assets runtime doivent exister pour la release CLI exacte avant que le
-téléchargement de première utilisation ne réussisse. La validation locale de cette PR ne publie pas ces
-assets ni ne contourne l'environnement de release de production.
 
 ## Utiliser une base de données MySQL externe ou locale (optionnel)
 

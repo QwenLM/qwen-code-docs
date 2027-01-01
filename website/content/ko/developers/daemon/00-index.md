@@ -7,7 +7,7 @@
 | 기존 문서                                                                              | 대상                     | 신뢰 출처                                                |
 | -------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------- |
 | [`../../users/qwen-serve.md`](../../users/qwen-serve.md)                               | 운영자                   | 사용자 퀵스타트 및 다른 데몬 사용자 페이지 링크          |
-| [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                               | 프로토콜 구현자          | HTTP 라우트 카탈로그, 요청/���답 형태, 오류 코드          |
+| [`../qwen-serve-protocol.md`](../qwen-serve-protocol.md)                               | 프로토콜 구현자          | HTTP 라우트 카탈로그, 요청/응답 형태, 오류 코드          |
 | [`../examples/daemon-client-quickstart.md`](../examples/daemon-client-quickstart.md)   | SDK 사용자               | 엔드투엔드 TypeScript 워크스루                           |
 | [`../daemon-client-adapters/`](../daemon-client-adapters/)                             | 어댑터 작성자            | 레거시 클라이언트 어댑터 설계 문서                       |
 | [`14-cli-tui-adapter.md`](./14-cli-tui-adapter.md)                                     | 어댑터 작성자            | 클라이언트 어댑터 설계 노트                              |
