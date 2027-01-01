@@ -85,8 +85,9 @@ export class DocumentTranslator {
       temperature: 0.1, // Low temperature for consistent translations
       chunkChars,
     };
-    this.maxRetries =
-      parseInt(process.env.QWEN_API_MAX_RETRIES || "", 10) || 4;
+    // Outer retry limit; 0 disables retries. SDK transport retries are separate.
+    const maxRetries = parseInt(process.env.QWEN_API_MAX_RETRIES || "", 10);
+    this.maxRetries = maxRetries >= 0 ? maxRetries : 4;
 
     // Translation cache
     this.translationCache = new Map<string, string>();
