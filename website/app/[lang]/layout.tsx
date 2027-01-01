@@ -45,6 +45,7 @@ const LanguageLayout: FC<LayoutProps> = async ({ children, params }) => {
 
   const navbar = (
     <Navbar
+      logoLink={`/${lang}/users/overview/`}
       logo={
         <>
           <span
