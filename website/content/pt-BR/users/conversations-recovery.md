@@ -56,6 +56,36 @@ abaixo.
   transição residuais falham com fail closed. O tempo decorrido sozinho nunca
   autoriza a assunção de controle.
 
+## Exclusão no Desktop legado
+
+Se um Qwen Code Desktop mais antigo deixou um selo após excluir mensagens,
+primeiro reabra a conversa original no app atualizado. Um selo compatível pode
+ser assumido normalmente. Se você continuou a conversar na versão antiga e
+recebeu `session_transcript_changed`, use este procedimento offline restrito.
+
+1. Pare e verifique todos os writers conforme descrito abaixo. Use o CLI
+   atualizado no projeto original com o mesmo perfil de usuário e diretório de
+   runtime.
+2. Execute `qwen sessions recover-writer <sessionId>` com o UUID completo da
+   sessão. Isso apenas visualiza o arquivo, offset em bytes, contagem de
+   registros adicionados e digest. Verifique se é o arquivo correto e se você
+   reconhece **todas** as adições. O selo antigo cobre apenas o prefixo.
+   Mantenha esse material em sigilo.
+3. Somente se as adições forem esperadas e todos os writers permanecerem
+   parados, execute
+   `qwen sessions recover-writer <sessionId> --writers-stopped --accept-append <digest>`
+   usando o digest dessa visualização. Um arquivo alterado requer uma nova
+   revisão. O comando faz backup da transcrição e move o selo para o diretório
+   privado impresso, preservando a transcrição original e o ID da sessão.
+4. Reabra apenas esta conversa e verifique o último turno. Mantenha o backup
+   até que a continuidade seja confirmada. Se o comando recusar a recuperação,
+   siga o procedimento do operador. Nunca limpe uma reivindicação nem substitua
+   por outro ID de sessão.
+
+Este caminho cobre apenas um writer ACP morto local verificado, um prefixo de
+exclusão intacto e acréscimos completos da mesma sessão em uma transcrição de
+até 64 MiB.
+
 ## Recuperação operacional para um lock residual
 
 1. Identifique a sessão e o armazenamento exatos afetados a partir dos

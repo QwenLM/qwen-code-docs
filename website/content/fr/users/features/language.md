@@ -30,6 +30,7 @@ Utilisez la commande `/language ui` :
 /language ui ru-RU    # Russian
 /language ui de-DE    # German
 /language ui ja-JP    # Japanese
+/language ui ko-KR    # Korean
 /language ui pt-BR    # Portuguese (Brazil)
 /language ui fr-FR    # French
 /language ui ca-ES    # Catalan
@@ -43,6 +44,7 @@ Les alias sont également pris en charge :
 /language ui ru       # Russian
 /language ui de       # German
 /language ui ja       # Japanese
+/language ui ko       # Korean
 /language ui pt       # Portuguese
 /language ui fr       # French
 /language ui ca       # Catalan
@@ -76,6 +78,7 @@ Au premier démarrage, si aucun fichier `output-language.md` n'existe, Qwen Code
 - La locale système `ru` crée une règle pour les réponses en russe
 - La locale système `de` crée une règle pour les réponses en allemand
 - La locale système `ja` crée une règle pour les réponses en japonais
+- La locale système `ko` crée une règle pour les réponses en coréen
 - La locale système `pt` crée une règle pour les réponses en portugais
 - La locale système `fr` crée une règle pour les réponses en français
 - La locale système `ca` crée une règle pour les réponses en catalan
@@ -105,7 +108,7 @@ N'importe quel nom de langue fonctionne. Le LLM sera invité à répondre dans c
 
 ## Traduction d'affichage
 
-La traduction d'affichage ne modifie pas la langue du modèle et traduit ce que vous lisez. Avec `general.displayLanguage` défini sur `zh-CN` (chinois simplifié) ou `en` (anglais), les réponses terminées et les pensées que vous ouvrez sont affichées dans cette langue. Cela fonctionne dans les terminaux Ink et OpenTUI ainsi que dans le Web Shell.
+La traduction d'affichage ne modifie pas la langue du modèle et traduit ce que vous lisez. Avec `general.displayLanguage` défini sur `zh-CN` (chinois simplifié), `en` (anglais) ou `ru` (russe), les réponses terminées et les pensées que vous ouvrez sont affichées dans cette langue. Cela fonctionne dans les terminaux Ink et OpenTUI ainsi que dans le Web Shell.
 
 ```json
 {
@@ -116,7 +119,7 @@ La traduction d'affichage ne modifie pas la langue du modèle et traduit ce que 
 Vous pouvez également définir **Language: Display Translation** dans l'onglet **User** de `/settings` ou dans les paramètres du Web Shell. Les paramètres utilisateur et système peuvent l'activer pour les nouvelles sessions, y compris les sessions dans un workspace non fiable.
 
 - **Seul l'affichage change.** Le modèle fonctionne toujours dans sa propre langue. La conversation stockée, ce que le modèle lit dans les tours suivants, `/copy` et les boutons de copie du Web Shell conservent l'original.
-- **Certains blocs restent tels quels.** Un bloc déjà dans la langue cible, ou qui ne contient que du code, n'est pas traduit. Avec l'anglais comme cible, un bloc écrit principalement en caractères latins compte comme de l'anglais, donc les réponses en français ou en allemand ne sont pas traduites.
+- **Certains blocs restent tels quels.** Un bloc déjà dans la langue cible, ou qui ne contient que du code, n'est pas traduit. Avec l'anglais comme cible, un bloc écrit principalement en caractères latins compte comme de l'anglais, donc les réponses en français ou en allemand ne sont pas traduites. Avec le russe comme cible, un bloc écrit principalement en caractères cyrilliques compte comme du russe, donc les réponses en ukrainien ou en bulgare ne sont pas traduites.
 - **La traduction attend la fin d'un bloc.** Un bloc de réponse affiche son texte original pendant le streaming et passe à la traduction une fois terminé. Une pensée est traduite lorsque vous l'ouvrez, donc une pensée qui reste repliée ne coûte rien.
 - **Chaque traduction est un appel de modèle.** Chaque bloc traduit et chaque pensée ouverte coûte un appel au [modèle rapide](../configuration/settings.md#fastmodel), ou au modèle de la session si aucun n'est défini. Un modèle rapide sans réflexion maintient chaque traduction dans les 30 secondes qu'une ligne peut prendre. Un bloc dont l'appel dépasse le délai, échoue ou renvoie une traduction incomplète conserve son texte original. Un rechargement ou un deuxième onglet Web Shell réutilise les traductions, mais une session reprise traduit à nouveau les lignes affichées.
 - **Le texte est envoyé au fournisseur du modèle rapide.** Chaque bloc traduit est envoyé au point de terminaison du modèle rapide. Si votre modèle rapide utilise un fournisseur différent de celui de votre modèle de session, ce fournisseur reçoit le texte.
@@ -163,7 +166,7 @@ Le répertoire utilisateur a priorité sur les traductions intégrées.
 La colonne « Application CI ? » indique si `npm run check-i18n` fera échouer la build en cas de violation. Les lignes marquées **Non** sont des recommandations de style appliquées uniquement lors de la relecture — généralement parce que la forme litigieuse peut avoir un sens légitime non lié à l'interface (`文件` peut signifier « document », `打開` est acceptable dans le langage courant à Taïwan).
 
 | À éviter | Utiliser à la place | Application CI ? | Raison |
-| -------- | ------------------- | ---------------- | ------ |
+| --------------------- | ------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 文件 (file) | 檔案 | Non | Terme taïwanais pour les fichiers du système de fichiers (mais `文件` peut légitimement signifier « document ») |
 | 服務器 / 服务器 | 伺服器 | Oui | Terme taïwanais pour « serveur » |
 | 菜單 / 菜单 | 選單 | Oui | Terme taïwanais pour « menu » |

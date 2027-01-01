@@ -313,15 +313,17 @@ reçoivent l’événement `failed` suffisamment tôt pour orienter les promesse
 `forceShutdown` utilise le même ordre d’émission puis détachement.
 ## Empreinte et normalisation `canonicalOAuth`
 
-La clé du pool provient de `fingerprint(cfg)` dans `mcp-pool-key.ts`. Le hachage couvre tous les champs définissant le transport :
+La clé du pool provient de `fingerprint(cfg)` dans `mcp-pool-key.ts`. Le hachage couvre tous les champs définissant le transport et les champs partagés de snapshot d'outils :
 
-> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth`
+> `transport, command, args, cwd, env, url, httpUrl, tcp, headers, timeout, versionNegotiation, oauth, appResourceMaxBytes, appResourceTimeoutMs`
 
 Les champs de filtrage par session et de métadonnées (`includeTools`, `excludeTools`, `trust`, `description`, `extensionName`, `discoveryTimeoutMs`) sont exclus, afin que des sessions avec des filtres différents puissent partager une même entrée. L'opt-in de négociation automatique est inclus car il modifie la façon dont le processus sous-jacent se connecte.
 
 Pour la cellule OAuth, `canonicalOAuth(o)` hache tous les champs de `MCPOAuthConfig` : `clientId`, `clientSecret`, `scopes` triés, `audiences` triés, `authorizationUrl`, `tokenUrl`, `redirectUri`, `tokenParamName`, et `registrationUrl`. C'est le contrat d'isolation des credentials : deux configurations de session qui ne diffèrent que par `clientSecret`, `audiences` ou `redirectUri` obtiennent des empreintes différentes et ne peuvent pas partager une même entrée. Les clients confidentiels et les déploiements multi-audience en dépendent.
 
 Le tri de `scopes` et `audiences` rend l'ordre d'appel non pertinent. Le `null` explicite est normalisé afin que les champs non définis soient hachés de la même manière qu'un null explicite. La clé n'inclut pas `discoveryTimeoutMs` ; les appels `acquire` concurrents avec la même clé mais des timeouts différents sont traités selon le principe « premier arrivé, premier servi », ce qui correspond au comportement du gestionnaire par session avant F2.
+
+Les limites de ressources App sont l'exception à cette exclusion : elles sont consommées lors de la découverte et stockées dans le snapshot partagé d'outils sans re-projection par session, elles doivent donc être incluses dans la clé — sinon une deuxième session réutiliserait silencieusement les limites de la première session. Tout champ futur ayant le même cycle de vie (consommé à la découverte, jamais re-projeté par session) appartient à la clé même s'il ne définit pas le transport. Les deux sont hachés à leurs valeurs appliquées (limitées, planchéifiées, par défaut) — la même normalisation que le site de lecture dans `mcp-tool.ts` applique, partagée via `mcp-app-resource-limits.ts` — afin que les configurations dont la politique effective est identique au byte près partagent une même entrée.
 
 `PoolEntry` conserve `cfg: MCPServerConfig` privé. Le code externe doit utiliser l'accesseur `entry.transportKind` lorsqu'il a besoin de la famille de transport. Cela évite que les champs env, header auth et OAuth ne fuient accidentellement vers les consommateurs.
 

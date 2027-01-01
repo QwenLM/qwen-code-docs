@@ -27,20 +27,22 @@ A sugestão é gerada enviando o histórico da conversa ao modelo, que prevê o 
 
 ## Sugestões únicas na Web Shell
 
-No desktop, pressione `Tab` ou `Right Arrow`, ou clique no texto sugerido, para preencher o editor sem enviar. Você pode editá-lo antes de enviar. Send e `Enter` enviam apenas seu rascunho, nunca a previsão. Por exemplo, se você digitar `run` e ver `run the tests`, pressionar `Enter` envia `run`. Um rascunho vazio não pode enviar uma sugestão. Tags e anexos ainda funcionam sem texto digitado.
+No desktop, pressione `Tab` ou `Right Arrow`, ou clique no texto sugerido, para preencher o editor sem enviar. Você pode editá-lo antes de enviar. Enviar e `Enter` enviam apenas seu rascunho, nunca a previsão. Por exemplo, se você digitar `run` e ver `run the tests`, pressionar `Enter` envia `run`. Um rascunho vazio não pode enviar uma sugestão. Tags e anexos ainda funcionam sem texto digitado.
 
 A conclusão por teclado requer uma dica visível, um cursor no final do rascunho e nenhuma seleção. No touch, quando a digitação oculta a sugestão, a seta direita da linha de edição move o cursor em vez de completar o rascunho.
 
-Use a barra de tarefas acima do composer para abrir detalhes de PR, conflitos locais ou subtarefas com falha. Use as teclas de seta esquerda e direita para mover entre tarefas e atalhos. Dispensar sugestões de status deixa suas tarefas e sugestão embutida disponíveis. Prompts de PR e resumos de subtarefas permanecem abaixo da resposta e preenchem um rascunho editável. Enquanto ações de status estiverem disponíveis, a lista ordenada de sugestões do modelo permanece oculta.
+Use a barra de tarefas acima do composer para abrir detalhes de PR, conflitos locais ou subtarefas com falha. Use as teclas de seta esquerda e direita para mover entre tarefas e atalhos. Dispensar sugestões de status deixa suas tarefas e sugestão embutida disponíveis. Prompts de PR aparecem na barra compacta acima do composer, enquanto rascunhos de subtarefas permanecem abaixo da resposta e preenchem um rascunho editável. Enquanto ações de status estiverem disponíveis, a lista ordenada de sugestões do modelo permanece oculta sem descartar o grupo de sugestões em cache.
+
+Pressionar `Escape` fecha primeiro um menu ` @` ou slash aberto. Com nenhum menu aberto, dispensa o grupo de sugestões do modelo atual (tanto o texto fantasma embutido quanto a lista de opções) sem alterar seu rascunho ou anexos. Um grupo dispensado explicitamente não é restaurado na mesma aba.
 
 ## Chips de acompanhamento clicáveis
 
-Na Web Shell, defina `ui.followupSuggestionCount` como `2` ou `3` para exibir uma lista clicável de opções de acompanhamento logo abaixo da resposta mais recente do assistente, em vez da dica embutida única, ordenadas da mais provável para a menos provável:
+Na Web Shell, defina `ui.followupSuggestionCount` como `2` ou `3` para exibir opções de acompanhamento para aquele turno abaixo da resposta mais recente do assistente, ordenadas da mais provável para a menos provável. No desktop, a primeira opção também é oferecida como a conclusão cinza embutida enquanto seu rascunho ainda corresponder a ela, e a lista de chips mostra apenas as alternativas restantes:
 
+- Com um rascunho vazio ou correspondente, pressione `Tab` ou `Right Arrow`, ou clique na conclusão cinza, para preencher a primeira opção no editor. Se seu rascunho não corresponder mais à primeira opção, a primeira opção retorna à lista para que permaneça visível.
 - Selecione uma sugestão para colocar o texto completo no composer. Você também pode focá-la e pressionar `Enter` ou `Space`. Em dispositivos touch, selecionar uma sugestão abre o composer se ele estiver recolhido.
 - Se você já tiver um rascunho, a sugestão começa em uma nova linha após ele. Seu texto existente, tags e anexos permanecem no lugar. Revise o rascunho combinado antes de enviá-lo. Sugestões deixam o modo shell e rascunhos começando com `!` ou `/` inalterados.
-- Atalhos de PR abaixo de uma resposta preenchem as instruções completas, incluindo a URL do PR. Nos detalhes separados do cabeçalho do PR, selecionar o rótulo ainda envia o prompt e o lápis abre uma pré-visualização.
-- Os chips substituem a dica de texto fantasma embutida (e, em dispositivos touch, o único chip de preenchimento tocável) para aquele turno — um turno produz uma face ou outra, nunca ambas.
+- Atalhos de PR na barra compacta do composer preenchem as instruções completas, incluindo a URL do PR. Nos detalhes separados do cabeçalho do PR, selecionar o rótulo ainda envia o prompt e o lápis abre uma pré-visualização.
 - Digitar não oculta a lista. Se você retornar à sessão ou recarregar a página na mesma aba dentro de 30 minutos de a lista ter aparecido pela primeira vez, a Web Shell pode restaurar uma lista em cache sem outra chamada de modelo. Você ainda deve estar usando o mesmo servidor, credenciais e workspace, e a lista ainda deve corresponder à resposta em primeiro plano concluída mais recente. Listas usadas ou dispensadas não retornam. Apenas os prompts que você enviar aparecem no histórico de prompts.
 - Cada chip tem de 2 a 80 caracteres sem limite de contagem de palavras; comandos slash (`/`) e shell (`!`) nunca são emitidos como chips clicáveis, para que um único clique não possa executar um comando automaticamente.
 - `1` (o padrão) mantém a sugestão embutida única (ou o único chip de preenchimento tocável em touch).
@@ -53,8 +55,9 @@ Celulares e tablets usam o composer de textarea simples com controles de sugest�
 
 - Toque no chip para preencher a sugestão na entrada, depois edite ou envie você mesmo — a mesma semântica de preencher-não-enviar do Tab no desktop.
 - Toque no botão de dispensar do chip para ignorar a sugestão; dispensar nunca move o foco para a entrada nem abre o teclado.
-- Send nunca preenche ou envia uma previsão, mesmo para comandos slash. Toque no chip único ou use a tecla → da linha de edição para preencher uma sugestão, depois revise o rascunho antes de enviar. Um comando totalmente digitado ainda funciona como de costume.
+- Enviar nunca preenche ou envia uma previsão, mesmo para comandos slash. Toque no chip único ou use a tecla → da linha de edição para preencher uma sugestão, depois revise o rascunho antes de enviar. Um comando totalmente digitado ainda funciona como de costume.
 - O chip é ocultado assim que você começa a digitar.
+- No touch, um grupo de sugestões mostra inicialmente a primeira opção abaixo da resposta. Use o chevron para ver as demais, ou o × para dispensar o grupo inteiro sem enviar.
 - A entrada mantém seu placeholder comum enquanto o chip é exibido, então o texto da sugestão aparece apenas uma vez; no desktop, ela continua aparecendo como placeholder e texto fantasma. No editor expandido em tela cheia, a sugestão aparece como placeholder dessa textarea enquanto seu rascunho está vazio.
 - No layout touch avançado, a linha de edição também oferece teclas de cursor: cima/baixo movem entre as linhas que você vê na tela (incluindo linhas com quebra suave), mantêm sua coluna em linhas curtas e rolam rascunhos longos para manter o cursor visível; direita move um caractere inteiro — nunca dividindo um emoji — ou aceita a sugestão visível quando ainda há texto a adicionar, exatamente como a seta direita no desktop; uma tecla slash insere `/` sem sair do teclado de letras. Elas pausam enquanto uma composição IME está ativa.
 

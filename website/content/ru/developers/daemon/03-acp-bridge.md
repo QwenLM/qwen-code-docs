@@ -45,7 +45,7 @@
 | `defaultEntry`  | `SessionEntry \| null`          | "Единственная" сессия, используемая при `sessionScope: 'single'`.                                                                                                                                                                                                                                                                                                                                                 |
 | `defaultPolicy` | `PermissionPolicy`              | Настраивается через `BridgeOptions.permissionPolicy`.                                                                                                                                                                                                                                                                                                                                                         |
 | `mediator`      | `MultiClientPermissionMediator` | Один на экземпляр моста.                                                                                                                                                                                                                                                                                                                                                                                 |
-| Constants       | —                               | `DEFAULT_INIT_TIMEOUT_MS = 10_000`, `MCP_RESTART_TIMEOUT_MS = 300_000`, `DEFAULT_MAX_SESSIONS = 32`, `MAX_EVENT_RING_SIZE = 1_000_000`, `DEFAULT_PERMISSION_TIMEOUT_MS = 0`, `DEFAULT_MAX_PENDING_PER_SESSION = 64`.                                                                                                                                                                                     |
+| Constants       | —                               | `DEFAULT_INIT_TIMEOUT_MS = 10_000`, `MCP_RESTART_TIMEOUT_MS = 300_000`, `DEFAULT_MAX_SESSIONS = 128`, `MAX_EVENT_RING_SIZE = 1_000_000`, `DEFAULT_PERMISSION_TIMEOUT_MS = 0`, `DEFAULT_MAX_PENDING_PER_SESSION = 64`.                                                                                                                                                                                     |
 
 **Инвариант `isDying`**: любой путь завершения должен синхронно устанавливать `ChannelInfo.isDying = true` **до** ожидания `channel.kill()`. `ensureChannel` считает умирающий канал отсутствующим и создает новый. Без этого флага параллельный `spawnOrAttach`, поступающий во время окна корректного завершения SIGTERM (до 10 с), подключится к транспорту, который вот-вот закроется, и sessionId вызывающего будет возвращать 404 при всех последующих запросах. Завершение включает сбои инициализации, неудачные попытки запуска на пустом канале, истечение времени простоя рабочего пространства и shutdown; закрытие последней Session только освобождает её аренду и планирует политику простоя рабочего пространства.
 
@@ -117,6 +117,16 @@ sequenceDiagram
 
 Ошибки в конце очереди **проглатываются**, чтобы отклонение предыдущего промпта не отравило последующие; исходный вызывающий все равно получит отклонение в своем возвращенном промисе. `transportClosedReject`, кэшированный в сессии, сравнивает промис промпта с `channel.exited`, чтобы сбой дочернего процесса проявился немедленно, а не привел к зависанию.
 
+### Метаданные промпта с resource-link
+
+Когда дочерний процесс ACP преобразует `resource_link` с URI, отличным от `file://`, во входные данные модели, он сохраняет ссылку ` @URI` и включает предоставленное клиентом `name` как исходное имя файла. Например, `{ "type": "resource_link", "uri": "https://example.com/objects/7f9a2c", "name": "季度报告.csv" }` становится:
+
+```text
+ @https://example.com/objects/7f9a2c (original filename: "季度报告.csv")
+```
+
+Имя заключается в JSON-кавычки, чтобы кавычки и переводы строк оставались однозначными метаданными. Пустые имена и устаревшие входные данные без имени сохраняют текст только с URI. Это преобразование не загружает не-файловые ресурсы и не выводит имена файлов из путей URI; ссылки `file://` продолжают обрабатываться через существующий путь разрешения файлов.
+
 ### Поток разрешений (высокоуровнево)
 
 ```mermaid
@@ -180,7 +190,7 @@ sequenceDiagram
 | Upstream                                                                                     | Downstream                                     |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `@agentclientprotocol/sdk` — `ClientSideConnection`, `PROTOCOL_VERSION`, типы ACP           | `packages/cli/src/serve/` (демон)         |
-| `@qwen-code/qwen-code-core` — `ApprovalMode`, `TrustGateError`, `getCurrentGeminiMdFilename` | `packages/channels/base/` (запланировано, F4)        |
+| `@qwen-code/qwen-code-core` — `ApprovalMode`, `TrustGateError` | `packages/channels/base/` (запланировано, F4)        |
 | `node:crypto`, `node:fs`, `node:path`                                                        | `packages/vscode-ide-companion/` (запланировано, F4) |
 
 ## Конфигурация
@@ -194,13 +204,13 @@ sequenceDiagram
 | `channelFactory`                              | `defaultSpawnChannelFactory`                       | Подключаемая фабрика дочерних процессов ACP.                                                                                          |
 | `initializeTimeoutMs`                         | `DEFAULT_INIT_TIMEOUT_MS = 10_000`                 | Таймаут рукопожатия `initialize` ACP.                                                                                   |
 | `sessionRestoreTimeoutMs`                     | `60_000`                                           | Таймаут ACP `loadSession` / `unstable_resumeSession`; по умолчанию 60 с, явно настроенный таймаут инициализации может увеличить его, но не уменьшить.      |
-| `maxSessions`                                 | `DEFAULT_MAX_SESSIONS = 32`                        | Ограничение на `byId.size`. `0` / `Infinity` = без ограничений; NaN/отрицательное значение вызывает ошибку.                                                |
+| `maxSessions`                                 | `DEFAULT_MAX_SESSIONS = 128`                       | Ограничение на `byId.size`. `0` / `Infinity` = без ограничений; NaN/отрицательное значение вызывает ошибку.                                                |
 | `eventRingSize`                               | `DEFAULT_RING_SIZE` (из `eventBus.ts`)           | Кольцо событий для каждой сессии; мягко ограничено `MAX_EVENT_RING_SIZE`.                                                         |
 | `permissionResponseTimeoutMs`                 | `DEFAULT_PERMISSION_TIMEOUT_MS = 0`                | Настенное время ожидания медиатора на каждый запрос; `0` отключает его.                                                                                                     |
 | `maxPendingPermissionsPerSession`             | `DEFAULT_MAX_PENDING_PER_SESSION = 64`             | Обратное давление для агентов с высокой нагрузкой.                                                                                   |
 | `childEnvOverrides`                           | `{}`                                               | Добавления / очистки переменных окружения для каждого дескриптора дочернего процесса ACP.                                                                  |
-| `externalToolGuard`                           | (none)                                             | Optional handler for the private child-to-parent pre-execution decision. The bridge accepts it only from the owning channel for the currently active Prompt. |
-| `persistApprovalMode`, `persistDisabledTools` | —                                                  | Settings-write hooks for the Wave 4 mutation routes.                                                                                                         |
+| `externalToolGuard`                           | (none)                                             | Опциональный обработчик для приватного решения дочернего процесса родителю перед выполнением. Мост принимает его только от владеющего канала для текущего активного промпта. |
+| `persistApprovalMode`, `persistDisabledTools` | —                                                  | Хуки записи настроек для маршрутов мутации Wave 4.                                                                                                         |
 | `statusProvider`                              | (none)                                             | Предварительные проверки хоста демона (`DaemonStatusProvider`).                                                                 |
 | `delegateReadTextFileToClient`                | `true`                                             | Установите `false` только для сред выполнения на одном хосте, чтобы каждый потребитель `FileSystemService.readTextFile` в дочернем процессе использовал обычный сервис файловой системы CLI.                    |
 | `fileSystem`                                  | (none)                                             | Адаптер `BridgeFileSystem` для ACP `readTextFile` / `writeTextFile`.                                                  |
@@ -239,7 +249,12 @@ sequenceDiagram
 
 Поле `BridgeSpawnRequest.sessionScope` было переименовано из `'per-client'` в
 `'thread'`. `BridgeRestoredSession` теперь содержит `compactedReplay`,
-`liveJournal` и `lastEventId`. Эти поля повторного воспроизведения представляют
+`liveJournal`, опциональные `lifecycleReplay` и `lifecycleReplayIncomplete`, а также
+`lastEventId`. Дополнение жизненного цикла содержит не более 1024 фреймов только с метаданными
+из окна воспроизведения в памяти при обновлении сохранённой страницы; оно может
+пересекаться с этой страницей. Истинный флаг incomplete означает недоступное, деградированное
+или усечённое покрытие жизненного цикла. Ни дополнение, ни ложный флаг не обещают
+полной истории или текущего статуса выполнения. Эти поля воспроизведения представляют
 ограниченное окно в памяти для live-сессий, ограниченное `BridgeOptions.compactedReplayMaxBytes`
 (по умолчанию 4 МиБ, жёсткий потолок 256 МиБ). `liveJournal` в полёте
 отдельно ограничен `BridgeOptions.maxJournalEvents` (по умолчанию 10 000 записей воспроизведения) и
@@ -247,6 +262,9 @@ sequenceDiagram
 данные повторного воспроизведения были отброшены, `compactedReplay[0]` является
 маркером `history_truncated` без id; если записи журнала были отброшены,
 `liveJournal[0]` содержит маркер `history_truncated` с `scope: 'live_journal'`. Его подсчёты сохранённых и усечённых событий описывают исходные события, а не записи воспроизведения. Полный сохранённый транскрипт остаётся на диске и не раскрывается этим ответом bridge.
+
+Страничная загрузка пропускает обновление сохранённых страниц, пока активен ход foreground, background или Goal, или ожидается взаимодействие, вместо этого отдавая доступное воспроизведение из памяти. Если активность начинается во время чтения, мост сохраняет live-воспроизведение и избегает дальнейших чтений обновления, включая обход пустых страниц. Заполнения якоря пагинации для усечённого окна воспроизведения остаются отдельными от этого обновления.
+
 `BridgeClientRequestContext` — это контекст запроса,
 передаваемый через вызовы bridge; он включает `clientId`,
 `fromLoopback: boolean` и `promptId`.

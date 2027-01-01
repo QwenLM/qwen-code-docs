@@ -26,7 +26,7 @@ Verwenden Sie einen eigenen Namen wie `qwen.example.com`. Ersetzen Sie ihn über
 - Leiten Sie `/` und alle Pfade an `http://127.0.0.1:4170` weiter. Setzen Sie den Upstream-`Host` auf `127.0.0.1:4170`. Bewahren Sie `Origin`, Cookies und Query-Strings des Browsers. Loggen Sie keine Cookies oder OAuth-Callback-Parameter.
 - Leiten Sie WebSocket-Upgrades weiter und deaktivieren Sie das Response-Buffering für Server-Sent Events (SSE). Cachen Sie keine Responses. Verwenden Sie den exakten Browser-Origin für `--allow-origin`, ohne Pfad oder abschließenden Schrägstrich.
 
-Registrieren Sie eine GitHub-OAuth-App mit dem Callback `https://qwen.example.com/auth/oauth/callback/github`. Speichern Sie das Folgende als `$HOME/qwen-oauth.json` außerhalb des Projekts. Ersetzen Sie die Client-ID und **Ihre numerische GitHub-Benutzer-ID**. Für OIDC siehe [built-in OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc).
+Registrieren Sie eine GitHub-OAuth-App mit dem Callback `https://qwen.example.com/auth/oauth/callback/github`. Speichern Sie das Folgende als `$HOME/qwen-oauth.json` außerhalb des Projekts. Ersetzen Sie die Client-ID und **Ihre numerische GitHub-Benutzer-ID**. Für OIDC oder DingTalk siehe [built-in OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc--dingtalk).
 
 ```json
 {

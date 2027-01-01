@@ -74,7 +74,7 @@ flowchart TB
 | `packages/web-templates`                                                                                     | 임베딩 가능한 JavaScript 및 CSS 문자열로 패키징된 웹 템플릿.                                                                                                                                                               |
 | `packages/audio-capture`                                                                                                                                                       | 음성 입력을 위한 네이티브 마이크 캡처.                                                                                                                                                                                     |
 | `packages/channels`                                                                                                                                                            | 메시징 서비스를 위한 공유 채널 런타임 및 플랫폼 어댑터.                                                                                                                                                                    |
-| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension`, `packages/zed-extension` | 호스트 환경에 맞게 Qwen Code를 적응시키는 제품 및 에디터 표면.                                                                                                                                                             |
+| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension` | 호스트 환경에 맞게 Qwen Code를 적응시키는 제품 및 에디터 표면.                                                                                                                                                             |
 | `packages/sdk-java`, `packages/sdk-python`                                                                                                                                 | 언어별 프로그램적 클라이언트.                                                                                                                                                                                              |
 | `packages/cua-driver`, `packages/mobile-mcp`                                                                 | MCP 호환 경계를 통해 노출되는 컴퓨터 사용 및 모바일 기기 통합.                                                                                                                                                             |
 | `integration-tests`                                                                                                                                                          | CLI, 대화형, SDK, 샌드박스, hook, 터미널 동작에 대한 엔드투엔드 테스트.                                                                                                                                                    |
@@ -82,6 +82,8 @@ flowchart TB
 | `scripts`                                                                                                                                                                    | 빌드, 패키징, 릴리스, 검증, 그리고 저장소 유지보수 자동화.                                                                                                                                                                 |
 
 대부분의 코드는 `packages/` 아래의 npm 워크스페이스에 존재합니다. 패키지는 상대 경로를 통해 다른 패키지의 소스 트리로 진입하는 대신 선언된 공개 익스포트를 통해 의존해야 합니다.
+
+[Zed](../users/integration-zed.md)는 ACP를 통해 CLI를 직접 시작합니다. [ACP 레지스트리](https://github.com/agentclientprotocol/registry/tree/main/qwen-code)는 안정적인 npm 릴리스를 자동으로 추적합니다. 시작 인수, 설명 또는 아이콘에 대한 변경 사항을 레지스트리에 제출하세요.
 
 ## 패키지 경계
 
@@ -112,7 +114,7 @@ flowchart TB
 - 제한된 세션 이벤트 스트림을 발행합니다.
 - 호스트에 워크스페이스 파일시스템 인터페이스를 제공합니다.
 
-브리지는 프로덕션에서 실제 `qwen --acp` 자식 프로세스를 사용하거나 테스트에서 인메모리 채널을 사용할 수 있습니다. 공개 진입점에 대해서는 [`@qwen-code/acp-bridge` README](../../packages/acp-bridge/README.md)를 참조하세요.
+브리지는 프로덕션에서 실제 `qwen --acp` 자식 프로세스를 사용하거나 테스트에서 인메모리 채널을 사용할 수 있습니다. 공개 진입점에 대해서는 [`@qwen-code/acp-bridge` README](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)를 참조하세요.
 
 ### SDK 및 UI 어댑터
 
@@ -165,8 +167,8 @@ CLI는 런타임을 구성하기 전에 커맨드라인 인자, 환경 변수, �
 
 - [데몬 개발자 문서](./daemon/00-index.md)
 - [`qwen serve` HTTP 프로토콜](./qwen-serve-protocol.md)
-- [TypeScript SDK](../../packages/sdk-typescript/README.md)
-- [ACP 브리지](../../packages/acp-bridge/README.md)
+- [TypeScript SDK](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [ACP 브리지](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [채널 플러그인 개발자 가이드](./channel-plugins.md)
 - [도구 개발](./tools/introduction.md)
 - [통합 테스트](./development/integration-tests.md)

@@ -26,7 +26,7 @@
 - `/`와 모든 경로를 `http://127.0.0.1:4170`으로 프록시하세요. 업스트림 `Host`를 `127.0.0.1:4170`으로 설정하세요. 브라우저의 `Origin`, 쿠키, 쿼리 문자열을 유지하세요. 쿠키나 OAuth 콜백 파라미터를 로깅하지 마세요.
 - WebSocket 업그레이드를 포워딩하고 Server-Sent Events(SSE)에 대한 응답 버퍼링을 비활성화하세요. 응답을 캐시하지 마세요. `--allow-origin`에 정확히 브라우저 origin을 사용하세요. 경로이나 슬래시는 포함하지 마세요.
 
-GitHub OAuth 앱을 콜백 `https://qwen.example.com/auth/oauth/callback/github`로 등록하세요. 다음을 프로젝트 외부의 `$HOME/qwen-oauth.json`으로 저장하세요. 클라이언트 ID와 **숫자 GitHub 사용자 ID**를 교체하세요. OIDC는 [내장 OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc)를 참조하세요.
+GitHub OAuth 앱을 콜백 `https://qwen.example.com/auth/oauth/callback/github`로 등록하세요. 다음을 프로젝트 외부의 `$HOME/qwen-oauth.json`으로 저장하세요. 클라이언트 ID와 **사용자의 숫자 GitHub 사용자 ID**를 교체하세요. OIDC나 DingTalk은 [내장 OAuth](./qwen-serve-security.md#built-in-third-party-oauth-login-github--oidc--dingtalk)를 참조하세요.
 
 ```json
 {

@@ -119,8 +119,7 @@ Platziere handgepflegte Dokumente, die die automatische Memory-Pflege bewahren s
 
 Nur das `pinned/`-Verzeichnis auf oberster Ebene direkt innerhalb eines verwalteten Memory-Roots wird geschützt; verschachtelte Verzeichnisse wie `memory/project/pinned/` sind gewöhnlicher beschreibbarer Memory. Die automatische Extraktion und Dream-Worker gleichen den reservierten Verzeichnisnamen case-insensitiv ab.
 
-Die automatische Extraktion wird angewiesen, angepinnte Datensätze und ihre gültigen Indexeinträge unverändert zu lassen, während Dream angewiesen wird, `pinned/` während der Konsolidierung zu überspringen. Sowohl die automatische Extraktion als auch geforkte Dream-Worker, einschließlich der Hintergrundbereinigung, erzwingen die pinned-Datei-Grenze bei ihren Schreib- und Bearbeitungstools, einschließlich Pfaden, die durch einen Symlink nach `pinned/` führen.
-Die Befehlszeilenlöschung ist ebenfalls unterbunden: Nur der Projekt-Dream-Worker hält eine Shell, und seine Richtlinie ist read-only, während die automatische Extraktion und der User-Memory-Dream-Worker überhaupt keine Shell halten. Du kontrollierst diese Dateien weiterhin direkt und kannst sie mit einer expliziten `/forget`-Anfrage entfernen.
+Die automatische Extraktion wird angewiesen, angepinnte Datensätze und ihre gültigen Indexeinträge unverändert zu lassen, während Dream angewiesen wird, `pinned/` während der Konsolidierung zu überspringen. Automatische Extraktion, Hintergrund-Dream und der manuelle `/dream`-Slash-Befehl laufen alle über scoped Worker, die die pinned-Datei-Grenze bei ihren Schreib- und Bearbeitungstools durchsetzen, einschließlich Pfaden, die über einen Symlink nach `pinned/` führen. Befehlszeilenlöschung ist ebenfalls unterbunden: Nur der Projekt-Dream-Worker hält eine Shell, und seine Richtlinie ist read-only, während automatische Extraktion und der User-Memory-Dream-Worker überhaupt keine Shell halten. Du kontrollierst diese Dateien weiterhin direkt und kannst sie mit einer expliziten `/forget`-Anfrage entfernen.
 
 > **Hinweis:** Der sichtbare `/dream`-Slash-Befehl läuft auf dem Haupt-Agenten. Er erhält dieselbe Überspring-Anweisung, erhält aber noch nicht das deterministische pro-Turn-Tool-Gate des geforkten Workers.
 
@@ -144,6 +143,14 @@ Du kannst sie auch in `~/.qwen/settings.json` (gilt für alle Projekte) oder `.q
   }
 }
 ```
+
+### Langsame Prompt-Verarbeitung mit llama.cpp oder Ollama
+
+Einige llama.cpp- und Ollama-Setups mit hybriden oder rekurrenten Modellen können die Prompt-Verarbeitung nur von gespeicherten Checkpoints aus fortsetzen. Wenn das erste geänderte Token vor jedem brauchbaren Checkpoint liegt, verarbeitet der Server möglicherweise den gesamten Prompt neu, anstatt nur die neuen Tokens.
+
+In Qwen Code 0.25.1 wurde der flache `MEMORY.md`-Katalog ans Ende jeder Haupt-Chat-Anfrage verschoben, sogar zwischen Tool-Aufrufen im selben Turn. Ein großer Katalog konnte das erste geänderte Token vor die gespeicherten Checkpoints verschieben, wie in [#14203](https://github.com/QwenLM/qwen-code/issues/14203) zu sehen ist. Neuere Versionen halten einen unveränderten Katalog bei normalen Tool-Fortsetzungen an Ort und Stelle, sodass er sich nicht mehr bei jedem Schritt verschiebt. Andere Änderungen am Prompt, wie Context Compaction, können die Cache-Wiederverwendung weiterhin einschränken.
+
+Wenn deine Server-Logs wiederholt `forcing full prompt re-processing` melden, aktualisiere zuerst Qwen Code. Um zu prüfen, ob der Katalog dazu beiträgt, setze `memory.enableManagedAutoMemory` in `settings.json` auf `false`, starte Qwen Code (oder den `qwen serve` Daemon) neu und vergleiche die Server-Logs für dasselbe Modell und denselben mehrstufigen Prompt in einer frischen Session. Das deaktiviert das automatische Speichern und lässt den Katalog bei neuen Anfragen weg, ohne gespeicherte Notizen zu löschen oder `QWEN.md` zu beeinflussen. Es garantiert keine Cache-Wiederverwendung.
 
 ### Structured Recall (opt-in)
 

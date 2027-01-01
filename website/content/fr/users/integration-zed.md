@@ -1,72 +1,57 @@
-# Zed Editor
+# Qwen Code dans Zed
 
-> Zed Editor offre un support natif pour les assistants de codage IA via le Protocole Client Agent (ACP). Cette intégration vous permet d'utiliser Qwen Code directement dans l'interface de Zed avec des suggestions de code en temps réel.
+Utilisez Qwen Code comme agent externe dans [Zed](https://zed.dev/) via le Agent Client Protocol (ACP). Vous pouvez mentionner des fichiers avec ` @` dans le panneau Agent et revenir aux conversations précédentes dans la barre latérale des fils.
 
 ![Vue d'ensemble de Zed Editor](https://img.alicdn.com/imgextra/i1/O1CN01aAhU311GwEoNh27FP_!!6000000000686-2-tps-3024-1898.png)
 
-### Fonctionnalités
+## Installer depuis le registre ACP (recommandé)
 
-- **Expérience agent native** : Panneau d'assistant IA intégré dans l'interface de Zed
-- **Protocole Client Agent** : Prise en charge complète d'ACP pour des interactions avancées avec l'IDE
-- **Gestion des fichiers** : Mentionnez les fichiers avec @ pour les ajouter au contexte de la conversation
-- **Historique des conversations** : Accès aux conversations passées dans Zed
+Zed gère le package Qwen Code pour vous. Vous pouvez éviter l'installation globale de la CLI.
 
-### Prérequis
-
-- Zed Editor (dernière version recommandée)
-- CLI Qwen Code installée
-
-### Installation
-
-#### Installation depuis le registre ACP (recommandée)
-
-1. Installer la CLI Qwen Code :
-
-```bash
-npm install -g @qwen-code/qwen-code
-```
-
-2. Télécharger et installer [Zed Editor](https://zed.dev/)
-
-3. Dans Zed, cliquez sur le **bouton des paramètres** en haut à droite, sélectionnez **« Ajouter un agent »**, choisissez **« Installer depuis le registre »**, trouvez **Qwen Code**, puis cliquez sur **Installer**.
+1. Ouvrez la palette de commandes de Zed et exécutez `zed: acp registry`. Vous pouvez aussi ouvrir **Agent Settings** → **External Agents** → **Add Agent** → **Install from Registry**.
+2. Trouvez **Qwen Code** et cliquez sur **Install**.
 
    ![Registre ACP](https://img.alicdn.com/imgextra/i4/O1CN0186ybL61EeG35fHFjy_!!6000000000376-2-tps-3056-1705.png)
 
+3. Dans le panneau Agent, démarrez un nouveau fil avec **Qwen Code**. Connectez-vous si vous y êtes invité, puis envoyez un message pour confirmer que vous recevez une réponse.
+
    ![Qwen Code ACP installé](https://img.alicdn.com/imgextra/i1/O1CN01OXHhoR1J8irAvjs8F_!!6000000000984-2-tps-1247-703.png)
 
-#### Installation manuelle
+## Migrer depuis l'extension Zed obsolète
 
-1. Installer la CLI Qwen Code :
+[Zed a déprécié les extensions de serveur d'agents](https://zed.dev/docs/extensions/agent-servers) dans la v1.5.0. L'ancienne extension Qwen Code exécute la CLI `0.10.0` même si vous mettez à jour votre CLI globale.
+
+Si vous avez installé Qwen Code depuis le panneau Extensions, vérifiez s'il apparaît déjà comme installé dans le registre ACP. Si nécessaire, installez-le en suivant les étapes ci-dessus. Confirmez que l'agent du registre répond dans un nouveau fil avant de supprimer l'ancienne extension du panneau Extensions.
+
+## Utiliser une CLI locale comme agent personnalisé
+
+Choisissez cette option si vous souhaitez gérer vous-même la version de la CLI. Installez [Node.js 22 ou ultérieur](https://nodejs.org/) et exécutez les commandes suivantes dans un terminal.
 
 ```bash
 npm install -g @qwen-code/qwen-code
+qwen --version
 ```
 
-2. Télécharger et installer [Zed Editor](https://zed.dev/)
-
-3. Dans Zed, cliquez sur le **bouton des paramètres** en haut à droite, sélectionnez **« Ajouter un agent »**, choisissez **« Créer un agent personnalisé »**, puis ajoutez la configuration suivante :
+Dans Zed, ouvrez **Agent Settings** → **External Agents** → **Add Agent** → **Add Custom Agent**. Ajoutez l'entrée suivante à vos paramètres. Si vous avez déjà un objet `agent_servers`, ajoutez uniquement l'entrée `Qwen Code (local)` à l'intérieur.
 
 ```json
-"Qwen Code": {
-  "type": "custom",
-  "command": "qwen",
-  "args": ["--acp"],
-  "env": {}
+{
+  "agent_servers": {
+    "Qwen Code (local)": {
+      "type": "custom",
+      "command": "qwen",
+      "args": ["--acp"]
+    }
+  }
 }
 ```
+
+Démarrez un nouveau fil avec **Qwen Code (local)** dans le panneau Agent.
 
 ![Intégration Qwen Code](https://img.alicdn.com/imgextra/i1/O1CN013s61L91dSE1J7MTgO_!!6000000003734-2-tps-2592-1234.png)
 
 ## Dépannage
 
-### L'agent n'apparaît pas
-
-- Exécutez `qwen --version` dans le terminal pour vérifier l'installation
-- Vérifiez que la configuration JSON est valide
-- Redémarrez Zed Editor
-
-### Qwen Code ne répond pas
-
-- Vérifiez votre connexion Internet
-- Assurez-vous que la CLI fonctionne en exécutant `qwen` dans le terminal
-- [Signalez un problème sur GitHub](https://github.com/qwenlm/qwen-code/issues) si le problème persiste
+- Si l'agent du registre est manquant, exécutez `zed: acp registry` et vérifiez que **Qwen Code** est installé.
+- Si Zed ne trouve pas votre CLI locale, définissez `command` avec le chemin complet vers l'exécutable `qwen`.
+- Si l'agent ne répond pas, exécutez `dev: open acp logs` depuis la palette de commandes. Lors du [signalement d'un problème](https://github.com/QwenLM/qwen-code/issues), incluez votre version de Zed, la méthode d'installation et les messages de log pertinents en ayant supprimé les secrets.

@@ -30,6 +30,7 @@ Use o comando `/language ui`:
 /language ui ru-RU    # Russo
 /language ui de-DE    # Alemão
 /language ui ja-JP    # Japonês
+/language ui ko-KR    # Coreano
 /language ui pt-BR    # Português (Brasil)
 /language ui fr-FR    # Francês
 /language ui ca-ES    # Catalão
@@ -43,6 +44,7 @@ Aliases também são suportados:
 /language ui ru       # Russo
 /language ui de       # Alemão
 /language ui ja       # Japonês
+/language ui ko       # Coreano
 /language ui pt       # Português
 /language ui fr       # Francês
 /language ui ca       # Catalão
@@ -105,7 +107,7 @@ Qualquer nome de idioma funciona. O LLM será instruído a responder nesse idiom
 
 ## Tradução de Exibição
 
-A tradução de exibição não altera o idioma do modelo e traduz o que você lê. Com `general.displayLanguage` definido como `zh-CN` (chinês simplificado) ou `en` (inglês), as respostas concluídas e os pensamentos que você abrir são exibidos nesse idioma. Isso funciona nos terminais Ink e OpenTUI e no Web Shell.
+A tradução de exibição não altera o idioma do modelo e traduz o que você lê. Com `general.displayLanguage` definido como `zh-CN` (chinês simplificado), `en` (inglês) ou `ru` (russo), as respostas concluídas e os pensamentos que você abrir são exibidos nesse idioma. Isso funciona nos terminais Ink e OpenTUI e no Web Shell.
 
 ```json
 {
@@ -116,7 +118,7 @@ A tradução de exibição não altera o idioma do modelo e traduz o que você l
 Você também pode definir **Language: Display Translation** na aba **User** em `/settings` ou nas configurações do Web Shell. As configurações de usuário e do sistema podem ativá-la para novas sessões, incluindo sessões em um workspace não confiável.
 
 - **Apenas a exibição muda.** O modelo continua trabalhando em seu próprio idioma. A conversa armazenada, o que o modelo lê em turnos posteriores, `/copy` e os botões de cópia do Web Shell mantêm o original.
-- **Alguns blocos são deixados como estão.** Um bloco que já está no idioma de destino, ou que contém apenas código, não é traduzido. Com o inglês como destino, um bloco escrito principalmente em script latino conta como inglês, então respostas em francês ou alemão não são traduzidas.
+- **Alguns blocos são deixados como estão.** Um bloco que já está no idioma de destino, ou que contém apenas código, não é traduzido. Com o inglês como destino, um bloco escrito principalmente em script latino conta como inglês, então respostas em francês ou alemão não são traduzidas. Com o russo como destino, um bloco escrito principalmente em script cirílico conta como russo, então respostas em ucraniano ou búlgaro não são traduzidas.
 - **A tradução espera o bloco terminar.** Um bloco de resposta mostra seu texto original durante o streaming e muda para a tradução quando estiver completo. Um pensamento é traduzido quando você o abre, então um pensamento que permanece recolhido não custa nada.
 - **Cada tradução é uma chamada de modelo.** Cada bloco traduzido e pensamento aberto custa uma chamada ao [modelo rápido](../configuration/settings.md#fastmodel), ou ao modelo da sessão quando nenhum estiver definido. Um modelo rápido sem thinking mantém cada tradução dentro dos 30 segundos que uma linha pode levar. Um bloco cuja chamada expira, falha ou retorna uma tradução incompleta mantém seu texto original. Um recarregamento ou uma segunda aba do Web Shell reutiliza as traduções, mas uma sessão retomada traduz as linhas que exibe novamente.
 - **O texto vai para o provedor do modelo rápido.** Cada bloco traduzido é enviado ao endpoint do modelo rápido. Se seu modelo rápido usa um provedor diferente do modelo da sessão, esse provedor recebe o texto.
@@ -124,7 +126,7 @@ Você também pode definir **Language: Display Translation** na aba **User** em 
 - **Algumas sessões desativam isso.** Assim como Mods instalados, não funciona com `disableAllHooks`, hooks gerenciados, modo bare, modo seguro, um sandbox, um ambiente de execução ou em uma sessão executada por um agente de workspace.
 - **O botão de tradução do pensamento desaparece.** No Web Shell, um pensamento traduzido não exibe mais seu botão de tradução.
 
-A tradução de exibição é executada após qualquer [Mod](../extension/mods.md) instalado terminar de reescrever uma resposta ou pensamento. Uma tradução que altere qualquer código, fórmula matemática, HTML inline, destino de link ou imagem é descartada, e o bloco inteiro mantém seu texto original.
+A tradução de exibição é executada após qualquer [Mods](../extension/mods.md) instalado terminar de reescrever uma resposta ou pensamento. Uma tradução que altere qualquer código, fórmula matemática, HTML inline, destino de link ou imagem é descartada, e o bloco inteiro mantém seu texto original.
 
 ## Configuração
 

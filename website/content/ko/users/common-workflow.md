@@ -29,6 +29,8 @@ qwen
 give me an overview of this codebase
 ```
 
+Qwen Code가 도구를 사용하여 저장소를 탐색할 때, 다음 도구를 준비하는 동안(`PreToolUse` hook이 실행되는 동안 포함) 로딩 표시기가 계속 표시됩니다. 도구에 승인이 필요하면 확인 프롬프트에 응답하여 계속하세요.
+
 **4. 특정 구성 요소 더 자세히 파악**
 
 ```

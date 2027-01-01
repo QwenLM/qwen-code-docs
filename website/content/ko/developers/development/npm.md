@@ -85,9 +85,7 @@ npm install -g @qwen-code/qwen-code@nightly
 
 ### 릴리스가 큐에 대기할 때
 
-`ECS_RELEASE_HOST_RUNNER_ENABLED=true`를 설정하면 릴리스 빌드는 x64 `ecs-qwen-release-host` 러너에서 별도의 OSS 작업을 위해 export renderer를 스테이징합니다. 이 풀을 프로비저닝하고 활성화하기 전에 `production-release` Aliyun OIDC 역할을 확인하십시오. 호스트 게시자는 npm에 게시하기 전에 OSS에 대해 최종 renderer 매니페스트를 검증합니다. 풀이 비활성화된 경우 호스트 작업이 renderer를 직접 빌드하고 업로드합니다.
-
-`Publish Release`는 GitHub 호스트 러너에서 실행되며 ECS 풀로 이동할 수 없습니다. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)은 클라우드 호스트 러너만 지원하므로 자체 호스트 게시자는 인증에 실패하고 provenance를 생성하지 않습니다. `audio-capture-prebuilds.yml`의 macOS 및 Windows 레그도 네이티브 툴체인에 대해 빌드하므로 호스트로 실행되며, Linux 레그만 `ecs-qwen-release-host`를 선택합니다.
+`Publish Release`는 GitHub 호스트 러너에서 실행되며 ECS 풀로 이동할 수 없습니다. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)은 클라우드 호스트 러너만 지원하므로 자체 호스트 게시자는 인증에 실패하고 provenance를 생성하지 않습니다. 호스트 게시자는 npm에 게시하기 전에 export renderer를 빌드하여 Aliyun OSS에 업로드합니다. `audio-capture-prebuilds.yml`과 다운스트림 `production-release` 게시/OSS 동기화 작업도 GitHub 호스트 러너에서 실행됩니다.
 
 호스트 동시성은 계정 전체에 적용되며 PR 리뷰, 자동 수정, 분류 자동화와 공유되므로 이러한 호스트 단계는 해당 트래픽 뒤에 큐에 대기합니다. 큐에 대기된 단계는 실패한 릴리스가 아닙니다. GitHub이 아직 러너를 할당하지 않았으며, 로그가 여전히 비어 있고, `timeout-minutes`는 실행되기 시작해야 카운트됩니다. 2026-11-01에 게시가 러너를 2시간 33분 대기한 후 5분 37초 만에 완료된 반면, 주변 nightly는 빌드 완료 후 3~4초 만에 디스패치되었습니다. 수동 릴리스가 시간에 민감한 경우 nightly를 사용하거나 Asia/Shanghai 업무 시간 피크 시간대 외에 디스패치하는 것이 좋습니다.
 

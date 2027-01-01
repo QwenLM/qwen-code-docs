@@ -41,8 +41,8 @@ stateDiagram-v2
     Live --> RestoreInProgress: POST /session/:id/load or /resume
     RestoreInProgress --> Live: restoreState cached on entry
     RestoreInProgress --> Live: RestoreInProgressError (coalesce waiters)
-    Live --> Closed: DELETE /session/:id (last client)
-    Live --> Died: ACP child exit / channel.exited fired
+    Live --> Closed: DELETE /session/:id (last client) or confirmed workspace runtime stop
+    Live --> Died: ACP child exit / channel.exited outside a confirmed workspace stop, or daemon shutdown
     Closed --> [*]: session_closed terminal frame
     Died --> [*]: session_died terminal frame
 ```
@@ -130,10 +130,14 @@ Une mise à jour réussie diffuse `session_metadata_updated` à chaque abonné.
 
 ### Terminaison
 
+Pendant le drainage ou le remplacement du workspace, le routage propriétaire de session retourne `503 workspace_runtime_unavailable` jusqu'à ce que l'ancien runtime ait terminé son arrêt. Un événement de suppression anticipé du bridge ou un signal de kill best-effort n'efface pas cette propriété. Une requête de fermeture qui a déjà résolu son runtime retourne également `503 workspace_draining` si l'arrêt du bridge a commencé, même lorsque le bridge a vidé sa carte de session. Un arrêt échoué maintient le propriétaire indisponible ; annuler un drainage avant qu'il ne s'engage restaure le routage normal.
+
+`DELETE /session/:id` retourne `204` lorsque la fermeture réussit. `404 session_not_found` décrit uniquement l'absence du démon actuel ; il ne prouve pas qu'un enfant d'un processus démon précédent a terminé. `404 session_closing` signifie qu'une autre fermeture est toujours en cours.
+
 | Trame terminale    | Déclencheur                                                                                                                                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session_closed`   | `DELETE /session/:id` (client_close) ou fermeture programmatique.                                                                                                 |
-| `session_died`     | `channel.exited` se déclenche pour n'importe quelle raison (crash, kill de l'enfant). Contient `exitCode?` + `signalCode?` lorsque le chemin de sortie de l'OS a été utilisé.                                |
+| `session_closed`   | `DELETE /session/:id` (client_close), fermeture programmatique ou arrêt confirmé du runtime workspace (`cause: workspace_runtime_stop`). Une sortie fatale associée à un arrêt transporte également `persistenceUnconfirmed: true`.                                                                                                 |
+| `session_died`     | `channel.exited` en dehors d'un arrêt confirmé du workspace (crash ou kill initié par le démon, par exemple récupération de résultat de fermeture inconnu), ou arrêt du démon (`reason: daemon_shutdown`, publié sans sortie de canal). Transporte `exitCode?` + `signalCode?` lorsque le chemin de sortie de l'OS a été utilisé.                                |
 | `client_evicted`   | Dépassement de la file d'attente par abonné sur l'EventBus (voir [`10-event-bus.md`](./10-event-bus.md)). PAS une terminaison au niveau de la session — seul cet abonné est fermé. |
 | `stream_error`     | SubscriberLimitExceededError ou autre échec de flux au niveau de la route.                                                                                        |
 
@@ -179,11 +183,25 @@ champ `promptId` fait le lien entre ces événements et la réponse 202.
 dispose d'un abonnement aux événements actif et fait correspondre de manière transparente le résultat du
 flux SSE.
 
-### Récapitulatif de session (balise de capacité `session_recap`)
+### Récapitulatif de session (balises de capacité `session_recap`, `session_recap_cached`)
 
-`POST /session/:id/recap` demande au modèle rapide un résumé en une ligne de type « où en étais-je ». Il renvoie `{ sessionId, recap: string | null }` ; `null` signifie que
-l'historique était trop court ou que le modèle a temporairement échoué. Ce point de terminaison fonctionne en
-best-effort.
+`POST /session/:id/recap` demande au modèle rapide un résumé en une ligne de type « où en étais-je ». Il renvoie `{ sessionId, recap: string | null, outcome?, contentVersion? }` ;
+`null` signifie que l'historique visible était trop court, le modèle indisponible, le
+modèle a échoué temporairement, ou la requête a été annulée. Ce point de terminaison est
+best-effort. Sur les démons annonçant `session_recap_cached`, envoyez
+`{ "trigger": "automatic" }` pour réutiliser le dernier résultat réussi pour un
+dialogue visible inchangé et fusionner les générations concurrentes ; omettez `trigger`
+pour un rafraîchissement manuel. Le générateur conserve au maximum les 30 messages visibles
+les plus récents dans 8192 octets UTF-8 de texte d'entrée incluant les instructions.
+
+### Mod Rows (balise de capacité `session_mod_rows`)
+
+`POST /session/:id/mod-row` demande les Mods d'une session live pour une ligne que le Web Shell
+dessine, avec le corps `{ component, props }` (`AssistantMessage` avec
+`{ text, isFirstOfReply }`, ou `Thinking` avec `{ text }`). Il répond
+`{ status: 'unhooked' }`, `{ status: 'unanswered' }` ou
+`{ status: 'answered', props? }` ; la session répond les mêmes props depuis son
+cache de lignes. Voir la référence du protocole pour le contrat complet.
 
 ### Session BTW / Side Question (balise de capacité `session_btw`)
 
@@ -192,6 +210,32 @@ sans interrompre le flux de conversation principal. Il utilise `runForkedAgent` 
 chemin du cache pour un appel LLM à tour unique et sans outil, et renvoie
 `{ sessionId, answer: string | null }`. L'implémentation applique
 `BTW_MAX_INPUT_LENGTH`, des protections contre les fuites inter-sessions, et la gestion des timeouts.
+
+### Streaming BTW (balise de capacité `session_btw_stream`)
+
+`POST /session/:id/btw/stream` accepte `{ question, requestId, resume? }` et
+émet des snapshots accumulés de `answer` et des événements terminaux `done` ou `error`.
+Vérifiez cette capacité indépendante avant d'appeler ; un flag absent utilise l'API BTW JSON
+existante. Une fois le streaming démarré, les erreurs ne doivent pas déclencher une seconde
+requête JSON. La route résout le propriétaire de session live et sa frontière de confiance.
+
+La déconnexion d'un abonné laisse la génération s'exécuter. Réutilisez le même ID de requête,
+question et identité client pour recevoir le dernier snapshot conservé. Le SDK
+réessaie sans `resume` jusqu'à ce qu'une réponse HTTP réussie soit observée, puis
+utilise `resume: true` ; un état conservé manquant à la reprise retourne 410 et ne peut
+pas démarrer une autre génération. La rétention est limitée à 60 secondes et le cache du runtime
+contient au maximum 32 entrées, évinçant l'entrée terminale enregistrée la plus ancienne si
+nécessaire. Les entrées actives ne sont pas évincées. `DELETE /session/:id/btw/stream/:requestId`
+annule explicitement la génération correspondante. Aucune des deux routes n'interrompt le prompt
+principal. Voir le [contrat wire](../qwen-serve-protocol.md#post-sessionidbtwstream)
+pour les limites d'entrée, délais et codes d'erreur.
+
+Les requêtes secondaires, y compris BTW legacy, recap et génération sans état, comptent comme
+travail local et empêchent le nettoyage idle ou la fermeture idle requise jusqu'à leur résolution.
+Cela ne modifie pas les règles d'admission d'archive existantes de chaque route. Le streaming
+BTW détient l'admission d'archive partagée
+uniquement lors de l'enregistrement de la requête, afin qu'un abonné abandonné ne puisse pas maintenir cette
+admission bloquée pendant toute la durée de vie de la génération.
 
 ### Exécution de commandes Shell
 
@@ -220,8 +264,30 @@ REST stricte.
 ### Détachement de session
 
 `POST /session/:id/detach` détache explicitement un client d'une session en
-décrémentant `attachCount` ; cela ne ferme pas la session en soi. Si aucun autre
-attachement ou abonné ne reste, la session est nettoyée. L'endpoint renvoie 204.
+décrémentant son compte de références d'enregistrement d'attachement ; cela ne ferme pas de force
+la session tant que d'autres attachements, abonnés ou travail actif/en arrière-plan
+restent. Une fois que le `X-Qwen-Client-Id` qui se détache atteint zéro attachements restants
+sur la session, le démon ferme également tous les flux d'événements SSE abonnés avec
+ce même `X-Qwen-Client-Id` (laissant les abonnés anonymes, les attachements restants\set les clients frères distincts intacts). Une fois qu'aucun client enregistré, abonné SSE live ou travail actif/en arrière-plan
+ne reste — soit immédiatement au détachement, soit dès qu'un abonné restant
+se déconnecte — la session idle devient éligible à la fermeture automatique et son
+enfant ACP du workspace devient éligible à la récupération idle selon la politique configurée
+`channelIdleTimeoutMs`. Dans `qwen serve`, une session détachée par ailleurs idle
+(y compris après la déconnexion d'un abonné restant sans client enregistré restant)
+est plutôt conservée jusqu'à
+`sessionPromptSettledCloseGraceMs` (300 secondes / 5 minutes par défaut), plafonnée par
+`maxDetachedRetainedSessions` (dérivé de manière adaptative comme
+`clamp(Math.floor(maxSessions / 4), 4, 16)` dans `qwen serve`, donnant 16 avec le
+`maxSessions: 128` par défaut ou `--max-sessions 64`). Le rattachement efface la marque de
+rétention détachée afin que le prochain détachement démarre une nouvelle fenêtre. Un ensemble complet
+de rétention détachée, un canal propriétaire condamné, ou un compte `maxSessions` à capacité
+préserve la fermeture immédiate ; les nouveaux spawns, loads ou branches
+à `maxSessions` peuvent également évincer l'entrée éligible la plus ancienne conservée détachée
+avant de retourner `session_limit_exceeded`. Le travail actif ou signalé par l'enfant en arrière-plan
+bloque la rétention ; une pression mémoire dure/critique en mode `observe` libère
+uniquement les entrées conservées détachées via la garde de fermeture conditionnelle. Les opérations explicites
+de fermeture/suppression/archivage, reset, kill et arrêt du runtime conservent leurs sémantiques de
+démantèlement immédiat. L'endpoint renvoie 204.
 
 ### Suppression de sessions par lot
 
@@ -246,6 +312,8 @@ load/resume, et les mutations entrant en concurrence avec une transition d'archi
 `409 session_archiving`.
 
 Les fichiers de transcription réguliers vides, endommagés et orphelins restent éligibles pour ces opérations de cycle de vie même lorsqu'ils ne peuvent pas être chargés en tant que conversations. Les vérifications de sécurité de propriété peuvent intentionnellement échouer en mode fermé et exiger l'intervention de l'opérateur. Un fichier modifié après qu'un writer a scellé sa preuve de transfert certifiée échoue avec `SessionTranscriptChangedError` jusqu'à ce que l'opérateur résolve le verrou scellé et les octets modifiés. Un premier enregistrement physique au format JSON qui dépasse la fenêtre bornée de lecture de propriété échoue avec `SessionTranscriptIdentityUnavailableError` jusqu'à ce que l'enregistrement soit réparé ou réduit ; les enregistrements endommagés surdimensionnés avec un préfixe non-objet restent éligibles. Un enregistrement récupéré analysable doit contenir des champs de propriété `sessionId` et `cwd` en chaîne de caractères, et les états d'archive locaux/étrangers mixtes échouent également en mode fermé. Lorsque `session_storage_conflict_repair` est annoncé, l'archivage et le désarchivage acceptent `resolveConflicts: true` : l'archivage conserve la copie archivée, tandis que le désarchivage conserve la copie active. Sans cette option, les conflits actif/archive ne déplacent pas, ne suppriment pas et n'écrasent aucune copie persistée et sont retournés dans le tableau `errors` du lot. L'archivage ferme toujours strictement une session live avant de classifier le conflit, ce qui peut flusher les enregistrements en attente vers la transcription active. Les routes de cycle de vie qualifiées par workspace utilisent désormais cette enveloppe de lot HTTP `200` au lieu de leur précédente réponse HTTP `409 session_conflict`.
+
+Lorsque `session_archive_idle_guard` est annoncé, l'archivage accepte également `requireIdle: true`. Le runtime propriétaire confirme alors que la session est idle immédiatement avant d'entrer dans la transition de fermeture. Le travail actif, inconnu ou non pris en charge reste actif et est retourné dans le tableau `errors` du lot ; une session persistée dont l'enfant live a déjà été nettoyé peut toujours être archivée. Lorsque `session_delete_idle_guard` est annoncé, la suppression accepte la même garde `requireIdle: true` et laisse les sessions actives, inconnues ou non prises en charge intactes dans `errors`. Deux refus de requête entière peuvent faire échouer un lot avant que la suppression par session ne commence : une session Live Voice active échoue avec `409 live_session_active` sur les trois routes (exclure avant le lot), et un lot dont les IDs sont déjà dans une transition d'archivage à l'admission échoue sans supprimer de session — retournant `409 session_archiving` avec `Retry-After: 5` sur `POST /sessions/delete` et `POST /workspaces/:workspace/sessions/delete`, et une erreur JSON-RPC portant `data.errorKind: "session_archiving"` (pas de `httpStatus` ni de `Retry-After`) sur `_qwen/sessions/delete`. Si une transition d'archivage démarre après cette pré-vérification d'admission, cet ID est signalé dans le tableau `errors` de la réponse `200` tandis que les IDs précédents du lot peuvent déjà être supprimés, donc les appelants doivent réessayer uniquement les IDs échoués dans `errors`.
 
 ### Utilisation du contexte (balise de capacité `session_context_usage`)
 
@@ -283,8 +351,14 @@ et non comme une erreur de transport.
 ### Relecture compactée
 
 `POST /session/:id/load` renvoie désormais une `BridgeRestoredSession` qui peut inclure
-`compactedReplay?: BridgeEvent[]`, `liveJournal?: BridgeEvent[]`, et
-`lastEventId?: number`. Ces champs constituent la fenêtre de relecture en mémoire bornée du démon
+`compactedReplay?: BridgeEvent[]`, `liveJournal?: BridgeEvent[]`,
+`lifecycleReplay?: BridgeEvent[]`, `lifecycleReplayIncomplete?: boolean`, et
+`lastEventId?: number`. Le supplément de cycle de vie optionnel contient jusqu'à 1024
+trames metadata-only depuis la fenêtre de relecture en mémoire lors du rafraîchissement d'une
+page persistée, et peut chevaucher cette page. Un flag incomplet signale une couverture de cycle de vie
+indisponible, dégradée ou tronquée. Les clients doivent appliquer les enregistrements de cycle de vie rejoués
+de manière idempotente sans traiter les débuts comme preuve de travail en cours ; un flag faux n'établit pas
+un historique complet. Ces champs constituent la fenêtre de relecture en mémoire bornée du démon
 pour une session live, et non une API de transcription complète. La limite de fenêtre par défaut est
 de 4 MiB par session live (`--compacted-replay-max-bytes`), et le démarrage rejette
 les limites invalides ; le plafond dur est de 256 MiB. `compactedReplay` est produit par
@@ -317,12 +391,12 @@ réinitialise cette fenêtre, y compris lorsque le canal était déjà actif.
 
 ## Configuration
 
-- `BridgeOptions.maxSessions` (par défaut 32) — limite maximale.
+- `BridgeOptions.maxSessions` (par défaut 128) — limite maximale.
 - `BridgeOptions.sessionScope` (par défaut `'single'` ; optionnel `'thread'`).
 - `BridgeOptions.initializeTimeoutMs` (par défaut 10s) — délai de démarrage de l'enfant ACP (fabrique de canal + handshake `initialize`) et délai d'expiration par défaut des requêtes.
 - `BridgeOptions.sessionRestoreTimeoutMs` (par défaut 60s) — délai pour `loadSession` / `unstable_resumeSession` ACP. Par défaut 60s ; un timeout d'initialize configuré explicitement peut l'augmenter, mais jamais le diminuer.
 - `BridgeOptions.channelIdleTimeoutMs` (non défini ou `0` nettoie après que le travail d'exécution s'est vidé, sauf que le préchauffage simple est préservé pour la première utilisation ; une valeur positive ou un keepalive actif retarde le nettoyage, et le délai le plus long l'emporte).
-- Tags de capacité : `session_create`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume` (alias obsolète), `session_list`, `session_info`, `session_close`, `session_metadata`, `session_set_model`, `client_identity`, `client_heartbeat`, `session_recap`, `session_generation`, `session_btw`, `session_context_usage`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `non_blocking_prompt`.
+- Tags de capacité : `session_create`, `session_startup_config`, `session_id_override`, `session_scope_override`, `session_load`, `session_resume`, `unstable_session_resume` (alias obsolète), `session_list`, `session_info`, `session_close`, `session_metadata`, `session_set_model`, `client_identity`, `client_heartbeat`, `session_recap`, `session_recap_cached`, `session_mod_rows`, `session_generation`, `session_btw`, `session_btw_stream`, `session_context_usage`, `session_tasks`, `session_monitor_tool_correlation`, `session_stats`, `session_lsp`, `session_resources`, `session_status`, `non_blocking_prompt`.
 
 ### Génération sans état (balise de capacité `session_generation`)
 

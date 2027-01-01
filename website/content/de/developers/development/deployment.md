@@ -121,3 +121,18 @@ Der Veröffentlichungsprozess ist durch GitHub Actions automatisiert. Der Releas
 Standalone-Archive werden standardmäßig in der klassischen Node.js-Variante ausgeliefert. Wenn die Repository-Variable `OPENTUI_PREVIEW_RELEASE_ENABLED` auf `true` gesetzt wird, wird zusätzlich die bun/OpenTUI-Preview-Variante gebaut, deren Archive das Suffix `-opentui-preview` tragen und deren Launcher `QWEN_TUI_RENDERER` standardmäßig auf `opentui` setzt. Wenn die Variable nicht gesetzt wird, bleibt diese Variante deaktiviert.
 
 Die Variable bestimmt ausschließlich, was ein neuer Release baut. Der Workflow, der ein Release auf Aliyun OSS spiegelt, liest sie nicht: Dieser Workflow kann für jeden Tag erneut ausgelöst werden, und ein Tag, der vor der Existenz dieser Variante erstellt wurde, hat keine Preview-Archive zum Verifizieren, daher leitet er die Variante aus den Archiven ab, die tatsächlich im Release ausgeliefert wurden.
+
+**Bun AOT Preview-Variante (opt-in)**
+
+Die Bun AOT Preview ist ein separater Opt-in-Evaluierungs-Channel (`qwen-code-<target>-bun-aot-preview.tar.gz`). Maintainer stellen Linux-x64-Archive über den manuellen Workflow `.github/workflows/bun-aot-preview-release.yml` bereit (standardmäßig mit `dry_run: true`; andernfalls werden isolierte `bun-aot-preview-v<version>` GitHub **Draft**-Prereleases mit `--latest=false` erstellt; ein Draft sollte erst nach bestandenen Qualifizierungschecks in #21268 für genau dieses Archiv als öffentlich markiert werden), sodass diese Variante niemals das Standard-npm-Paket, die klassischen Node.js-Standalone-Archive, die OpenTUI-Preview-Builds oder das Aliyun-OSS-Mirroring auslöst oder ersetzt. Installieren Sie ein Archiv Seite an Seite mit `scripts/installation/install-bun-aot-preview.sh` (standardmäßig nach `~/.qwen-aot-preview`, ohne `PATH` oder Shell-Profile zu verändern).
+
+- **Unterstützte Plattformen & Einschränkungen**: Linux x64 (glibc erforderlich; musl/nicht-glibc wird abgelehnt) ist das primäre Preview-Ziel; macOS arm64 dient der lokalen Qualifizierung, bis Signierung und Notarisierung qualifiziert sind; Windows bleibt bei Node.js, bis die Bun-PTY-Unterstützung aktiviert ist. Erzwungene ACP-V8-Heap-Limits erfordern die Node.js-CLI.
+
+**Updates und Rollback**
+
+AOT-Installationen überspringen die automatische npm-Update-Erkennung. Verwenden Sie dasselbe Tool zum Aktualisieren und Zurücksetzen einer Preview. Die beiden Tools speichern separate Backups, sodass ein Wechsel zwischen den Tools ein älteres Build wiederherstellen kann oder kein Backup findet. Führen Sie nur eine Operation gleichzeitig im selben Verzeichnis aus.
+
+- **Installer** — Führen Sie `scripts/installation/install-bun-aot-preview.sh --tag <tag> --dir <dir>` (z. B. `--tag bun-aot-preview-v0.30.8`) oder `--archive <file> --sha256 <digest> --dir <dir>` erneut aus, um ein Upgrade durchzuführen. Um `<dir>/qwen-code.previous` wiederherzustellen, führen Sie `scripts/installation/install-bun-aot-preview.sh --rollback --dir <dir>` aus.
+- **CLI** — Wenn eine passende Preview-Version verfügbar ist, führen Sie `<dir>/qwen-code/bin/qwen update --target-version <version>` aus. Um `<dir>/qwen-code.old` wiederherzustellen, starten Sie `<dir>/qwen-code/bin/qwen` interaktiv und führen Sie `/doctor rollback` aus.
+
+Um abzumelden, kehren Sie zu Ihrem bestehenden `qwen`-Befehl zurück. Wenn Sie die Preview entfernen, löschen Sie nur deren Installation und Backups. Entfernen Sie das gesamte `<dir>` nur, wenn Sie es ausschließlich für die Preview verwendet haben.

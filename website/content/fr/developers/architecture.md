@@ -76,7 +76,7 @@ Le diagramme montre les principaux chemins de production. Certains adaptateurs d
 | `packages/web-templates`                                                                                   | Templates web empaquetés sous forme de chaînes JavaScript et CSS intégrables.                                                                                                                                 |
 | `packages/audio-capture`                                                                                   | Capture native du microphone pour la saisie vocale.                                                                                                                                                       |
 | `packages/channels`                                                                                        | Le runtime de canal partagé et les adaptateurs de plateforme pour les services de messagerie.                                                                                                                         |
-| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension`, `packages/zed-extension` | Surfaces produit et éditeur qui adaptent Qwen Code à leurs environnements hôtes.                                                                                                                     |
+| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension` | Surfaces produit et éditeur qui adaptent Qwen Code à leurs environnements hôtes.                                                                                                                     |
 | `packages/sdk-java`, `packages/sdk-python`                                                                 | Clients programmatiques spécifiques à un langage.                                                                                                                                                          |
 | `packages/cua-driver`, `packages/mobile-mcp`                                                               | Intégrations computer-use et appareils mobiles exposées via des frontières compatibles MCP.                                                                                                           |
 | `integration-tests`                                                                                        | Couverture de bout en bout pour le CLI, l'interactif, le SDK, la sandbox, les hooks et le comportement du terminal.                                                                                                             |
@@ -84,6 +84,10 @@ Le diagramme montre les principaux chemins de production. Certains adaptateurs d
 | `scripts`                                                                                                  | Automatisation de la build, du packaging, des releases, de la validation et de la maintenance du dépôt.                                                                                                                    |
 
 La majeure partie du code se trouve dans les workspaces npm sous `packages/`. Un package doit dépendre d'un autre package via ses exports publics déclarés plutôt que via un chemin relatif vers l'arbre source de ce package.
+
+[Zed](../users/integration-zed.md) démarre le CLI directement via ACP. L'[ACP Registry](https://github.com/agentclientprotocol/registry/tree/main/qwen-code)
+suit automatiquement les releases npm stables. Soumettez les modifications des arguments de lancement,
+de la description ou de l'icône directement au registre.
 
 ## Frontières des packages
 
@@ -169,8 +173,8 @@ Les sessions directes persistent leur historique et leurs métadonnées via des 
 
 - [Documentation développeur du démon](./daemon/00-index.md)
 - [Protocole HTTP `qwen serve`](./qwen-serve-protocol.md)
-- [SDK TypeScript](../../packages/sdk-typescript/README.md)
-- [Bridge ACP](../../packages/acp-bridge/README.md)
+- [SDK TypeScript](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [Bridge ACP](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [Guide développeur des plugins de canal](./channel-plugins.md)
 - [Développement d'outils](./tools/introduction.md)
 - [Tests d'intégration](./development/integration-tests.md)

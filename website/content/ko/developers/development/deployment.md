@@ -121,3 +121,18 @@ Docker 기반 실행 방법은 `qwen-code-sandbox` 컨테이너 이미지로 지
 독립 아카이브는 기본적으로 클래식 Node.js 플레이버로 제공됩니다. `OPENTUI_PREVIEW_RELEASE_ENABLED` 저장소 변수를 `true`로 설정하면 bun/OpenTUI 프리뷰 플레이버도 추가로 빌드되며, 이 아카이브에는 `-opentui-preview` 접미사가 붙고 런처의 `QWEN_TUI_RENDERER` 기본값이 `opentui`로 설정됩니다. 변수를 설정하지 않으면 해당 플레이버가 빌드되지 않습니다.
 
 이 변수는 새 릴리스에서 무엇을 빌드할지만 결정합니다. 릴리스를 Aliyun OSS에 미러링하는 워크플로는 이 변수를 읽지 않습니다. 해당 워크플로는 어떤 태그든 다시 디스패치할 수 있으며, 플레이버가 존재하기 전에 생성된 태그에는 검증할 프리뷰 아카이브가 없으므로 실제로 릴리스에서 제공된 아카이브에서 플레이버를 파생합니다.
+
+**Bun AOT 프리뷰 플레이버 (옵트인)**
+
+Bun AOT 프리뷰는 별도의 옵트인 평가 채널(`qwen-code-<target>-bun-aot-preview.tar.gz`)입니다. 유지관리자는 수동 `.github/workflows/bun-aot-preview-release.yml` 워크플로를 통해 Linux x64 아카이브를 스테이징합니다(기본값은 `dry_run: true`이며, 그렇지 않은 경우 `--latest=false`로 격리된 `bun-aot-preview-v<version>` GitHub **초안** 사전 릴리스를 생성합니다. 해당 아카이브에 대한 #21268 자격 검사를 통과한 후에만 초안을 공개로 승격합니다). 따라서 이 플레이버는 기본 npm 패키지, 클래식 Node.js 독립 실행형 아카이브, OpenTUI 프리뷰 빌드 또는 Aliyun OSS 미러링을 트리거하거나 대체하지 않습니다. `scripts/installation/install-bun-aot-preview.sh`를 사용하여 아카이브를 나란히 설치합니다(`PATH`나 셸 프로필을 수정하지 않고 기본값은 `~/.qwen-aot-preview`입니다).
+
+- **지원 플랫폼 및 제한 사항**: Linux x64(glibc 필요, musl/비glibc는 거부됨)가 주요 프리뷰 대상입니다. macOS arm64는 서명 및 공증이 자격을 얻기 전까지 로컬 자격 검사용입니다. Windows는 Bun PTY 지원이 활성화될 때까지 Node.js를 계속 사용합니다. 강제 ACP V8 힙 제한으로 인해 Node.js CLI가 필요합니다.
+
+**업데이트 및 롤백**
+
+AOT 설치는 자동 npm 업데이트 검색을 건너뜁니다. 동일한 도구를 사용하여 프리뷰를 업데이트하고 롤백합니다. 두 도구는 별도의 백업을 저장하므로 도구를 전환하면 더 오래된 빌드가 복원되거나 백업을 찾을 수 없습니다. 같은 디렉토리에서는 한 번에 하나의 작업만 실행하세요.
+
+- **설치 프로그램** — `scripts/installation/install-bun-aot-preview.sh --tag <tag> --dir <dir>`(예: `--tag bun-aot-preview-v0.30.8`) 또는 `--archive <file> --sha256 <digest> --dir <dir>`를 다시 실행하여 업그레이드합니다. `<dir>/qwen-code.previous`를 복원하려면 `scripts/installation/install-bun-aot-preview.sh --rollback --dir <dir>`를 실행합니다.
+- **CLI** — 일치하는 프리뷰 릴리스가 사용 가능한 경우 `<dir>/qwen-code/bin/qwen update --target-version <version>`를 실행합니다. `<dir>/qwen-code.old`를 복원하려면 `<dir>/qwen-code/bin/qwen`을 대화형으로 실행하고 `/doctor rollback`을 실행합니다.
+
+옵트아웃하려면 기존 `qwen` 명령어로 돌아가세요. 프리뷰를 제거하면 해당 설치 및 백업만 삭제하세요. `<dir>` 전체를 제거하는 것은 프리뷰에만 해당 디렉토리를 할당한 경우에만 수행하세요.

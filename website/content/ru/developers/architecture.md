@@ -87,7 +87,7 @@ HTTP-демона. Варианты описаны в
 | `packages/web-templates`                                                                                   | Веб-шаблоны, упакованные как встраиваемые строки JavaScript и CSS.                                                                                                                                     |
 | `packages/audio-capture`                                                                                                                                                   | Нативный захват микрофона для голосового ввода.                                                                                                                                                        |
 | `packages/channels`                                                                                        | Общая среда выполнения каналов и платформенные адаптеры для сервисов обмена сообщениями.                                                                                                               |
-| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension`, `packages/zed-extension` | Продуктовые и редакторские интерфейсы, адаптирующие Qwen Code к среде хоста.                                                                                                                           |
+| `packages/desktop`, `packages/vscode-ide-companion`, `packages/chrome-extension` | Продуктовые и редакторские интерфейсы, адаптирующие Qwen Code к среде хоста.                                                                                                                     |
 | `packages/sdk-java`, `packages/sdk-python`                                                                 | Программные клиенты для конкретных языков.                                                                                                                                                             |
 | `packages/cua-driver`, `packages/mobile-mcp`                                                               | Интеграции компьютерного использования и мобильных устройств, доступные через MCP-совместимые границы.                                                                                                 |
 | `integration-tests`                                                                                        | End-to-end покрытие для CLI, интерактивного режима, SDK, песочницы, хука и поведения терминала.                                                                                                        |
@@ -97,6 +97,8 @@ HTTP-демона. Варианты описаны в
 Большая часть кода находится в npm-воркспейсах в `packages/`. Пакет должен зависеть
 от другого пакета через его объявленные публичные экспорты, а не через относительный
 путь в исходное дерево этого пакета.
+
+[Zed](../users/integration-zed.md) запускает CLI напрямую через ACP. [ACP Registry](https://github.com/agentclientprotocol/registry/tree/main/qwen-code) автоматически отслеживает стабильные релизы npm. Отправляйте изменения в аргументы запуска, описание или иконку в реестр.
 
 ## Границы пакетов
 
@@ -142,7 +144,7 @@ HTTP-демона. Варианты описаны в
 
 Бридж может использовать реальный дочерний процесс `qwen --acp` в продакшене
 или in-memory канал в тестах. См.
-[README `@qwen-code/acp-bridge`](../../packages/acp-bridge/README.md) для его
+[`@qwen-code/acp-bridge` README](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md) для его
 публичных точек входа.
 
 ### SDK и UI-адаптеры
@@ -225,8 +227,8 @@ CLI собирает эффективную конфигурацию из арг
 
 - [Документация демона для разработчиков](./daemon/00-index.md)
 - [HTTP-протокол `qwen serve`](./qwen-serve-protocol.md)
-- [TypeScript SDK](../../packages/sdk-typescript/README.md)
-- [ACP-бридж](../../packages/acp-bridge/README.md)
+- [TypeScript SDK](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [ACP-бридж](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [Руководство разработчика плагинов каналов](./channel-plugins.md)
 - [Разработка инструментов](./tools/introduction.md)
 - [Интеграционное тестирование](./development/integration-tests.md)

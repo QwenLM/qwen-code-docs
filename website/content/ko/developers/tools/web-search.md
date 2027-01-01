@@ -465,3 +465,319 @@ qwen mcp add looot \
 `${LOOOT_API_KEY}`을 실제 API 키로 교체하거나 환경 변수로 설정하세요.
 
 ---
+
+### You.com
+
+You.com의 호스팅 MCP 서버입니다. 무료 프로필(`?profile=free`)은 API 키나 계정 없이 작동하며 웹 검색과 에이전트/MCP 검색을 제공합니다. 검색 쿼리는 You.com으로 전송됩니다. API 키가 있으면 읽으려는 URL도 You.com으로 전송됩니다.
+
+- **문서:** https://you.com/docs/agents/mcp-server
+- **비용:** 무료 프로필: IP당 하루 100회 검색, API 키 불필요. API 키는 더 높은 계정별 한도를 제공하며 `you-contents` 도구를 추가합니다
+- **API 키 발급:** 무료 프로필에는 불필요. 키가 있는 서버의 경우: https://you.com/platform
+- **적합한 용도:** 내장 도구를 지원하지 못하는 제공자(OpenRouter, DeepSeek, 로컬 모델)에서 설정 없이 MCP 웹 검색 시도
+
+#### 사용 가능한 도구
+
+- `you-search`: URL과 스니펫이 포함된 순위 결과를 반환하는 웹 검색
+- `you-discover`: AI 에이전트, MCP 서버, skill 검색 (검색만 가능하며 아무것도 설치하지 않음)
+
+API 키가 있으면 서버(`https://api.you.com/mcp`, 프로필 없음)는 페이지 콘텐츠를 읽는 `you-contents`와 계정 잔액을 확인하는 `you-balance`도 제공합니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP, 키 없음)**
+
+```bash
+qwen mcp add you -t http "https://api.you.com/mcp?profile=free"
+```
+
+**방법 2: `settings.json` (Remote MCP, 키 없음)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp?profile=free"
+    }
+  }
+}
+```
+
+**방법 3: `settings.json` (Remote MCP, 키 있음)**
+
+```json
+{
+  "mcpServers": {
+    "you": {
+      "httpUrl": "https://api.you.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${YDC_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${YDC_API_KEY}`를 실제 You.com API 키로 바꾸거나 환경 변수로 설정하세요.
+
+---
+
+### SpecStream
+
+웹 검색, 페이지 읽기, 다단계 연구를 제공하는 SpecStream의 호스팅 MCP 서버입니다. 검색 쿼리, 읽으려는 URL, 연구 질문은 SpecStream으로 전송됩니다.
+
+- **문서:** https://specstream.ai/docs/mcp
+- **비용:** 유료(선불 잔액에서 호출당 과금; 새 계정은 $10 크레딧 제공)
+- **API 키 발급:** https://specstream.ai/workspace (Agents & API)
+- **적합한 용도:** 결과당 출처 URL과 게시 날짜가 포함된 웹 검색, 페이지나 PDF를 Markdown으로 읽기
+
+#### 사용 가능한 도구
+
+- `search_web` — 웹 검색
+- `read_pages` — 최대 20개의 페이지나 문서를 Markdown이나 텍스트로 읽기
+- `research_price`, `start_research`, `get_research` — 다단계 연구 보고서의 가격 책정, 시작 및 읽기
+
+서버는 SpecStream 계정에 저장된 목록과 모니터를 위한 도구도 제공합니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP)**
+
+```bash
+qwen mcp add specstream \
+  -t http \
+  "https://api.specstream.ai/mcp" \
+  -H "Authorization: Bearer ${SPECSTREAM_API_KEY}"
+```
+
+**방법 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "specstream": {
+      "httpUrl": "https://api.specstream.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPECSTREAM_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${SPECSTREAM_API_KEY}`를 실제 API 키로 바꾸거나 환경 변수로 설정하세요.
+
+---
+
+### SearchApi
+
+Google(웹, Maps, Shopping, Flights, Hotels, News, Scholar, Trends), Amazon, YouTube, Reddit, GitHub 및 기타 사이트에서 구조화된 JSON 형태의 실시간 검색 결과를 제공하는 SearchApi의 호스팅 MCP 서버입니다. 검색 쿼리와 해당 파라미터는 SearchApi로 전송됩니다.
+
+- **문서:** https://www.searchapi.io/integrations/mcp
+- **비용:** 유료(새 계정은 100개의 무료 요청 제공)
+- **API 키 발급:** https://www.searchapi.io/mcp_integrations (https://www.searchapi.io에서 가입 후 통합을 생성하고 MCP 토큰을 복사합니다; 일반 SearchApi API 키는 여기에서 허용되지 않음)
+- **적합한 용도:** Google 세로 검색 및 사이트별 검색(쇼핑, 여행, 비디오, 포럼, 코드)의 구조화된 결과, 통합별 도구 선택
+
+#### 사용 가능한 도구
+
+도구는 통합 생성 시 선택하는 번들로 제공되므로 서버가 나열하는 도구는 해당 선택에 따라 다릅니다. 번들 포함:
+
+- Web Search — Google 및 Seznam 웹 검색, Google의 리디렉션 링크 해석
+- News Search — Google News, DuckDuckGo News, Naver News, Baidu News
+- Google Maps, Google Travel, Google Shopping, Google Scholar, Google Trends — 해당 Google 서비스
+- YouTube, Reddit, GitHub, Hacker News, Wikipedia — 검색, 비디오 트랜스크립트, 게시물와 댓글, 저장소 및 기사
+- Amazon, Walmart, eBay 및 기타 쇼핑 사이트 — 제품 검색 및 세부 정보
+
+문서 페이지에는 모든 번들과 도구가 나열되어 있습니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP)**
+
+```bash
+qwen mcp add searchapi \
+  -t http \
+  "https://www.searchapi.io/mcp" \
+  -H "X-MCP-Token: ${SEARCHAPI_MCP_TOKEN}"
+```
+
+**방법 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "searchapi": {
+      "httpUrl": "https://www.searchapi.io/mcp",
+      "headers": {
+        "X-MCP-Token": "${SEARCHAPI_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+`${SEARCHAPI_MCP_TOKEN}`을 통합의 MCP 토큰으로 바꾸거나 환경 변수로 설정하세요. 토큰은 `Authorization`이 아닌 `X-MCP-Token` 헤더에 들어갑니다. SearchApi는 `Authorization`을 OAuth용으로 예약하고 있습니다.
+
+---
+
+### Sofya
+
+웹 검색, 페이지 읽기, 페이지에 대한 질문 답변, 다단계 연구를 제공하는 Sofya의 호스팅 MCP 서버입니다. 검색 결과는 Sofya의 자체 인덱스에서 제공됩니다. 검색 쿼리, 읽으려는 URL, 연구 질문은 Sofya로 전송됩니다.
+
+- **문서:** https://sofya.co/docs
+- **비용:** 유료(선불 크레딧, 호출당 과금)
+- **API 키 발급:** https://sofya.co/dashboard
+- **적합한 용도:** 도메인 및 날짜 필터가 포함된 웹 검색, 페이지나 문서(PDF, Word, 스프레드시트)를 Markdown으로 읽기
+
+#### 사용 가능한 도구
+
+- `search`: 웹 또는 뉴스 검색, 선택적으로 각 결과의 페이지 텍스트 반환
+- `fetch`: 페이지나 문서를 Markdown으로 읽기
+- `extract`: 페이지에서 특정 답변 하나 가져오기
+- `research`: 인용이 포함된 보고서를 반환하는 다단계 연구
+
+서버는 계정의 크레딧을 위한 `get_balance`와 `buy_credits`도 제공합니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP)**
+
+```bash
+qwen mcp add sofya \
+  -t http \
+  "https://mcp.sofya.co/mcp" \
+  -H "Authorization: Bearer ${SOFYA_API_KEY}"
+```
+
+**방법 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "sofya": {
+      "httpUrl": "https://mcp.sofya.co/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SOFYA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${SOFYA_API_KEY}`를 실제 API 키로 바꾸거나 환경 변수로 설정하세요.
+
+---
+
+### TinyFish
+
+웹 검색, Markdown/HTML/JSON 형태의 페이지 읽기, 실제 브라우저에서 웹사이트에서 작업을 수행하는 웹 에이전트를 제공하는 TinyFish의 호스팅 MCP 서버입니다. 검색 쿼리, 읽으려는 URL, 웹 에이전트에 제공하는 작업은 TinyFish로 전송됩니다.
+
+- **문서:** https://docs.tinyfish.ai/mcp-integration
+- **비용:** https://www.tinyfish.ai/pricing 참조
+- **API 키 발급:** https://agent.tinyfish.ai/api-keys
+- **적합한 용도:** 검색 후 결과 페이지를 한 서버에서 읽기(JavaScript로만 텍스트를 렌더링하는 페이지 포함), 클릭이나 폼이 필요한 사이트 작업
+
+#### 사용 가능한 도구
+
+- `search` — 순위 결과(제목, URL, 스니펫)가 포함된 웹 검색, 선택적 위치, 언어, 도메인, 날짜 필터
+- `fetch_content` — 최대 10개의 URL을 Markdown, HTML 또는 JSON으로 한 번에 읽기
+- `run_web_automation` — 실제 브라우저에서 웹사이트에 대한 목표 수행(탐색, 클릭, 폼 작성) 및 결과 반환
+
+서버는 TinyFish 계정의 연구 보고서, 데이터셋, 페이지 모니터, 브라우저 세션을 위한 도구도 제공합니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP)**
+
+```bash
+qwen mcp add tinyfish \
+  -t http \
+  "https://agent.tinyfish.ai/mcp" \
+  -H "X-API-Key: ${TINYFISH_API_KEY}"
+```
+
+**방법 2: `settings.json` (Remote MCP)**
+
+```json
+{
+  "mcpServers": {
+    "tinyfish": {
+      "httpUrl": "https://agent.tinyfish.ai/mcp",
+      "headers": {
+        "X-API-Key": "${TINYFISH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${TINYFISH_API_KEY}`를 TinyFish API 키로 바꾸거나 환경 변수로 설정하세요. 키는 `X-API-Key` 헤더에 들어갑니다.
+
+---
+
+### Parallel
+
+웹 검색, 페이지 읽기, 연구, 증거 기반 의사결정, 이미지 검색, 세로 검색을 제공하는 Parallel의 호스팅 MCP 서버입니다. 검색 목표와 쿼리, 읽으려는 URL, 연구/의사결정/이미지/세로 검색 입력은 Parallel로 전송됩니다. 데이터 처리 세부 사항은 Parallel의 [개인정보 보호정책](https://parallel.ai/privacy-policy) 및 [서비스 약관](https://parallel.ai/terms-of-service)을 참조하세요.
+
+- **문서:** https://docs.parallel.ai/integrations/mcp
+- **비용:** API 키 없이 낮은 속도 제한에서 무료; API 키는 `web_research`와 더 높은 한도를 추가합니다([Parallel 가격](https://parallel.ai/pricing) 참조)
+- **API 키 발급:** https://platform.parallel.ai
+- **적합한 용도:** API 키 없이 웹 검색 및 페이지 읽기, 인증된 사용자를 위한 선택적 연구 및 더 높은 한도
+
+#### 사용 가능한 도구
+
+- `web_search` — 웹 검색 및 관련 발췌문 반환
+- `web_fetch` — 특정 URL을 관련 발췌문 또는 전체 Markdown으로 읽기
+- `web_decisions` — 현재 웹 증거에서 유형별 질문에 답변
+- `image_search` — 이미지와 출처 페이지 찾기(키 없이 `fast` 모드)
+- `find_verticals`, `search_vertical` — 지원되는 세로 검색 발견 및 검색
+
+API 키가 있으면 서버는 `web_research`(하나의 질문을 연구하고 인용과 함께 답변 반환) 및 `image_search`의 `advanced` 모드도 제공합니다. 서버는 도구 문제 보고를 위한 `send_feedback`도 제공합니다.
+
+#### 설정
+
+**방법 1: CLI 명령 (Remote MCP, 키 없음)**
+
+```bash
+qwen mcp add parallel -t http "https://mcp.parallel.ai/mcp"
+```
+
+**방법 2: `settings.json` (Remote MCP, 키 없음)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp"
+    }
+  }
+}
+```
+
+**방법 3: CLI 명령 (Remote MCP, 키 있음)**
+
+```bash
+qwen mcp add parallel \
+  -t http \
+  "https://mcp.parallel.ai/mcp" \
+  -H "Authorization: Bearer ${PARALLEL_API_KEY}"
+```
+
+**방법 4: `settings.json` (Remote MCP, 키 있음)**
+
+```json
+{
+  "mcpServers": {
+    "parallel": {
+      "httpUrl": "https://mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+`${PARALLEL_API_KEY}`를 실제 API 키로 바꾸거나 환경 변수로 설정하세요.
+API 키 없이 방법 1이나 방법 2를 사용하고 `Authorization` 헤더를 생략하십시오; 설정되지 않은 `${PARALLEL_API_KEY}` 헤더를 전송하면 HTTP 401이 반환됩니다.
+
+---

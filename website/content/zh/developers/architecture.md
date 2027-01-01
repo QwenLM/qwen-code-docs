@@ -74,7 +74,7 @@ flowchart TB
 | `packages/web-templates`                                                                                   | 打包为可嵌入 JavaScript 和 CSS 字符串的 Web 模板。                                                                                                                                 |
 | `packages/audio-capture`                                                                                   | 用于语音输入的本地麦克风捕获。                                                                                                                                                       |
 | `packages/channels`                                                                                        | 消息服务的共享 channel 运行时和平台适配器。                                                                                                                         |
-| `packages/desktop`、`packages/vscode-ide-companion`、`packages/chrome-extension`、`packages/zed-extension` | 将 Qwen Code 适配到其宿主环境的产品和编辑器表面。                                                                                                                     |
+| `packages/desktop`、`packages/vscode-ide-companion`、`packages/chrome-extension` | 将 Qwen Code 适配到其宿主环境的产品和编辑器表面。                                                                                                                     |
 | `packages/sdk-java`、`packages/sdk-python`                                                                 | 语言特定的编程式客户端。                                                                                                                                                          |
 | `packages/cua-driver`、`packages/mobile-mcp`                                                               | 通过 MCP 兼容边界暴露的计算机使用和移动设备集成。                                                                                                           |
 | `integration-tests`                                                                                        | 覆盖 CLI、交互式、SDK、沙箱、hook 和终端行为的端到端测试。                                                                                                             |
@@ -82,6 +82,10 @@ flowchart TB
 | `scripts`                                                                                                  | 构建、打包、发布、验证和仓库维护自动化。                                                                                                                    |
 
 大部分代码位于 `packages/` 下的 npm workspaces 中。一个包应通过其声明的公共导出依赖另一个包，而不是通过相对路径进入该包的源代码树。
+
+[Zed](../users/integration-zed.md) 直接通过 ACP 启动 CLI。
+[ACP Registry](https://github.com/agentclientprotocol/registry/tree/main/qwen-code)
+会自动跟踪稳定的 npm 版本。请将启动参数、描述或图标的更改提交到 registry。
 
 ## 包边界
 
@@ -112,7 +116,7 @@ flowchart TB
 - 发布有界的会话事件流；
 - 向宿主提供工作区文件系统接口。
 
-bridge 可以在生产中使用真实的 `qwen --acp` 子进程，或在测试中使用内存 channel。请参见 [`@qwen-code/acp-bridge` README](../../packages/acp-bridge/README.md) 了解其公共入口点。
+bridge 可以在生产中使用真实的 `qwen --acp` 子进程，或在测试中使用内存 channel。请参见 [`@qwen-code/acp-bridge` README](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md) 了解其公共入口点。
 
 ### SDK 与 UI 适配器
 
@@ -165,8 +169,8 @@ CLI 在构建运行时之前，从命令行参数、环境变量、用户设置�
 
 - [Daemon 开发者文档](./daemon/00-index.md)
 - [`qwen serve` HTTP 协议](./qwen-serve-protocol.md)
-- [TypeScript SDK](../../packages/sdk-typescript/README.md)
-- [ACP bridge](../../packages/acp-bridge/README.md)
+- [TypeScript SDK](https://github.com/QwenLM/qwen-code/blob/main/packages/sdk-typescript/README.md)
+- [ACP bridge](https://github.com/QwenLM/qwen-code/blob/main/packages/acp-bridge/README.md)
 - [Channel 插件开发者指南](./channel-plugins.md)
 - [工具开发](./tools/introduction.md)
 - [集成测试](./development/integration-tests.md)

@@ -22,6 +22,17 @@
 - 外部或丢失的 boot/process-namespace 身份不能证明死亡。你的 namespace 中缺失的 PID 不能证明外部 writer 已退出。
 - 格式错误的记录、不确定的 transcript 身份和残留的转换声明会 fail closed（失败即拒绝）。仅经过的时间永远不会授权接管。
 
+## Legacy Desktop 删除
+
+如果旧版 Qwen Code Desktop 在删除消息后留下了 seal，请先在更新后的应用中重新打开原始 conversation。匹配的 seal 可以正常接管。如果你在旧版本中继续聊天并收到 `session_transcript_changed`，请使用以下窄范围离线流程。
+
+1. 按下方描述停止并验证所有 writer。在原始项目中使用更新后的 CLI，使用相同的用户配置和运行时目录。
+2. 使用完整的 session UUID 运行 `qwen sessions recover-writer <sessionId>`。这仅预览文件、字节偏移、追加记录数和摘要。确认这是正确的文件，并且你认识**所有**添加内容。旧 seal 仅覆盖前缀。保持这些材料私有。
+3. 仅当添加内容符合预期且所有 writer 仍然停止时，使用该预览中的摘要运行 `qwen sessions recover-writer <sessionId> --writers-stopped --accept-append <digest>`。文件变更需要重新审查。该命令会备份 transcript 并将 seal 移动到输出的私有目录，保留原始 transcript 和 session ID。
+4. 仅重新打开此 conversation 并验证最后一轮。在确认连续性之前保留备份。如果命令拒绝恢复，请遵循 operator 流程。永远不要清除声明或替换其他 session ID。
+
+此路径仅覆盖已验证的本地已死亡 ACP writer、完整的删除前缀以及最大 64 MiB transcript 中的完整同 session 追加。
+
 ## 残留锁的 Operator 恢复
 
 1. 从本地诊断中识别确切的受影响 session 和存储。保留失败日志及其 transcript 和锁工件的私有备份。记录哪些二进制文件和主机可以访问此存储。
