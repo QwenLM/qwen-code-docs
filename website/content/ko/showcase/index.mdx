@@ -2107,6 +2107,32 @@ export const showcaseItems = [
     overview: "매번 같은 세션에서 실행되는 예약 작업에 수신 Channel을 고르면, 한 번 실행으로 같은 최종 답변을 최대 16개 Channel에 보냅니다. 선택한 모든 그룹이 같은 작업 결과를 받습니다.",
     steps: [{ title: "예약 작업의 수신 Channel 고르기", description: "매번 같은 세션에서 실행되는 예약 작업을 편집해 수신 Channel을 최대 16개까지 고르세요." },{ title: "한 번 실행으로 모든 Channel에 전송", description: "실행이 끝나면 같은 최종 답변이 선택한 모든 Channel로 가고, 여러 작업을 하나로 합칠 수도 있습니다." },{ title: "Channel별 전송 결과 확인", description: "전송 결과는 Channel별로 따로 확인하며, 한 곳의 실패는 다른 Channel에 영향을 주지 않습니다." }],
   },
+  // === 컴퓨터 발열 진단 데모 ===
+  {
+    id: "office-diagnose-hot-computer",
+    title: "프로그램 다 껐는데도 뜨겁다면? AI가 진단",
+    description: "프로그램을 다 종료해도 컴퓨터가 뜨겁다면, 한 마디로 AI가 범인을 찾아냅니다.",
+    category: "빠른 시작",
+    features: ["Agent 모드", "터미널"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "프로그램을 모두 종료했는데도 컴퓨터가 뜨겁고 느리기만 한다면, 어디서부터 확인해야 할지 막막하죠. 이런 문제는 기술 지식이 없어도 됩니다. 평소 대화하듯 증상을 Qwen Code에 이야기하면 원인을 밝혀내고 처리까지 도와줍니다.",
+    steps: [{ title: "문제를 그대로 말하기", description: "명령어를 찾아볼 필요 없이, 대화하듯 증상만 설명하면 됩니다.", command: "프로그램을 다 종료했는데도 컴퓨터가 여전히 뜨거워요. 왜 그럴까요?" },{ title: "AI가 스스로 범인 찾아내기", description: "스스로 상태를 점검해 백그라운드에서 몰래 돌아가는 프로그램을 찾아냅니다." },{ title: "사용자가 동의해야 실행", description: "동의하면 그 프로그램을 종료하고, 컴퓨터가 정상으로 돌아왔는지 확인합니다." }],
+  },
+  // === PR 오토파일럿 데모 ===
+  {
+    id: "autofix-pr-autopilot",
+    title: "PR 후속 작업, AI가 자동으로",
+    description: "검사 실패와 리뷰 의견은 AI가 고쳐 push하고, 결정이 필요할 때만 찾아옵니다.",
+    category: "프로그래밍 개발",
+    features: ["GitHub", "Web Shell", "Agent 모드"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "PR을 올리는 것은 시작일 뿐입니다. 실패한 검사는 고쳐야 하고, 리뷰 의견에는 답해야 하고, 병합할 수 있는지도 계속 지켜봐야 합니다. 이제 이 일을 Qwen Code에 맡기세요. 모든 PR의 후속 작업을 대신 처리하고, 결정이 필요할 때만 사용자를 찾아옵니다.",
+    steps: [{ title: "PR을 맡기기", description: "`/autofix-pr` 뒤에 PR 번호를 입력하면 이 PR을 계속 지켜보기 시작합니다.", command: "/autofix-pr 2" },{ title: "스스로 고치고 답하기", description: "검사 실패나 리뷰 의견이 달리면 수정하고 검증한 뒤 push하고, PR에 답글도 남깁니다." },{ title: "PR watches 페이지에서 전체 확인", description: "병합 가능한 것, 수정 중인 것, 결정을 기다리는 것을 한 페이지에서 확인합니다." },{ title: "중요한 결정은 사용자가", description: "결정이 필요한 일은 대화에 들어가 한마디만 하면 이어서 처리합니다." }],
+  },
 ];
 
 <VideoShowcaseIndex

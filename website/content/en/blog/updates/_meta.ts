@@ -1,5 +1,6 @@
 export default {
   index: { display: 'hidden' },
+  'weekly-update-2026-12-25': '12-25 Product Update',
   'weekly-update-2026-12-17': '12-17 Product Update',
   'weekly-update-2026-12-10': '12-10 Product Update',
   'weekly-update-2026-12-03': '12-03 Product Update',

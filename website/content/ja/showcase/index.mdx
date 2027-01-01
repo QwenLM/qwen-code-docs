@@ -2753,6 +2753,39 @@ export const showcaseItems = [
       { title: "Channel ごとに送信結果を確認する", description: "送信結果は Channel ごとに確認でき、1 つの失敗は他の Channel に影響しません。" },
     ],
   },
+  {
+    id: "office-diagnose-hot-computer",
+    title: "アプリを全部閉じてもPCが熱い？AIに調べてもらう",
+    description: "アプリを全部終了しても PC が熱いまま。一言伝えるだけで AI が原因を突き止めます。",
+    category: "クイックスタート",
+    features: ["Agent モード", "ターミナル操作"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "アプリを全部終了したのに、PC はまだ熱くて重い。どこから調べればいいか分からない——そんなときも技術の知識は不要です。チャットするように状況を Qwen Code に伝えるだけで、原因を調べて特定し、対処まで済ませてくれます。",
+    steps: [
+      { title: "問題をそのまま伝える", description: "コマンドを調べる必要はありません。チャットするように状況を説明するだけで OK です。", command: "アプリを全部終了したのに、PC がまだすごく熱いです。どうしてですか？" },
+      { title: "AI が自分で原因を特定", description: "AI が自分で調査し、バックグラウンドでこっそり動き続けているプログラムを見つけ出します。" },
+      { title: "あなたの承認後に実行", description: "あなたが同意して初めてそのプログラムを停止し、PC が正常に戻ったことを確認します。" },
+    ],
+  },
+  {
+    id: "autofix-pr-autopilot",
+    title: "PR の自動フォローは AI におまかせ",
+    description: "チェックの失敗もレビュー意見も AI が自動で修正して push。あなたの判断が必要なときだけ知らせます。",
+    category: "開発",
+    features: ["GitHub", "Web Shell", "Agent モード"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "PR を出すのは始まりにすぎません。落ちたチェックは直し、レビュー意見には返信し、マージできる状態かは見張り続ける必要があります。今はこれらを Qwen Code に任せられます。あなたの代わりに各 PR をフォローし、判断が必要なときだけ知らせます。",
+    steps: [
+      { title: "PR を任せる", description: "`/autofix-pr` に PR 番号を付けて入力すると、その PR の見張りが始まります。", command: "/autofix-pr 2" },
+      { title: "自動で修正して返信", description: "チェックの失敗やレビュー意見を検知すると、修正して検証を通してから push し、PR にも返信します。" },
+      { title: "PR watches ページで全体を把握", description: "マージできるもの、修正中のもの、あなたの判断待ちのものが 1 ページで分かります。" },
+      { title: "重要な判断はあなたが行う", description: "あなたの判断が必要なときは、セッションを開いて一言返すだけ。続きは AI が進めます。" },
+    ],
+  },
 ]
 
 

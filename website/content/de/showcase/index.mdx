@@ -2753,6 +2753,39 @@ export const showcaseItems = [
       { title: "Senden pro Channel prüfen", description: "Sie sehen das Ergebnis pro Channel einzeln, und ein Ausfall blockiert die anderen Channels nicht." },
     ],
   },
+  {
+    id: "office-diagnose-hot-computer",
+    title: "Alles beendet, PC heiß? AI ermittelt",
+    description: "Alle Programme beendet und der PC bleibt heiß? Ein Satz genügt, und AI findet den Übeltäter.",
+    category: "Schnellstart",
+    features: ["Agent-Modus", "Terminal"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "Alle Programme sind beendet, doch der PC bleibt heiß und langsam – und Sie wissen nicht, wo Sie mit der Suche anfangen sollen? Für solche Probleme brauchen Sie kein technisches Wissen: Beschreiben Sie Qwen Code einfach wie in einem Chat, was Sie beobachten. Qwen Code findet die Ursache und behebt das Problem für Sie.",
+    steps: [
+      { title: "Problem einfach aussprechen", description: "Sie müssen keine Befehle nachschlagen – beschreiben Sie einfach wie in einem Chat, was passiert.", command: "Ich habe alle Programme beendet, aber der PC ist immer noch heiß. Woran liegt das?" },
+      { title: "AI findet den Übeltäter selbst", description: "Qwen Code prüft selbstständig und findet das Programm, das im Hintergrund heimlich weiterarbeitet." },
+      { title: "Es handelt erst nach Ihrem Okay", description: "Erst mit Ihrer Zustimmung beendet es das Programm und prüft, ob der PC wieder normal läuft." },
+    ],
+  },
+  {
+    id: "autofix-pr-autopilot",
+    title: "AI betreut Ihre PRs automatisch",
+    description: "Checks schlagen fehl, Reviews kommen: AI fixt und pusht selbst; Sie entscheiden nur, wo nötig.",
+    category: "Entwicklung",
+    features: ["GitHub", "Web Shell", "Agent-Modus"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "Einen PR zu stellen ist nur der Anfang: Fehlgeschlagene Checks müssen behoben, Review-Kommentare beantwortet und der Merge im Blick behalten werden. Übergeben Sie das jetzt an Qwen Code – es verfolgt jeden PR für Sie weiter und meldet sich nur, wenn Sie eine Entscheidung treffen müssen.",
+    steps: [
+      { title: "PR übergeben", description: "Geben Sie `/autofix-pr` plus PR-Nummer ein, und Qwen Code behält diesen PR ab sofort im Blick.", command: "/autofix-pr 2" },
+      { title: "Es fixt und antwortet selbst", description: "Bei fehlgeschlagenen Checks oder Review-Kommentaren bessert es nach, verifiziert die Änderung, pusht sie und antwortet im PR." },
+      { title: "Alles im Blick auf der PR-watches-Seite", description: "Welche PRs merge-bereit sind, welche gerade gefixt werden und welche auf Ihre Entscheidung warten – die Seite „PR watches“ zeigt es auf einen Blick." },
+      { title: "Wichtige Entscheidungen treffen Sie", description: "Wenn Ihre Entscheidung gefragt ist, öffnen Sie die Konversation und schreiben eine kurze Nachricht – Qwen Code setzt die Arbeit fort." },
+    ],
+  },
 ]
 
 

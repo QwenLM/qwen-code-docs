@@ -2753,6 +2753,41 @@ export const showcaseItems = [
       { title: "Check delivery per channel", description: "Each channel's delivery result shows separately, and one failure doesn't block the others." },
     ],
   },
+  // === Hot computer diagnosis demo ===
+  {
+    id: "office-diagnose-hot-computer",
+    title: "Quit every app, still hot? Let AI check",
+    description: "Every app is closed but the computer still runs hot — one sentence and AI finds the culprit.",
+    category: "Getting Started",
+    features: ["Agent Mode", "Terminal"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "Every app is closed, yet the computer is still hot and slow, and you have no idea where to start looking. You don't need any technical know-how for this: just tell Qwen Code what you're seeing, the way you'd chat with a friend, and it tracks down the cause and sorts it out for you.",
+    steps: [
+      { title: "Just say what's wrong", description: "No commands to look up — describe what you're seeing, just like chatting.", command: "I've quit every app but my computer is still hot. What's going on?" },
+      { title: "AI finds the culprit on its own", description: "It investigates by itself and finds the program still quietly working in the background." },
+      { title: "It acts only with your OK", description: "Only after you agree does it stop that program, then confirms the computer is back to normal." },
+    ],
+  },
+  // === PR autopilot demo ===
+  {
+    id: "autofix-pr-autopilot",
+    title: "AI follows up on your PRs for you",
+    description: "Failed checks, review comments — AI fixes and pushes on its own; it only asks when the call is yours.",
+    category: "Development",
+    features: ["GitHub", "Web Shell", "Agent Mode"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "Opening a PR is only the start: failed checks need fixing, review comments need answers, and someone has to watch whether it can merge. Hand all of that to Qwen Code — it follows up on every PR for you and comes to you only when a decision is yours to make.",
+    steps: [
+      { title: "Hand the PR over", description: "Type /autofix-pr plus the PR number and it starts watching that PR.", command: "/autofix-pr 2" },
+      { title: "It fixes and replies on its own", description: "When checks fail or reviewers comment, it fixes, verifies, pushes, and replies on the PR." },
+      { title: "See the whole picture on the PR watches page", description: "Which PRs can merge, which are being fixed, which await your call — all on one page." },
+      { title: "You make the big calls", description: "For anything that needs your decision, click into the session, tell it what to do, and it carries on." },
+    ],
+  },
 ]
 
 

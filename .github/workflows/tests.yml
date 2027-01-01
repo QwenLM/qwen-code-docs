@@ -1,15 +1,4 @@
-# The website's tests existed before this workflow but nothing ran them, so a
-# regression they cover would still have reached main (#158 added the first
-# src/ test and hit exactly that).
-#
-# Scoped to code paths, plus the English content tree. The original scoping
-# note said content changes "can not affect a unit test"; that stopped being
-# true when check-nav-coverage started asserting that every documentation
-# directory under content/en has a sidebar entry. New sections arrive through
-# the nightly translation PR, which is exactly the PR where nav drift is
-# introduced, so that check has to run there — it costs one fast job. Other
-# locales stay out: they are regenerated from English by `qwen-translator meta`
-# and would only report the same gap seven more times.
+# Every locale can contribute navigation modules and MDX to the site.
 name: Tests
 
 on:
@@ -17,7 +6,7 @@ on:
     paths:
       - "website/src/**"
       - "website/scripts/**"
-      - "website/content/en/**"
+      - "website/content/**"
       - "website/package.json"
       - "website/package-lock.json"
       - "translator/src/**"
@@ -30,7 +19,7 @@ on:
     paths:
       - "website/src/**"
       - "website/scripts/**"
-      - "website/content/en/**"
+      - "website/content/**"
       - "website/package.json"
       - "website/package-lock.json"
       - "translator/src/**"
@@ -49,16 +38,16 @@ concurrency:
 jobs:
   website:
     name: Website unit tests
-    # Fork PRs run outside the persistent hosts used for translation and deploys.
-    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted", "linux", "ARM64", "qwen-docs"]') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install Node.js
-        if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
           cache: npm
@@ -74,7 +63,7 @@ jobs:
       # reporting `sh: 1: tsx: not found`.
       - name: Install dependencies
         working-directory: ./website
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run tests
         working-directory: ./website
@@ -85,15 +74,16 @@ jobs:
   # that guards a generated `_meta.ts` from taking the site down lives here.
   translator:
     name: Translator unit tests
-    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]' || '["self-hosted", "linux", "ARM64", "qwen-docs"]') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install Node.js
-        if: runner.environment == 'github-hosted'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
           cache: npm
@@ -106,7 +96,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./translator
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run tests
         working-directory: ./translator

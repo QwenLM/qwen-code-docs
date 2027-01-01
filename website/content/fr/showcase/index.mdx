@@ -2753,6 +2753,39 @@ export const showcaseItems = [
       { title: "Lire le résultat d'envoi Channel par Channel", description: "Le résultat d'envoi se consulte Channel par Channel : un échec ne bloque pas les autres." },
     ],
   },
+  {
+    id: "office-diagnose-hot-computer",
+    title: "Tout fermé, le PC chauffe ? L'IA enquête",
+    description: "Logiciels fermés, PC toujours brûlant : une phrase et l'IA débusque le coupable.",
+    category: "Démarrage rapide",
+    features: ["Mode Agent", "Terminal"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "Tous les logiciels sont fermés, mais l'ordinateur reste brûlant et lent, sans savoir par où commencer ? Pas besoin de connaissances techniques : décrivez ce que vous observez à Qwen Code, comme dans une conversation, et il identifie la cause puis règle le problème.",
+    steps: [
+      { title: "Dites le problème simplement", description: "Aucune commande à chercher : décrivez ce que vous observez, comme dans une conversation.", command: "J'ai fermé tous les logiciels mais mon ordinateur est toujours brûlant, que se passe-t-il ?" },
+      { title: "L'IA trouve le coupable toute seule", description: "Elle mène l'enquête et repère le programme qui travaille encore en arrière-plan." },
+      { title: "Elle n'agit qu'avec votre accord", description: "Après votre accord, elle arrête le programme fautif et vérifie que l'ordinateur est redevenu normal." },
+    ],
+  },
+  {
+    id: "autofix-pr-autopilot",
+    title: "L'IA suit vos PR à votre place",
+    description: "Checks en échec ou avis de revue : l'IA corrige et pousse ; elle ne vous appelle que pour trancher.",
+    category: "Développement",
+    features: ["GitHub", "Web Shell", "Mode Agent"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "Ouvrir une PR n'est que le début : réparer les checks en échec, répondre aux avis de revue, surveiller si elle peut être fusionnée. Confiez désormais tout cela à Qwen Code : il suit chaque PR à votre place et ne revient vers vous que lorsqu'une décision vous appartient.",
+    steps: [
+      { title: "Confiez-lui la PR", description: "Tapez /autofix-pr suivi du numéro de la PR : il commence à la suivre.", command: "/autofix-pr 2" },
+      { title: "Il corrige et répond seul", description: "Checks en échec ou avis de revue : il corrige, vérifie, pousse, puis répond dans la PR." },
+      { title: "La page « PR watches » pour tout voir", description: "Lesquelles peuvent être fusionnées, lesquelles sont en cours de correction, lesquelles attendent votre décision : tout sur une page." },
+      { title: "Les décisions importantes, c'est vous", description: "Pour ce qui exige votre décision, ouvrez la session, dites un mot, et il continue." },
+    ],
+  },
 ]
 
 

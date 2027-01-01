@@ -2753,6 +2753,41 @@ export const showcaseItems = [
       { title: "按频道查发送结果", description: "各频道发送结果分开看，一个失败不影响其他频道。" },
     ],
   },
+  // === 电脑发热排查演示 ===
+  {
+    id: "office-diagnose-hot-computer",
+    title: "软件全退了，电脑还发烫？让 AI 查",
+    description: "软件都退出了电脑还在发烫，一句话让 AI 查出元凶。",
+    category: "快速入门",
+    features: ["Agent 模式", "终端操作"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "软件都退出了，电脑还是又烫又慢，却不知道从哪查起？这种问题不用懂技术，像聊天一样把现象告诉 Qwen Code，它就能帮你查清楚、处理好。",
+    steps: [
+      { title: "把问题直接说出来", description: "不用查任何命令，像聊天一样描述现象就行。", command: "我把所有软件都退出了，电脑还是很烫，怎么回事？" },
+      { title: "AI 自己查出元凶", description: "它自己排查，找出还在后台偷偷干活的程序。" },
+      { title: "你点头它才动手", description: "你同意后它才停掉那个程序，并确认电脑恢复正常。" },
+    ],
+  },
+  // === PR 自动驾驶演示 ===
+  {
+    id: "autofix-pr-autopilot",
+    title: "AI 替你自动跟进 PR",
+    description: "检查挂了、评审来意见，AI 自动改好推上去；要你拍板的才来找你。",
+    category: "编程开发",
+    features: ["GitHub", "Web Shell", "Agent 模式"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "提了 PR 只是开始：检查挂了要修、评审意见要回、能不能合并还得盯着。现在把这些交给 Qwen Code，它替你跟进每个 PR，只在需要你拍板时来找你。",
+    steps: [
+      { title: "把 PR 交给它", description: "输入 /autofix-pr 加 PR 编号，它开始盯着这个 PR。", command: "/autofix-pr 2" },
+      { title: "它自己修、自己回", description: "检查失败、评审提意见，它改好验证后推上去，并在 PR 里回复。" },
+      { title: "PR 监视页看清全局", description: "哪些能合并、哪些在修、哪些等你决定，一页看清。" },
+      { title: "大事你来拍板", description: "需要你决定的事，点进会话说句话，它接着办。" },
+    ],
+  },
 ]
 
 

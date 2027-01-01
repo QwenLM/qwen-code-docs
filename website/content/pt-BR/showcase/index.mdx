@@ -2753,6 +2753,39 @@ export const showcaseItems = [
       { title: "Confira o envio por canal", description: "Cada canal mostra o próprio resultado de envio, e uma falha não bloqueia os outros." },
     ],
   },
+  {
+    id: "office-diagnose-hot-computer",
+    title: "Tudo fechado, PC quente? A IA investiga",
+    description: "Tudo fechado e o PC ainda esquenta? Uma frase e a IA encontra o culpado.",
+    category: "Início Rápido",
+    features: ["Modo Agent", "Terminal"],
+    thumbnail: "https://img.alicdn.com/imgextra/i1/O1CN01wfTqmPWeufC3thAe_!!6000000003445-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/gkQK6eV0lW7EvD4Pgd13z8ndd1k51jzHJ7me2rAosVM.mp4",
+    model: "qwen4-max",
+    overview: "Você fechou todos os programas, mas o computador continua quente e lento, e não sabe por onde começar a investigar? Esse tipo de problema não exige conhecimento técnico: conte o que está acontecendo ao Qwen Code como numa conversa, e ele descobre a causa e resolve para você.",
+    steps: [
+      { title: "Conte o problema direto", description: "Não precisa procurar comando nenhum: descreva o que acontece como numa conversa.", command: "Fechei todos os programas e o computador continua muito quente. O que está acontecendo?" },
+      { title: "A IA encontra o culpado sozinha", description: "Ela investiga por conta própria e encontra o programa que ainda trabalha escondido em segundo plano." },
+      { title: "Ela só age com o seu OK", description: "Só com a sua aprovação ela encerra o programa e confirma que o computador voltou ao normal." },
+    ],
+  },
+  {
+    id: "autofix-pr-autopilot",
+    title: "A IA acompanha seus PRs por você",
+    description: "Checks falharam, review chegou? A IA corrige e envia sozinha; só te chama quando a decisão é sua.",
+    category: "Desenvolvimento",
+    features: ["GitHub", "Web Shell", "Modo Agent"],
+    thumbnail: "https://img.alicdn.com/imgextra/i3/O1CN01bzI8fVBnbJD3thAe_!!6000000003213-2-videocover-1920-1080.png",
+    videoUrl: "https://cloud.video.taobao.com/vod/qtEvkXnO7ZtDH9ViRU_vSjE3rF3BHV-BNekctzmDMdU.mp4",
+    model: "qwen4-max",
+    overview: "Abrir o PR é só o começo: se um check falha, é preciso corrigir; se o revisor comenta, é preciso responder; e ainda é preciso acompanhar se ele pode ser mergeado. Agora entregue isso ao Qwen Code: ele acompanha cada PR por você e só te procura quando a decisão é sua.",
+    steps: [
+      { title: "Entregue o PR para ele", description: "Digite /autofix-pr mais o número do PR, e ele começa a acompanhar esse PR.", command: "/autofix-pr 2" },
+      { title: "Ele corrige e responde sozinho", description: "Check falhou ou o revisor comentou? Ele corrige, valida, faz o push e responde no próprio PR." },
+      { title: "O painel de PRs mostra o panorama", description: "Quais estão prontos para merge, quais em correção e quais esperam sua decisão: tudo numa página." },
+      { title: "As decisões importantes são suas", description: "Quando algo exige sua decisão, abra a sessão e diga uma frase: ele segue com o trabalho." },
+    ],
+  },
 ]
 
 <VideoShowcaseIndex

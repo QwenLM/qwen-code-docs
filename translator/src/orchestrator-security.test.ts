@@ -7,6 +7,95 @@ import { test } from "node:test";
 
 const orchestrator = path.resolve(__dirname, "../orchestrator/orchestrator.mjs");
 
+test("sync rejects upstream symlinks before copying or deleting pages", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "docs-mirror-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const repo = path.join(root, "upstream");
+  const content = path.join(root, "content");
+  const baseline = path.join(root, "last-sync.json");
+  fs.mkdirSync(path.join(repo, "docs"), { recursive: true });
+  fs.mkdirSync(path.join(content, "en"), { recursive: true });
+  fs.writeFileSync(path.join(repo, "README.md"), "fixture");
+  fs.symlinkSync("../README.md", path.join(repo, "docs/guide.md"));
+  fs.writeFileSync(path.join(content, "en/guide.md"), "previous");
+  fs.writeFileSync(
+    baseline,
+    JSON.stringify({ files: { "docs/guide.md": {} } })
+  );
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo });
+  git("init", "-q", "-b", "main");
+  git("add", ".");
+  git(
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-qm",
+    "fixture",
+    "-m",
+    "Co-authored-by: Qwen-Coder <qwen-coder@alibabacloud.com>"
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      orchestrator,
+      "sync-en",
+      "--repo",
+      repo,
+      "--temp-dir",
+      path.join(root, "clone"),
+      "--content-dir",
+      content,
+      "--baseline",
+      baseline,
+    ],
+    { encoding: "utf8" }
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Upstream symlink: guide.md/);
+  assert.equal(
+    fs.readFileSync(path.join(content, "en/guide.md"), "utf8"),
+    "previous"
+  );
+});
+
+test("quarantine rejects out-of-locale entries and linked targets", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "docs-quarantine-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const content = path.join(root, "content");
+  const list = path.join(root, "orchestrator-manifest-de.failed.txt");
+  const page = path.join(content, "en/guide.md");
+  fs.mkdirSync(path.dirname(page), { recursive: true });
+  fs.writeFileSync(page, "original");
+  const run = () =>
+    spawnSync(
+      process.execPath,
+      [
+        orchestrator,
+        "quarantine",
+        "--content-dir",
+        content,
+        "--baseline",
+        path.join(root, "last-sync.json"),
+      ],
+      { encoding: "utf8" }
+    );
+  const baseline = path.join(root, "last-sync.json");
+  fs.symlinkSync(page, baseline);
+  assert.match(run().stderr, /Unexpected symlink: .*last-sync\.json/);
+  fs.unlinkSync(baseline);
+  fs.symlinkSync(page, list);
+  assert.match(run().stderr, /Unexpected symlink: .*manifest-de\.failed/);
+  fs.unlinkSync(list);
+  fs.writeFileSync(list, "de/../en/guide.md\n");
+  assert.match(run().stderr, /Invalid relative path/);
+  fs.symlinkSync("en", path.join(content, "de"), "dir");
+  fs.writeFileSync(list, "de/guide.md\n");
+  assert.match(run().stderr, /Content symlink/);
+  assert.equal(fs.readFileSync(page, "utf8"), "original");
+});
+
 test("translation agent has no general tools and cannot write undeclared paths", async (t) => {
   const root = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "qwen-isolation-test-"))
